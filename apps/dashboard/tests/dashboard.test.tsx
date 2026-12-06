@@ -119,6 +119,27 @@ test('many teams split into pages of ten, and a filter starts again from its fir
   expect(within(teams).getByText('No teams match “0x”.')).toBeTruthy();
 });
 
+test('a refresh down to ten teams drops the filter it had', async () => {
+  const names = Array.from(
+    { length: 11 },
+    (_, index) => `team-${String(index + 1).padStart(2, '0')}`,
+  );
+  const view = (count: number) => (
+    <Dashboard
+      stats={weekOfStats(names.slice(0, count).map((name) => team(name, 1)))}
+      onRangeChange={() => {}}
+      team={null}
+      onTeamChange={() => {}}
+    />
+  );
+  const { rerender } = render(view(11));
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Filter teams' }), 'team-11');
+
+  rerender(view(10));
+
+  expect(screen.getAllByRole('button', { name: /^team-/u })).toHaveLength(10);
+});
+
 test('a few teams need no filter or pages', () => {
   renderDashboard();
 

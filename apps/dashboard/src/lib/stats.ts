@@ -24,7 +24,11 @@ export const RANGE_SHORTCUTS = {
 /** The dashboard's search parameters: the range it shows, and the team whose details are open. */
 export const DashboardSearch = v.object({
   range: v.optional(v.fallback(v.picklist(STATS_RANGES), '30d'), '30d'),
-  team: v.optional(v.string()),
+  // The router parses `?team=123` as a number, and team names can be numeric.
+  team: v.fallback(
+    v.optional(v.pipe(v.union([v.string(), v.number()]), v.transform(String))),
+    undefined,
+  ),
 });
 
 export const statsQuery = (range: StatsRange) =>

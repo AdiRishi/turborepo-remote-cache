@@ -10,14 +10,20 @@ function Page({ failed, retry }: { failed: boolean; retry: () => Promise<unknown
   return <Toaster />;
 }
 
-test('a failed refresh shows a toast that tries again', async () => {
+test('a failed refresh shows a toast that tries again, and stays while refreshes fail', async () => {
   const retry = vi.fn<() => Promise<void>>(async () => {});
   render(<Page failed retry={retry} />);
 
-  await screen.findByRole('listitem', { name: "The stats didn't refresh" });
+  const toast = await screen.findByRole('listitem', { name: "The stats didn't refresh" });
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
   expect(retry).toHaveBeenCalled();
+  await vi.waitFor(() => {
+    expect(
+      Object.hasOwn(screen.getByRole('button', { name: 'Try again' }).dataset, 'pending'),
+    ).toBe(false);
+  });
+  expect(toast.isConnected).toBe(true);
 });
 
 test('the toast goes away once a refresh succeeds', async () => {

@@ -1,8 +1,16 @@
+import * as v from 'valibot';
 import { describe, expect, test } from 'vitest';
 
 import type { Activity } from '../contract';
 
-import { cachedShare, hitRate, savedPerRun, serverHitRate, tasks } from '../src/lib/stats';
+import {
+  cachedShare,
+  DashboardSearch,
+  hitRate,
+  savedPerRun,
+  serverHitRate,
+  tasks,
+} from '../src/lib/stats';
 
 const activity = (overrides: Partial<Activity>): Activity => ({
   localHits: 0,
@@ -79,5 +87,21 @@ describe('cachedShare', () => {
 
   test('is null when there is no task time at all', () => {
     expect(cachedShare(activity({}))).toBeNull();
+  });
+});
+
+describe('DashboardSearch', () => {
+  test('keeps a numeric team name, which the router parses as a number', () => {
+    expect(v.parse(DashboardSearch, { range: '7d', team: 123 })).toEqual({
+      range: '7d',
+      team: '123',
+    });
+  });
+
+  test('ignores a team that is not a name, so the dashboard still loads', () => {
+    expect(v.parse(DashboardSearch, { team: { name: 'web' } })).toEqual({
+      range: '30d',
+      team: undefined,
+    });
   });
 });

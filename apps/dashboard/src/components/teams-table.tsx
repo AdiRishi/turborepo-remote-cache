@@ -30,7 +30,7 @@ export function TeamsTable({
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const searchable = teams.length > TEAMS_PER_PAGE;
-  const needle = query.trim().toLowerCase();
+  const needle = searchable ? query.trim().toLowerCase() : '';
   const matching = useMemo(
     () => (needle ? teams.filter((team) => team.team.toLowerCase().includes(needle)) : teams),
     [teams, needle],

@@ -23,7 +23,7 @@ export function useRefreshFailureToast({
       id: REFRESH_TOAST,
       description: 'This page shows the last stats that loaded, and tries again every minute.',
       duration: Number.POSITIVE_INFINITY,
-      action: { label: 'Try again', onAction: retry },
+      action: { label: 'Try again', onAction: retry, dismiss: false },
     });
   }, [failed, failedAt, retry]);
 }
