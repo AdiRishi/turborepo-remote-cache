@@ -74,6 +74,10 @@ pre {
 /* The homepage renders the dashboard's components, so its classes and colour tokens come along. */
 @source "../dashboard/src";
 
+/* The dashboard gets these from `shadcn/tailwind.css`. They read ui-sdk's `data-orientation`. */
+@custom-variant data-horizontal (&:where([data-orientation='horizontal']));
+@custom-variant data-vertical (&:where([data-orientation='vertical']));
+
 /* Keep Blume's prose underline styles from leaking into custom interactive islands. */
 .prose .not-prose a {
     text-decoration: none;

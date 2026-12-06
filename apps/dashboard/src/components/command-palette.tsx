@@ -137,7 +137,7 @@ export function CommandPalette({
           }}
         >
           <CommandInput placeholder="Search ranges, teams and settings" />
-          <CommandEmpty>Nothing matches.</CommandEmpty>
+          <CommandEmpty className="empty:py-0">Nothing matches.</CommandEmpty>
           <CommandList className="max-h-80">
             {groups
               .filter((group) => group.actions.length > 0)
