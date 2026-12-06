@@ -221,7 +221,8 @@ export default function LiveCache() {
           <div
             aria-hidden="true"
             data-dashboard
-            className="dark h-full [--background:#0e1013] [--blume-font-body:'Geist_Variable',ui-sans-serif,system-ui,sans-serif] [--blume-font-mono:'Geist_Mono_Variable',ui-monospace,monospace] font-sans text-[15px] leading-normal text-foreground"
+            data-color-scheme="dark"
+            className="h-full [--background:#0e1013] [--blume-font-body:'Geist_Variable',ui-sans-serif,system-ui,sans-serif] [--blume-font-mono:'Geist_Mono_Variable',ui-monospace,monospace] font-sans text-[15px] leading-normal text-foreground"
           >
             {mounted ? <LiveDashboard elapsed={elapsed} /> : null}
           </div>

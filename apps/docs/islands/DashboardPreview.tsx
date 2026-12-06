@@ -14,6 +14,7 @@ export const client = 'load';
 export default function DashboardPreview() {
   const mounted = useMounted();
   const [range, setRange] = useState<StatsRange>('30d');
+  const [team, setTeam] = useState<string | null>(null);
   const stats = useMemo(() => demoStats(range), [range]);
 
   return (
@@ -23,7 +24,8 @@ export default function DashboardPreview() {
     >
       <figcaption className="sr-only">
         The dashboard a server shows at its root, filled with example data: time saved, hit rates,
-        time saved per day, and the busiest teams. Pick a range to see it change.
+        time saved per day, and the busiest teams. Pick a range to see it change, or a team to see
+        its details.
       </figcaption>
       <div className="flex items-center gap-3 border-b border-border px-4 py-2.5">
         <span className="flex gap-1.5" aria-hidden>
@@ -37,7 +39,9 @@ export default function DashboardPreview() {
         <span className="w-[2.625rem]" aria-hidden />
       </div>
       <div className="relative h-[34rem] overflow-hidden px-4 sm:h-[46rem] sm:px-8 lg:h-[54rem]">
-        {mounted ? <Dashboard stats={stats} onRangeChange={setRange} /> : null}
+        {mounted ? (
+          <Dashboard stats={stats} onRangeChange={setRange} team={team} onTeamChange={setTeam} />
+        ) : null}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-linear-to-t from-background to-transparent"

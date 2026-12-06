@@ -2,6 +2,10 @@
 export const SERIES = {
   remote: { label: 'This server', color: 'var(--remote)' },
   local: { label: 'Local caches', color: 'var(--local)' },
+  saved: {
+    label: 'Time saved',
+    color: 'color-mix(in oklab, var(--foreground) 62%, var(--background))',
+  },
 } as const;
 
 export type SeriesName = keyof typeof SERIES;

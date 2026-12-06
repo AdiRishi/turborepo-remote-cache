@@ -1,18 +1,47 @@
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { DatabaseZap, Radio, TriangleAlert } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const DOCS_URL = 'https://turborepo-remote-cache.dev/dashboard';
 
-function Notice({ title, children }: { title: string; children: ReactNode }) {
+function Notice({
+  icon: Icon,
+  title,
+  description,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section className="max-w-[60ch] py-20 sm:py-28">
-      <h1 className="text-[clamp(2.25rem,6vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.045em]">
-        {title}
-      </h1>
-      <div className="mt-6 space-y-4 text-lg leading-relaxed text-muted-foreground">{children}</div>
-    </section>
+    <Empty className="py-20 sm:py-28">
+      <EmptyHeader className="max-w-[52ch]">
+        <EmptyMedia
+          variant="icon"
+          className="size-10 rounded-xl [&_svg:not([class*='size-'])]:size-5"
+        >
+          <Icon aria-hidden />
+        </EmptyMedia>
+        <h1 className="text-2xl font-semibold tracking-[-0.03em] text-balance sm:text-3xl">
+          {title}
+        </h1>
+        <EmptyDescription className="text-base text-pretty">{description}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent className="max-w-xl">{children}</EmptyContent>
+    </Empty>
   );
 }
 
@@ -24,19 +53,28 @@ function Code({ children }: { children: ReactNode }) {
   );
 }
 
+function DocsLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} className="font-medium text-foreground underline underline-offset-4">
+      {children}
+    </a>
+  );
+}
+
 export function StatsDisabled() {
   return (
-    <Notice title="Usage stats are off">
-      <p>
-        This server records cache activity in a database, and it hasn't found one. On Cloudflare,
-        bind a D1 database as <Code>STATS_DB</Code>. On other platforms, configure Nitro's{' '}
-        <Code>database</Code> option. The cache works the same either way.
-      </p>
-      <p>
-        <a href={DOCS_URL} className="font-medium text-foreground underline underline-offset-4">
-          Set up the dashboard
-        </a>
-      </p>
+    <Notice
+      icon={DatabaseZap}
+      title="Usage stats are off"
+      description={
+        <>
+          This server records cache activity in a database, and it hasn't found one. On Cloudflare,
+          bind a D1 database as <Code>STATS_DB</Code>. On other platforms, configure Nitro's{' '}
+          <Code>database</Code> option. The cache works the same either way.
+        </>
+      }
+    >
+      <DocsLink href={DOCS_URL}>Set up the dashboard</DocsLink>
     </Notice>
   );
 }
@@ -44,41 +82,37 @@ export function StatsDisabled() {
 export function NoActivity() {
   const origin = typeof window === 'undefined' ? 'https://your-server' : window.location.origin;
   return (
-    <Notice title="No cache activity yet">
-      <p>
-        Stats appear after <Code>turbo</Code> uses this server. Point it here with your token and
-        team, then run any task:
-      </p>
-      <pre className="overflow-x-auto rounded-lg border bg-muted p-4 font-mono text-sm leading-relaxed text-foreground">
+    <Notice
+      icon={Radio}
+      title="No cache activity yet"
+      description={
+        <>
+          Stats appear after <Code>turbo</Code> uses this server. Point it here with your token and
+          team, then run any task:
+        </>
+      }
+    >
+      <pre className="w-full overflow-x-auto rounded-lg border bg-muted p-4 text-left font-mono text-sm leading-relaxed text-foreground">
         {`TURBO_API=${origin} \\
 TURBO_TOKEN=<your token> \\
 TURBO_TEAM=team_example \\
 turbo run build`}
       </pre>
-      <p>
-        <a
-          href="https://turborepo-remote-cache.dev/connect-turbo"
-          className="font-medium text-foreground underline underline-offset-4"
-        >
-          Connect turbo
-        </a>
-      </p>
+      <DocsLink href="https://turborepo-remote-cache.dev/connect-turbo">Connect turbo</DocsLink>
     </Notice>
   );
 }
 
 export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
-    <Notice title="The stats didn't load">
-      <p>
-        {error instanceof Error ? error.message : 'The stats request failed'}. The cache keeps
-        working while the stats are unavailable.
-      </p>
-      <p>
-        <Button variant="outline" onClick={onRetry}>
-          Load the stats again
-        </Button>
-      </p>
+    <Notice
+      icon={TriangleAlert}
+      title="The stats didn't load"
+      description={`${error instanceof Error ? error.message : 'The stats request failed'}. The cache keeps working while the stats are unavailable.`}
+    >
+      <Button variant="outline" onClick={onRetry}>
+        Load the stats again
+      </Button>
     </Notice>
   );
 }

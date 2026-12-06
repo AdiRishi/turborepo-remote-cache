@@ -3,22 +3,19 @@ import type { ReactNode } from 'react';
 
 import { useQueryErrorResetBoundary, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
-import { useEffect } from 'react';
-import * as v from 'valibot';
+import { useCallback, useEffect } from 'react';
 
+import { CommandPalette, RangeShortcuts } from '@/components/command-palette';
 import { Dashboard } from '@/components/dashboard';
 import { SiteHeader } from '@/components/site-header';
 import { LoadError, Loading, NoActivity, StatsDisabled } from '@/components/states';
-import { statsQuery } from '@/lib/stats';
+import { useRefreshFailureToast } from '@/hooks/use-refresh-failure-toast';
+import { DashboardSearch, statsQuery } from '@/lib/stats';
 
-import { STATS_RANGES } from '../../contract';
-
-const SearchParams = v.object({
-  range: v.optional(v.fallback(v.picklist(STATS_RANGES), '30d'), '30d'),
-});
+import type { StatsRange } from '../../contract';
 
 export const Route = createFileRoute('/')({
-  validateSearch: SearchParams,
+  validateSearch: DashboardSearch,
   loaderDeps: ({ search }) => ({ range: search.range }),
   loader: ({ context, deps }) =>
     context.queryClient.query({ ...statsQuery(deps.range), staleTime: 'static' }),
@@ -28,19 +25,40 @@ export const Route = createFileRoute('/')({
   errorComponent: ErrorPage,
 });
 
-function PageFrame({ updatedAt, children }: { updatedAt?: number; children: ReactNode }) {
+function PageFrame({
+  updatedAt,
+  actions,
+  children,
+}: {
+  updatedAt?: number;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className="min-h-dvh">
-      <SiteHeader updatedAt={updatedAt} />
+      <SiteHeader updatedAt={updatedAt} actions={actions} />
       <main className="mx-auto max-w-6xl px-5 sm:px-8">{children}</main>
     </div>
   );
 }
 
 function DashboardPage() {
-  const { range } = Route.useSearch();
+  const { range, team } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { data } = useSuspenseQuery(statsQuery(range));
+  const { data, isRefetchError, errorUpdatedAt, refetch } = useSuspenseQuery(statsQuery(range));
+  useRefreshFailureToast({ failed: isRefetchError, failedAt: errorUpdatedAt, retry: refetch });
+  const changeRange = useCallback(
+    (next: StatsRange) => {
+      void navigate({ search: (search) => ({ ...search, range: next }), viewTransition: true });
+    },
+    [navigate],
+  );
+  const changeTeam = useCallback(
+    (next: string | null) => {
+      void navigate({ search: (search) => ({ ...search, team: next ?? undefined }) });
+    },
+    [navigate],
+  );
   if (!data.enabled) {
     return (
       <PageFrame>
@@ -48,18 +66,31 @@ function DashboardPage() {
       </PageFrame>
     );
   }
-  return (
-    <PageFrame updatedAt={data.generatedAt}>
-      {data.allTime.since === null ? (
+  if (data.allTime.since === null) {
+    return (
+      <PageFrame updatedAt={data.generatedAt}>
         <NoActivity />
-      ) : (
-        <Dashboard
-          stats={data}
-          onRangeChange={(next) => {
-            void navigate({ search: { range: next }, viewTransition: true });
-          }}
+      </PageFrame>
+    );
+  }
+  return (
+    <PageFrame
+      updatedAt={data.generatedAt}
+      actions={
+        <CommandPalette
+          teams={data.teams.map((activity) => activity.team)}
+          onRangeChange={changeRange}
+          onTeamOpen={changeTeam}
         />
-      )}
+      }
+    >
+      <RangeShortcuts onPick={changeRange} />
+      <Dashboard
+        stats={data}
+        onRangeChange={changeRange}
+        team={team ?? null}
+        onTeamChange={changeTeam}
+      />
     </PageFrame>
   );
 }

@@ -2,9 +2,12 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
+import { createAgent, registerTools } from '@ui-sdk/react/agent';
+import { Preferences } from '@ui-sdk/react/preferences';
+import { useEffect } from 'react';
 
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { THEME_SCRIPT } from '@/lib/theme';
+import { Toaster } from '@/components/ui/toast';
+import { colorScheme } from '@/lib/theme';
 
 import stylesheet from '../styles.css?url';
 
@@ -20,28 +23,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: 'stylesheet', href: stylesheet },
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
     ],
-    scripts: [{ children: THEME_SCRIPT }],
   }),
   shellComponent: RootDocument,
   component: Root,
 });
 
 function Root() {
+  // Browser agents that support WebMCP can read and operate the page's controls. Nothing on it changes data.
+  useEffect(() => registerTools(createAgent(), { allow: () => true }), []);
   return (
-    <TooltipProvider delayDuration={150}>
+    <>
       <Outlet />
-    </TooltipProvider>
+      <Toaster />
+    </>
   );
 }
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-dashboard suppressHydrationWarning>
+    <html lang="en" data-dashboard data-color-scheme="system" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body>
-        {children}
+        <Preferences preferences={[colorScheme]}>{children}</Preferences>
         <Scripts />
       </body>
     </html>

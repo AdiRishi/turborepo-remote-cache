@@ -13,16 +13,21 @@ import type { SeriesName } from './series';
 import { TooltipCard } from '../chart-parts';
 import { SERIES } from './series';
 
-export interface Layer {
+export interface Layer<Point extends Bucket = ActivityPoint> {
   series: SeriesName;
-  value: (point: ActivityPoint) => number;
+  value: (point: Point) => number;
+}
+
+/** A point on the time axis: the start of its bucket, in milliseconds since the epoch. */
+interface Bucket {
+  start: number;
 }
 
 /**
  * Bars per time bucket, one stacked segment per layer, drawn bottom-up in layer order. The tooltip
  * carries the values, so the chart draws no value axis.
  */
-export function StackedBars({
+export function StackedBars<Point extends Bucket>({
   points,
   bucketMs,
   layers,
@@ -30,9 +35,9 @@ export function StackedBars({
   formatValue,
   ariaLabel,
 }: {
-  points: readonly ActivityPoint[];
+  points: readonly Point[];
   bucketMs: number;
-  layers: readonly Layer[];
+  layers: readonly Layer<Point>[];
   height: number;
   formatValue: (value: number) => string;
   ariaLabel: string;
@@ -87,7 +92,7 @@ export function StackedBars({
         if (!first) {
           return null;
         }
-        const valueOf = (layer: Layer) =>
+        const valueOf = (layer: Layer<Point>) =>
           focused.find((point) => point.datum.series === layer.series)?.datum.value ?? 0;
         return (
           <TooltipCard

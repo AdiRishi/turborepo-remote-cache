@@ -2,26 +2,31 @@
  * The dashboard's palette. The server's dashboard sets `data-dashboard` on its root, and the docs homepage
  * sets it on the preview, so both draw the same colours. The colours match the documentation site, so the
  * dashboard and the docs read as one product.
+ *
+ * Each colour is a light and a dark value, and `color-scheme` picks between them. The server's dashboard
+ * sets `data-color-scheme` on its root, and the docs site sets `data-theme`.
  */
 [data-dashboard] {
-    --background: #ffffff;
-    --foreground: #0e1013;
-    --card: #ffffff;
-    --card-foreground: #0e1013;
-    --popover: #ffffff;
-    --popover-foreground: #0e1013;
-    --primary: #0e1013;
-    --primary-foreground: #ffffff;
-    --secondary: #f5f6f8;
-    --secondary-foreground: #0e1013;
-    --muted: #f5f6f8;
-    --muted-foreground: #5c6370;
-    --accent: #f5f6f8;
-    --accent-foreground: #0e1013;
-    --destructive: #c4321f;
-    --border: #e2e5e9;
-    --input: #e2e5e9;
-    --ring: #0068e0;
+    color-scheme: light;
+
+    --background: light-dark(#ffffff, #0b0c0e);
+    --foreground: light-dark(#0e1013, #ecedef);
+    --card: light-dark(#ffffff, #0b0c0e);
+    --card-foreground: light-dark(#0e1013, #ecedef);
+    --popover: light-dark(#ffffff, #15171b);
+    --popover-foreground: light-dark(#0e1013, #ecedef);
+    --primary: light-dark(#0e1013, #ecedef);
+    --primary-foreground: light-dark(#ffffff, #0b0c0e);
+    --secondary: light-dark(#f5f6f8, #111317);
+    --secondary-foreground: light-dark(#0e1013, #ecedef);
+    --muted: light-dark(#f5f6f8, #111317);
+    --muted-foreground: light-dark(#5c6370, #8c929c);
+    --accent: light-dark(#f5f6f8, #15171b);
+    --accent-foreground: light-dark(#0e1013, #ecedef);
+    --destructive: light-dark(#c4321f, #ff6b57);
+    --border: light-dark(#e2e5e9, #23262c);
+    --input: light-dark(#e2e5e9, #23262c);
+    --ring: light-dark(#0068e0, #0096ff);
     --radius: 0.5rem;
 
     /* Turborepo's gradient is for the brand mark. Its blue is reserved for this server, and everything else is
@@ -29,39 +34,20 @@
     --brand-from: #0096ff;
     --brand-to: #ff1e56;
     --remote: #0096ff;
-    --local: #6b7280;
-    --miss: #c9ced6;
-    --grid: #eceef1;
-    --positive: #15803d;
-    --negative: #c4321f;
+    --local: light-dark(#6b7280, #9aa0aa);
+    --miss: light-dark(#c9ced6, #3a3e46);
+    --grid: light-dark(#eceef1, #1a1d22);
+    --positive: light-dark(#15803d, #4ade80);
+    --negative: light-dark(#c4321f, #ff6b57);
 }
 
-.dark[data-dashboard],
-.dark [data-dashboard],
-[data-theme='dark'] [data-dashboard] {
-    --background: #0b0c0e;
-    --foreground: #ecedef;
-    --card: #0b0c0e;
-    --card-foreground: #ecedef;
-    --popover: #15171b;
-    --popover-foreground: #ecedef;
-    --primary: #ecedef;
-    --primary-foreground: #0b0c0e;
-    --secondary: #111317;
-    --secondary-foreground: #ecedef;
-    --muted: #111317;
-    --muted-foreground: #8c929c;
-    --accent: #15171b;
-    --accent-foreground: #ecedef;
-    --destructive: #ff6b57;
-    --border: #23262c;
-    --input: #23262c;
-    --ring: #0096ff;
+[data-color-scheme='system'][data-dashboard],
+[data-color-scheme='system'] [data-dashboard] {
+    color-scheme: light dark;
+}
 
-    --remote: #0096ff;
-    --local: #9aa0aa;
-    --miss: #3a3e46;
-    --grid: #1a1d22;
-    --positive: #4ade80;
-    --negative: #ff6b57;
+[data-color-scheme='dark'][data-dashboard],
+[data-color-scheme='dark'] [data-dashboard],
+[data-theme='dark'] [data-dashboard] {
+    color-scheme: dark;
 }

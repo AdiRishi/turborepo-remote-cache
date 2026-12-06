@@ -105,6 +105,11 @@ pre {
 }
 
 @layer base {
+    [data-dashboard],
+    [data-dashboard] * {
+        @apply border-border outline-ring/50;
+    }
+
     [data-dashboard] :where(h1, h2, h3, h4, h5, h6) {
         font-family: inherit;
         letter-spacing: normal;

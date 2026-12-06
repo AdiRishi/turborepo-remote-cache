@@ -1,40 +1,18 @@
-import { useSyncExternalStore } from 'react';
+import type { ColorSchemeValue } from '@ui-sdk/core';
 
-export type Theme = 'light' | 'dark';
+import { createColorScheme, createLocalStorage } from '@ui-sdk/core';
 
-const STORAGE_KEY = 'theme';
+/** The page's colour scheme. `Preferences` writes it to `data-color-scheme` on `<html>` before the first paint. */
+export const colorScheme = createColorScheme({
+  storage: createLocalStorage('theme'),
+  global: true,
+});
 
-/** Runs before the first paint, from the document head, so the page never flashes the wrong theme. */
-export const THEME_SCRIPT = `(() => {
-  const stored = localStorage.getItem('${STORAGE_KEY}');
-  const dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  document.documentElement.classList.toggle('dark', dark);
-})()`;
+export const COLOR_SCHEMES = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+] as const satisfies readonly { value: ColorSchemeValue; label: string }[];
 
-const listeners = new Set<() => void>();
-
-const currentTheme = (): Theme =>
-  document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
-const setTheme = (next: Theme) => {
-  localStorage.setItem(STORAGE_KEY, next);
-  document.documentElement.classList.toggle('dark', next === 'dark');
-  for (const listener of listeners) {
-    listener();
-  }
-};
-
-export const useTheme = () => {
-  const theme = useSyncExternalStore(subscribe, currentTheme, () => 'dark' as const);
-  return {
-    theme,
-    toggle: () => {
-      setTheme(theme === 'dark' ? 'light' : 'dark');
-    },
-  };
-};
+export const isColorScheme = (value: string): value is ColorSchemeValue =>
+  COLOR_SCHEMES.some((scheme) => scheme.value === value);

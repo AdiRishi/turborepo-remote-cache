@@ -7,14 +7,20 @@ import { Hero, Timeline } from './hero';
 import { RangeControl } from './range-control';
 import { Storage } from './storage';
 import { TaskBreakdown } from './task-breakdown';
+import { TeamSheet } from './team-sheet';
 import { TeamsTable } from './teams-table';
 
+/** The whole dashboard for one range. `team` names the team whose details are open, if any. */
 export function Dashboard({
   stats,
   onRangeChange,
+  team,
+  onTeamChange,
 }: {
   stats: Stats;
   onRangeChange: (range: StatsRange) => void;
+  team: string | null;
+  onTeamChange: (team: string | null) => void;
 }) {
   const { current } = stats.totals;
   return (
@@ -37,13 +43,14 @@ export function Dashboard({
       </div>
       {stats.teams.length > 1 ? (
         <div className="mt-20">
-          <TeamsTable teams={stats.teams} />
+          <TeamsTable teams={stats.teams} onTeamOpen={onTeamChange} />
         </div>
       ) : null}
       <div className="mt-20 grid gap-x-16 gap-y-12 border-t pt-10 lg:grid-cols-[1fr_2fr]">
         <Storage stats={stats} />
         <Clients stats={stats} />
       </div>
+      <TeamSheet stats={stats} team={team} onTeamChange={onTeamChange} />
     </div>
   );
 }

@@ -1,14 +1,9 @@
-import {
-  createColumnHelper,
-  createSortedRowModel,
-  rowSortingFeature,
-  sortFn_alphanumeric,
-  sortFn_basic,
-  tableFeatures,
-  useTable,
-} from '@tanstack/react-table';
+import { useTable } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp } from 'lucide-react';
+import { useMemo, useState } from 'react';
 
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -17,88 +12,61 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { formatBytes, formatCount, formatDuration, formatPercent } from '@/lib/format';
-import { hitRate, tasks, timeSaved } from '@/lib/stats';
 
 import type { TeamActivity } from '../../contract';
 
-import { Sparkline } from './charts/sparkline';
-
-const features = tableFeatures({
-  rowSortingFeature,
-  sortedRowModel: createSortedRowModel(),
-  sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic },
-});
-
-const column = createColumnHelper<typeof features, TeamActivity>();
+import { features, teamColumns } from './team-columns';
+import { TEAMS_PER_PAGE, TeamsPagination } from './teams-pagination';
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 
-const numeric = { sortFn: 'basic', sortDescFirst: true } as const;
-
-const columns = column.columns([
-  column.accessor('team', {
-    header: 'Team',
-    sortFn: 'alphanumeric',
-    cell: (info) => <span className="font-mono">{info.getValue()}</span>,
-  }),
-  column.accessor('runs', {
-    header: 'Runs',
-    ...numeric,
-    cell: (info) => formatCount(info.getValue()),
-  }),
-  column.accessor((team) => hitRate(team) ?? -1, {
-    id: 'hitRate',
-    header: 'Hit rate',
-    ...numeric,
-    cell: (info) => {
-      const rate = hitRate(info.row.original);
-      return rate === null ? (
-        <span className="text-muted-foreground">–</span>
-      ) : (
-        <span title={`${formatCount(tasks(info.row.original))} tasks`}>{formatPercent(rate)}</span>
-      );
-    },
-  }),
-  column.display({
-    id: 'trend',
-    header: () => <span className="sr-only">Time saved over the range</span>,
-    cell: (info) => (
-      <Sparkline
-        values={info.row.original.timeSavedSeries}
-        className="ml-auto h-5 w-24 text-muted-foreground"
-      />
-    ),
-  }),
-  column.accessor((team) => timeSaved(team), {
-    id: 'timeSaved',
-    header: 'Time saved',
-    ...numeric,
-    cell: (info) => formatDuration(info.getValue()),
-  }),
-  column.accessor('storedBytes', {
-    header: 'Stored',
-    ...numeric,
-    cell: (info) => formatBytes(info.getValue()),
-  }),
-  column.accessor('downloadedBytes', {
-    header: 'Downloaded',
-    ...numeric,
-    cell: (info) => formatBytes(info.getValue()),
-  }),
-]);
-
-export function TeamsTable({ teams }: { teams: readonly TeamActivity[] }) {
+export function TeamsTable({
+  teams,
+  onTeamOpen,
+}: {
+  teams: readonly TeamActivity[];
+  onTeamOpen: (team: string) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const searchable = teams.length > TEAMS_PER_PAGE;
+  const needle = query.trim().toLowerCase();
+  const matching = useMemo(
+    () => (needle ? teams.filter((team) => team.team.toLowerCase().includes(needle)) : teams),
+    [teams, needle],
+  );
+  const columns = useMemo(() => teamColumns(onTeamOpen), [onTeamOpen]);
   const table = useTable({
     features,
     columns,
-    data: teams,
+    data: matching,
     initialState: { sorting: [{ id: 'timeSaved', desc: true }] },
   });
+  const rows = table.getRowModel().rows;
+  const pageCount = Math.max(1, Math.ceil(rows.length / TEAMS_PER_PAGE));
+  const shownPage = Math.min(page, pageCount);
+  const shown = rows.slice((shownPage - 1) * TEAMS_PER_PAGE, shownPage * TEAMS_PER_PAGE);
 
   return (
-    <section>
-      <h2 className="mb-2 font-medium">Teams</h2>
+    <section aria-labelledby="teams-heading">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h2 id="teams-heading" className="font-medium">
+          Teams
+        </h2>
+        {searchable ? (
+          <Input
+            type="search"
+            aria-label="Filter teams"
+            placeholder="Filter teams"
+            value={query}
+            onValueChange={(next) => {
+              setQuery(next);
+              setPage(1);
+            }}
+            className="h-8 w-full sm:w-56"
+          />
+        ) : null}
+      </div>
       <Table className="min-w-[720px] tabular-nums">
         <TableHeader>
           {table.getHeaderGroups().map((group) => (
@@ -114,15 +82,16 @@ export function TeamsTable({ teams }: { teams: readonly TeamActivity[] }) {
                     }
                   >
                     {header.column.getCanSort() ? (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="xs"
                         onClick={header.column.getToggleSortingHandler()}
-                        className="inline-flex items-center gap-1 rounded-sm font-normal text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
+                        className="-mx-2 font-normal text-muted-foreground hover:text-foreground"
                       >
                         <table.FlexRender header={header} />
-                        {sorted === 'asc' ? <ArrowUp className="size-3.5" /> : null}
-                        {sorted === 'desc' ? <ArrowDown className="size-3.5" /> : null}
-                      </button>
+                        {sorted === 'asc' ? <ArrowUp className="size-3.5" aria-hidden /> : null}
+                        {sorted === 'desc' ? <ArrowDown className="size-3.5" aria-hidden /> : null}
+                      </Button>
                     ) : (
                       <table.FlexRender header={header} />
                     )}
@@ -133,7 +102,7 @@ export function TeamsTable({ teams }: { teams: readonly TeamActivity[] }) {
           ))}
         </TableHeader>
         <TableBody>
-          {table.getRowModel().rows.map((row) => (
+          {shown.map((row) => (
             <TableRow
               key={row.id}
               // Rows glide to their new order when the range changes.
@@ -151,6 +120,12 @@ export function TeamsTable({ teams }: { teams: readonly TeamActivity[] }) {
           ))}
         </TableBody>
       </Table>
+      {rows.length === 0 ? (
+        <p className="py-6 text-sm text-muted-foreground">No teams match “{query.trim()}”.</p>
+      ) : null}
+      {rows.length > TEAMS_PER_PAGE ? (
+        <TeamsPagination page={shownPage} total={rows.length} onPageChange={setPage} />
+      ) : null}
     </section>
   );
 }
