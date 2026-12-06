@@ -49,13 +49,20 @@ function DashboardPage() {
   useRefreshFailureToast({ failed: isRefetchError, failedAt: errorUpdatedAt, retry: refetch });
   const changeRange = useCallback(
     (next: StatsRange) => {
-      void navigate({ search: (search) => ({ ...search, range: next }), viewTransition: true });
+      void navigate({
+        search: (search) => ({ ...search, range: next }),
+        resetScroll: false,
+        viewTransition: true,
+      });
     },
     [navigate],
   );
   const changeTeam = useCallback(
     (next: string | null) => {
-      void navigate({ search: (search) => ({ ...search, team: next ?? undefined }) });
+      void navigate({
+        search: (search) => ({ ...search, team: next ?? undefined }),
+        resetScroll: false,
+      });
     },
     [navigate],
   );

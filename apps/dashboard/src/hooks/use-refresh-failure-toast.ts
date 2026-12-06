@@ -26,4 +26,11 @@ export function useRefreshFailureToast({
       action: { label: 'Try again', onAction: retry, dismiss: false },
     });
   }, [failed, failedAt, retry]);
+
+  useEffect(
+    () => () => {
+      toast.dismiss(REFRESH_TOAST);
+    },
+    [],
+  );
 }

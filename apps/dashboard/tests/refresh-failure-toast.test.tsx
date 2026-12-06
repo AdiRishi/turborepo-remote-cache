@@ -7,14 +7,24 @@ import { useRefreshFailureToast } from '../src/hooks/use-refresh-failure-toast';
 
 function Page({ failed, retry }: { failed: boolean; retry: () => Promise<unknown> }) {
   useRefreshFailureToast({ failed, failedAt: failed ? 1 : 0, retry });
-  return <Toaster />;
+  return null;
 }
 
-test('a failed refresh shows a toast that tries again, and stays while refreshes fail', async () => {
-  const retry = vi.fn<() => Promise<void>>(async () => {});
-  render(<Page failed retry={retry} />);
+const retry = vi.fn<() => Promise<void>>(async () => {});
 
-  const toast = await screen.findByRole('listitem', { name: "The stats didn't refresh" });
+const app = (page: { failed: boolean } | null) => (
+  <>
+    <Toaster />
+    {page ? <Page failed={page.failed} retry={retry} /> : null}
+  </>
+);
+
+const findToast = () => screen.findByRole('listitem', { name: "The stats didn't refresh" });
+
+test('a failed refresh shows a toast that tries again, and stays while refreshes fail', async () => {
+  render(app({ failed: true }));
+  const toast = await findToast();
+
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
   expect(retry).toHaveBeenCalled();
@@ -27,11 +37,21 @@ test('a failed refresh shows a toast that tries again, and stays while refreshes
 });
 
 test('the toast goes away once a refresh succeeds', async () => {
-  const retry = vi.fn<() => Promise<void>>(async () => {});
-  const { rerender } = render(<Page failed retry={retry} />);
-  const toast = await screen.findByRole('listitem', { name: "The stats didn't refresh" });
+  const { rerender } = render(app({ failed: true }));
+  const toast = await findToast();
 
-  rerender(<Page failed={false} retry={retry} />);
+  rerender(app({ failed: false }));
+
+  await vi.waitFor(() => {
+    expect(toast.isConnected).toBe(false);
+  });
+});
+
+test('the toast goes away with the page that showed it', async () => {
+  const { rerender } = render(app({ failed: true }));
+  const toast = await findToast();
+
+  rerender(app(null));
 
   await vi.waitFor(() => {
     expect(toast.isConnected).toBe(false);
