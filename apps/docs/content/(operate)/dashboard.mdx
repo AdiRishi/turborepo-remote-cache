@@ -9,16 +9,28 @@ Every deployment serves a live analytics dashboard at `/` (for example, `https:/
 
 ## Metrics
 
-Use the range picker at the top to switch between the last **24 hours**, **7 days**, **30 days**, or **90 days**. Every metric compares the selected window against the preceding period of the same length, while the summary line beside the picker shows cumulative time saved since the first recorded run.
+Use the range picker at the top, or press <kbd>1</kbd> to <kbd>4</kbd>, to switch between the last **24 hours**, **7 days**, **30 days**, or **90 days**. Every metric compares the selected window against the preceding period of the same length, while the summary line beside the picker shows cumulative time saved since the first recorded run.
 
 - **Time saved:** Total task duration replayed from cache (both remote hits from this server and local hits on client machines), derived from the cache events `turbo` reports after each run.
 - **Share of task time cached:** Time saved divided by total task time (cached durations plus executed task durations reported on upload; tasks that execute without uploading are excluded).
 - **Task breakdown:** Splits every task lookup into local hits, remote hits, and full misses, alongside the combined cache share.
 - **Server hit rate:** Percentage of lookups reaching this server (after a local miss) that returned a cached artifact.
 - **Saved per run & total runs:** Average time saved per `turbo` invocation and total run count.
-- **Teams:** Per-team breakdown of runs, hit rate, time saved (with trend), storage footprint, and downloads, grouped by `teamId` or `slug`. Appears once more than one team reports activity.
+- **Teams:** Per-team breakdown of runs, hit rate, time saved (with trend), storage footprint, and downloads, grouped by `teamId` or `slug`. Appears once more than one team reports activity. With more than 10 teams, the table gets a filter and splits into pages of 10.
 - **Storage:** Current artifact count and total bytes stored, plus change over the selected window.
-- **Clients:** Breakdown by CI provider, AI coding agent, `turbo` CLI version, and OS/architecture.
+- **Clients:** Breakdown by CI provider, AI coding agent, `turbo` CLI version, and OS/architecture, one tab each.
+
+## Explore a team
+
+Select a team's name in the table to open its details: time saved per period, hit rates, runs from CI and agents, storage, and its task breakdown. The URL records the open team as `?team=<name>`, so you can share a link to it.
+
+## Keyboard and settings
+
+- Press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on macOS) to open the command palette. It searches ranges, teams, color schemes, and documentation links.
+- The color scheme menu in the header switches between **System**, **Light**, and **Dark**. The browser remembers your choice.
+- If a refresh fails, the dashboard keeps showing the last stats that loaded, and a notice offers to try again. The notice goes away after the next successful refresh.
+
+Browser agents that support [WebMCP](https://github.com/webmachinelearning/webmcp) can read the dashboard and use its controls through the tools the page registers. The dashboard changes no data, so these tools never ask for confirmation.
 
 <a id="where-stats-are-stored" />
 <a id="configure-a-database" />
