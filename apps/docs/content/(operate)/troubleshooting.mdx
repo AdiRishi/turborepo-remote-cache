@@ -3,13 +3,15 @@ title: Troubleshooting
 description: Diagnose connection failures, persistent cache misses, failed uploads, 500 errors, and missing dashboard analytics.
 ---
 
-Because `turbo` falls back silently to local execution whenever remote caching fails, a passing build doesn't prove your remote cache was used. Run a live check against your deployment below, or jump straight to your symptom.
+A build can pass even when the cache is unreachable. If `turbo` connects but runs the same tasks every time, start with [Builds keep missing](#builds-keep-missing).
+
+The browser check below sends your token to the server URL you enter. Verify the URL first. The check tests authentication and storage reads without uploading an artifact.
 
 <ConnectionTester />
 
 ## `turbo` cannot connect
 
-If `turbo` prints a warning instead of `Remote caching enabled`, check the message first:
+If `turbo` doesn't print `Remote caching enabled`, look for one of these warnings.
 
 | Turborepo message                                                                | Likely cause                                            |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -17,9 +19,10 @@ If `turbo` prints a warning instead of `Remote caching enabled`, check the messa
 | `Remote caching unavailable (Authentication failed ...)`                         | Client `TURBO_TOKEN` doesn't match the server's secret. |
 | `Remote caching unavailable (Could not connect to "https://cache.example.com/")` | Wrong URL or trailing slash in `apiUrl` / `TURBO_API`.  |
 
-You can also test reachability and authentication from your terminal (assuming `CACHE_URL` holds your server origin and `TURBO_TOKEN` holds your bearer token):
+To check from the machine where the build fails, set `TURBO_TOKEN` in your shell and replace the example URL below.
 
 ```sh
+CACHE_URL='https://cache.example.com'
 curl --fail-with-body "$CACHE_URL/ping"
 curl --fail-with-body \
   -H "Authorization: Bearer $TURBO_TOKEN" \
@@ -50,58 +53,61 @@ Expect `pong` followed by `{"status":"enabled"}`.
     </AccordionItem>
 </Accordion>
 
-`/ping` only confirms the process is running; run the [remote-hit check](/connect-turbo#check-that-hits-come-from-the-server) to validate the full upload/download path.
+A successful `/ping` confirms that the server is running. The status endpoint checks the token. Neither tests an upload.
 
 ## Builds keep missing
 
-1. **Verify artifacts were actually uploaded.** `turbo` only uploads tasks it executes; local cache hits are never uploaded. If you built before connecting the server, clear `.turbo/cache` and rebuild once (see the [remote-hit check](/connect-turbo#check-that-hits-come-from-the-server)).
-2. **Inspect cache provenance.** Run `npm exec -- turbo run build --summarize` and open the JSON file under `.turbo/runs/`. Each task's `cache.source` is `LOCAL`, `REMOTE`, or absent on a miss.
-3. **Compare task hashes across machines.** If two machines generate different hashes for the same commit, `turbo` sees different inputs (often differing env vars, line endings, or OS). See [Turborepo's caching troubleshooting guide](https://turborepo.dev/docs/crafting-your-repository/caching#troubleshooting).
-4. **Confirm matching URL and team.** Different `teamSlug` / `teamId` values isolate artifacts under separate prefixes.
-5. **Check for silent upload errors.** A task can pass locally while its `PUT` fails. See [Uploads fail](#uploads-fail).
-6. **Check signing keys.** If `remoteCache.signature` is enabled, every machine must share the exact same `TURBO_REMOTE_CACHE_SIGNATURE_KEY`. An invalid signature is treated as a miss ([Artifact signing](/sign-artifacts)).
+[Run a task twice with only the remote cache enabled](/connect-turbo#check-that-hits-come-from-the-server). A local hit skips the upload, so other machines can still miss.
 
-Note that switching storage backends or passing the retention window causes one-time misses as the cache warms up again. On Workers KV, newly uploaded artifacts can take 60+ seconds to replicate across regions.
+If the second run misses, look for the artifact's `PUT` request in the [server logs](/observability). A successful upload returns `202`. If it failed, [check the upload limits](#uploads-fail).
 
-On a new S3-compatible store where every read misses, verify endpoint, bucket name, IAM permissions, and whether your provider requires `S3_FORCE_PATH_STYLE=true` ([S3-compatible storage](/storage/s3)).
+If the task hits on one machine and misses on another, run `npm exec -- turbo run build --summarize` on both. Compare the task hashes and `cache.source` in the JSON files under `.turbo/runs/`.
+
+| What you see            | What to check                                                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Different task hashes   | Compare [task inputs](https://turborepo.dev/docs/crafting-your-repository/caching#troubleshooting), including environment variables and line endings.              |
+| Same hash, `LOCAL` hit  | Run the task with `--cache=remote:rw` on the machine that built it to populate the remote cache.                                                                   |
+| Same hash, `REMOTE` hit | Check that both clients use the same [server URL and team](/client-configuration). If you [sign artifacts](/sign-artifacts), compare the signing key settings too. |
+
+Expect misses after [expiry](/retention) or a switch to an empty store. On Workers KV, writes can take a minute or more to reach another region. For a new S3 store, check the endpoint, bucket, permissions, and [path-style URLs](/storage/s3#minio-and-self-hosted-stores).
 
 ## Uploads fail
 
-Inspect the HTTP status and server [logs](/observability):
+Find the failed `PUT` request in your [logs](/observability). For [S3 storage](/storage/s3), check that the server can read and write objects. Cleanup also needs permission to list and delete objects.
 
-- **`413 Payload Too Large`:** The artifact exceeded the host's or proxy's request size cap. Compare your artifact size against [Artifact size limits](/deploy#artifact-size-limits).
-- **Cloudflare KV `400`:** KV caps individual values at 25 MiB. Switch to R2 or an S3-compatible bucket for larger outputs.
-- **S3 out-of-memory errors:** The S3 adapter buffers uploads in memory before writing; large artifacts can exceed container or Worker memory limits even below the HTTP body cap.
-- **Custom adapter rejections:** The adapter must support custom user metadata (`x-artifact-duration`, `x-artifact-tag`).
-
-Also confirm storage credentials have read, write, list, and delete permissions (list and delete are required for expiry and storage metrics).
+| Symptom                        | What to check                                                                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `413 Payload Too Large`        | Compare the compressed task archive with the [host's upload limit](/deploy#artifact-size-limits) and your proxy settings. |
+| `400` on Workers KV            | Check the error message. If the archive exceeds 25 MiB, use R2 or S3.                                                     |
+| Out of memory with S3          | The adapter buffers uploads. Check available memory and how many uploads run at once.                                     |
+| Custom adapter rejects uploads | Check that the adapter accepts [custom metadata](/storage/custom-adapter#adapter-requirements).                           |
 
 ## The server returns 500
 
 Search your platform logs for `Invalid server configuration:`. The server intentionally hides configuration details from HTTP responses and logs the exact cause (missing `TURBO_TOKEN`, invalid `BUCKET_OBJECT_EXPIRATION_HOURS`, or missing storage backend).
 
-Cross-check [Server configuration](/configuration) and [backend resolution order](/storage#how-the-server-picks-a-backend). Remember that Cloudflare `KV_STORE` and `R2_STORE` bindings override `S3_*` variables; setting S3 env vars alone won't switch a Worker away from R2.
+Check [Server configuration](/configuration) and [storage priority](/storage#how-the-server-picks-a-backend). On Workers, `KV_STORE` and `R2_STORE` both take precedence over S3 settings.
 
 If configuration is valid, inspect the stack trace and upstream storage error in your logs.
 
 ## Dashboard stats are unavailable
 
-Query the stats endpoint directly:
+Set `CACHE_URL` to your server URL and query the stats endpoint directly.
 
 ```sh
 curl --fail-with-body "$CACHE_URL/stats"
 ```
 
-If the JSON contains `"enabled": false`, the server couldn't connect to a stats database. Search logs for `[stats]` errors and review [Stats database](/stats-database). On Node.js and Deno, ensure `.data/db.sqlite` lives on persistent storage; on serverless hosts, configure a hosted database and rebuild after editing `apps/api/nitro.config.ts`.
+If the response contains `"enabled": false`, the server has no configured database or couldn't open it. [Check the database settings for your host](/stats-database). If the dashboard loads but new runs don't appear, search the logs for `[stats]` errors.
 
 ## Storage figures are empty or stale
 
-Storage metrics are collected during the daily expiry sweep, not on every upload. [Trigger expiry on demand](/retention#run-expiry-on-demand) and refresh the dashboard to populate them immediately. On Netlify and AWS Lambda, configure an [external scheduler](/retention#run-expiry-from-a-scheduler) so metrics stay current.
+The [cleanup task](/retention) records storage totals. To refresh the numbers now, [run cleanup](/retention#run-expiry-on-demand). This also deletes expired objects. On Netlify and AWS Lambda, [schedule cleanup](/retention#run-expiry-from-a-scheduler).
 
 ## Expiry returns 400
 
-`POST /internal/delete-expired-objects` requires a JSON body with `Content-Type: application/json`, even when using the default retention window. Pass `-d '{}'` as shown in [Run expiry on demand](/retention#run-expiry-on-demand).
+`POST /internal/delete-expired-objects` requires a JSON object, even when using the default retention period. Send `Content-Type: application/json` and `-d '{}'` as shown in [Run expiry on demand](/retention#run-expiry-on-demand).
 
 ## Reporting a bug
 
-Open an issue on [GitHub Issues](https://github.com/AdiRishi/turborepo-remote-cache/issues) with your server version or commit SHA, `turbo` version, hosting platform, storage backend, failing command/status code, and redacted logs. For security vulnerabilities, follow the [security policy](https://github.com/AdiRishi/turborepo-remote-cache/security/policy).
+[Report a bug on GitHub](https://github.com/AdiRishi/turborepo-remote-cache/issues) with your server version or commit SHA, `turbo` version, hosting platform, storage backend, failing command/status code, and redacted logs. For security vulnerabilities, follow the [security policy](https://github.com/AdiRishi/turborepo-remote-cache/security/policy).

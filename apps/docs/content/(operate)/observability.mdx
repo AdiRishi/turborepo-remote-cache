@@ -3,30 +3,30 @@ title: Logs and traces
 description: Inspect request logs, OpenTelemetry traces, and error grouping on Cloudflare Workers and other runtimes.
 ---
 
-On Cloudflare Workers, `apps/api/wrangler.jsonc` enables [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), [Workers Traces](https://developers.cloudflare.com/workers/observability/traces/), and [Issues](https://developers.cloudflare.com/workers/observability/issues/) out of the box, along with uploaded source maps so stack traces resolve to exact TypeScript lines in `apps/api/src`.
+The default Worker enables [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), [Workers Traces](https://developers.cloudflare.com/workers/observability/traces/), and [Issues](https://developers.cloudflare.com/workers/observability/issues/). Wrangler uploads source maps so you can trace errors to the TypeScript source in `apps/api/src`.
 
 ## What gets recorded on Cloudflare
 
-| Signal     | Details                                                                                                                                                              |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Logs**   | One entry per request (method, URL, status), full stack traces on `500` errors, and `[stats]` error entries when an async dashboard DB write fails.                  |
-| **Traces** | End-to-end request trace with automatic Cloudflare spans for R2, KV, and D1 operations alongside sibling route/middleware spans (such as `GET /v8/artifacts/:hash`). |
-| **Issues** | Grouped uncaught exceptions, `5xx` responses, and error logs, including background `[stats]` failures even when the underlying cache request succeeded.              |
+| Signal     | Details                                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Logs**   | One entry per request (method, URL, status), full stack traces on `500` errors, and `[stats]` error entries when an background database write fails.    |
+| **Traces** | Request timing for middleware, route handlers, and calls to R2, KV, and D1.                                                                             |
+| **Issues** | Grouped uncaught exceptions, `5xx` responses, and error logs, including background `[stats]` failures even when the underlying cache request succeeded. |
 
 ## Configure sampling
 
-`turbo` makes at least one HTTP request per task, producing one log event and roughly six trace spans per request. Starting December 1, 2026, Cloudflare meters logs and traces under [Cloudflare Observability pricing](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#pricing).
+Each request produces a log entry and can create several spans. For example, a cache hit can include spans for the request, the route handler, and an R2 read. To control [observability costs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#pricing), set `head_sampling_rate` between `0` and `1` in `apps/api/wrangler.jsonc`.
 
-Use `head_sampling_rate` (between `0` and `1`) in `apps/api/wrangler.jsonc` to sample whole requests. For example, to keep 10% of logs and 5% of traces:
+This example samples 10% of requests for logs and 5% for traces.
 
-```jsonc apps/api/wrangler.jsonc
+```json apps/api/wrangler.jsonc {4,5}
 {
     "observability": {
         "enabled": true,
-        "logs": { "head_sampling_rate": 0.1 }, // [!code highlight]
-        "traces": { "enabled": true, "head_sampling_rate": 0.05 }, // [!code highlight]
-        "issues": { "enabled": true },
-    },
+        "logs": { "head_sampling_rate": 0.1 },
+        "traces": { "enabled": true, "head_sampling_rate": 0.05 },
+        "issues": { "enabled": true }
+    }
 }
 ```
 
@@ -36,14 +36,14 @@ Set `enabled: false` on any signal you want to turn off completely, then redeplo
 
 Cloudflare can stream logs and traces over OpenTelemetry to Honeycomb, Grafana Cloud, Axiom, Sentry, and other OTLP backends. Create a destination in the Cloudflare dashboard (see [Export OpenTelemetry data](https://developers.cloudflare.com/workers/observability/exporting-opentelemetry-data/)), then reference its name in `apps/api/wrangler.jsonc`:
 
-```jsonc apps/api/wrangler.jsonc
+```json apps/api/wrangler.jsonc
 {
     "observability": {
         "enabled": true,
         "logs": { "destinations": ["honeycomb-logs"] },
         "traces": { "enabled": true, "destinations": ["honeycomb-traces"] },
-        "issues": { "enabled": true },
-    },
+        "issues": { "enabled": true }
+    }
 }
 ```
 
@@ -51,9 +51,9 @@ Add `"persist": false` under `logs` or `traces` if you want to forward telemetry
 
 ## Other platforms
 
-On Node.js, Bun, Deno, Vercel, Netlify, and AWS Lambda, error logs and `[stats]` failures write to `stderr` so your host's log collector captures them automatically.
+On other hosts, the server writes errors and `[stats]` messages to `stderr`.
 
-The server also emits standard Node.js [`diagnostics_channel` tracing channels](https://nodejs.org/api/diagnostics_channel.html#class-tracingchannel) wherever supported:
+On runtimes that support Node.js [`diagnostics_channel`](https://nodejs.org/api/diagnostics_channel.html#class-tracingchannel), you can subscribe to the following channels.
 
 | Channel        | Scope                                                                  |
 | -------------- | ---------------------------------------------------------------------- |

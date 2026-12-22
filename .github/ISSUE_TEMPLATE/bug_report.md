@@ -1,31 +1,30 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: Tell us what went wrong and what you expected instead.
 title: '[Bug]: <Describe Bug>'
 labels: bug
 assignees: ''
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+<!-- Report vulnerabilities privately at https://github.com/AdiRishi/turborepo-remote-cache/security/policy. Remove secrets from logs, screenshots, and configuration files. -->
 
-**To Reproduce**
-Steps to reproduce the behavior:
+## What happened?
 
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+<!-- Include the exact error message or HTTP status, if any. -->
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+## What did you expect?
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+## How can we reproduce it?
 
-**Software Details (Please complete the following information)**
+<!-- Include the commands and configuration we need to reproduce the problem. For unexpected cache misses, include the task hash and cache status from two runs with the same inputs. -->
 
-- Turborepo version
+## Environment
 
-**Additional context**
-Add any other context about the problem here.
+- Server version or commit:
+- Turborepo version (`turbo --version`):
+- Hosting platform and storage backend:
+- Local machine or CI provider:
+
+## Additional context
+
+<!-- Add any relevant logs or screenshots. -->

@@ -6,11 +6,15 @@ actions:
   - target: $.info
     update:
       description: |
-        Full implementation of the official Turborepo Remote Cache v8 specification.
+        Use the Turborepo Remote Cache v8 API to store task outputs, retrieve artifacts, and report cache hits and misses.
 
-        Base URL: `https://<your-host>/v8`. Authenticate every request with `Authorization: Bearer <TURBO_TOKEN>`. Artifacts are namespaced by the `teamId` or `slug` query parameter (defaulting to `team_default_team` when omitted), and error responses return `{ "code", "message" }` JSON payloads.
+        Send requests to `https://<your-host>/v8` with the header `Authorization: Bearer <TURBO_TOKEN>`. In `turbo.json`, set `remoteCache.apiUrl` to the same URL **without** `/v8`.
 
-        CORS is enabled for `/v8/*` from any origin, so you can test endpoints directly against your deployment from the **Try it** panel by entering your hostname below.
+        The server looks up artifacts by team and hash. It uses `teamId` if present, then `slug`, then `team_default_team`. The same token grants access to every team.
+
+        Errors include a `code` and a `message`, such as `{"code":"unauthorized","message":"Missing or invalid bearer token"}`.
+
+        To send a request from **Try it**, enter your server's hostname below. Check the hostname before entering a token. The server accepts cross-origin requests on `/v8/*`.
   - target: $.servers
     remove: true
   - target: $
@@ -22,3 +26,81 @@ actions:
             host:
               default: turborepo-remote-cache.example.workers.dev
               description: Hostname of your deployment
+  - target: $.components.securitySchemes.bearerToken
+    update:
+      description: Use the TURBO_TOKEN secret configured on this server.
+  - target: $.paths['/artifacts/status'].get
+    update:
+      description: |
+        Check whether the server accepts your token. A valid token returns `{"status":"enabled"}`. This check doesn't read or write an artifact.
+      responses:
+        '200':
+          content:
+            application/json:
+              example:
+                status: enabled
+  - target: $.paths['/artifacts/{hash}'].head
+    update:
+      description: |
+        Check for an artifact without downloading it. A hit returns `200` with the artifact's size and stored metadata. A miss returns `404`.
+  - target: $.paths['/artifacts/{hash}'].get
+    update:
+      description: |
+        Download the original archive for this team and hash. The server streams the bytes as uploaded and returns the signature in `x-artifact-tag` if the client supplied one.
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              example: '<binary artifact>'
+              schema:
+                description: The original artifact bytes.
+  - target: $.paths['/artifacts/{hash}'].put.responses['200']
+    remove: true
+  - target: $.paths['/artifacts/{hash}'].put
+    update:
+      description: |
+        Store the task archive under this team and hash. Send its byte length in `Content-Length`. This server returns `202` with the artifact URL after storage succeeds. The upstream specification also permits `200`.
+      requestBody:
+        description: The binary archive produced by the client.
+        content:
+          application/octet-stream:
+            example: '<binary artifact>'
+      responses:
+        '202':
+          content:
+            application/json:
+              example:
+                urls: ['https://cache.example.com/v8/artifacts/cb1f8bcec33674a3?teamId=my-team']
+  - target: $.paths['/artifacts'].post
+    update:
+      description: |
+        Look up several artifacts in one request. Each hash maps to its metadata or `null` if the hash is missing or isn't hexadecimal. Size is in bytes and task duration is in milliseconds.
+      requestBody:
+        content:
+          application/json:
+            example:
+              hashes: ['cb1f8bcec33674a3', 'edf677b2880f0799']
+      responses:
+        '200':
+          content:
+            application/json:
+              example:
+                cb1f8bcec33674a3:
+                  size: 4096
+                  taskDurationMs: 1200
+                edf677b2880f0799: null
+  - target: $.paths['/artifacts/events'].post
+    update:
+      description: |
+        Report local and remote cache lookups for the dashboard. Send one event per lookup with `source` set to `LOCAL` or `REMOTE` and `event` set to `HIT` or `MISS`. For hits, set `duration` to the original task duration in milliseconds.
+
+        Use the same `sessionId` for all events in a run. The server accepts events without a session ID but can't count them toward the number of runs.
+      requestBody:
+        content:
+          application/json:
+            example:
+              - sessionId: 'f6567dd8-e069-418e-8893-7d22fcf12459'
+                source: REMOTE
+                event: HIT
+                hash: cb1f8bcec33674a3
+                duration: 1200

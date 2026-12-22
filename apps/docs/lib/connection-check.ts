@@ -19,8 +19,8 @@ export interface NormalizedOrigin {
 const PROBE_HASH = '0000000000000000';
 const TRAILING_SLASHES = /\/+$/u;
 const V8_SUFFIX = /\/v8(?:\/.*)?$/iu;
-const STATUS_LABEL = 'API & authentication';
-const STORAGE_LABEL = 'Storage backend (read-only probe)';
+const STATUS_LABEL = 'API authentication';
+const STORAGE_LABEL = 'Storage lookup';
 
 export const normalizeServerUrl = (raw: string): NormalizedOrigin => {
   const trimmed = raw.trim();
@@ -38,7 +38,7 @@ export const normalizeServerUrl = (raw: string): NormalizedOrigin => {
     return {
       origin: '',
       strippedV8: false,
-      error: 'Enter a valid origin, such as https://cache.example.com.',
+      error: 'Enter a server URL, such as https://cache.example.com.',
     };
   }
 };
@@ -77,7 +77,7 @@ const classifyOkStatus = async (response: Response, latencyMs: number): Promise<
   }
   const payload: unknown = await response.json().catch(() => null);
   if (isEnabledPayload(payload)) {
-    return statusResult('pass', 200, latencyMs, 'Authenticated — Remote Cache API enabled');
+    return statusResult('pass', 200, latencyMs, 'The server accepted the token.');
   }
   return statusResult(
     'warn',
@@ -98,7 +98,7 @@ const classifyStatusResponse = (response: Response, latencyMs: number): Promise<
         'fail',
         401,
         latencyMs,
-        '401 Unauthorized — token rejected',
+        'The server rejected the token.',
         'Check that TURBO_TOKEN matches the secret configured on your server.',
       ),
     );
@@ -109,8 +109,8 @@ const classifyStatusResponse = (response: Response, latencyMs: number): Promise<
         'fail',
         500,
         latencyMs,
-        '500 Server Error — likely missing server configuration',
-        'Check server logs for "Invalid server configuration:" (often an unset TURBO_TOKEN secret).',
+        'The server could not authenticate the request.',
+        'Look for "Invalid server configuration:" in the logs and confirm TURBO_TOKEN is set.',
       ),
     );
   }
@@ -120,7 +120,7 @@ const classifyStatusResponse = (response: Response, latencyMs: number): Promise<
       response.status,
       latencyMs,
       `Unexpected HTTP ${String(response.status)}`,
-      'Verify the deployment URL uses the bare origin with no path prefix.',
+      'Enter the server URL without a path.',
     ),
   );
 };
@@ -133,7 +133,7 @@ const classifyStorageResponse = (response: Response, latencyMs: number): ProbeRe
       status: 'pass',
       httpStatus: response.status,
       latencyMs,
-      summary: 'Storage backend reachable (no objects written)',
+      summary: 'Storage responded. A 404 is normal for the test hash.',
     };
   }
   if (response.status === 500) {
@@ -143,7 +143,7 @@ const classifyStorageResponse = (response: Response, latencyMs: number): ProbeRe
       status: 'fail',
       httpStatus: 500,
       latencyMs,
-      summary: '500 Server Error — storage backend failed',
+      summary: 'The storage lookup failed.',
       hint: 'Check logs for missing R2_STORE/KV_STORE bindings or invalid S3_BUCKET, S3_ENDPOINT, or S3 credentials.',
     };
   }
@@ -164,8 +164,8 @@ const networkFailure = (id: ProbeResult['id'], label: string, latencyMs: number)
   status: 'fail',
   httpStatus: null,
   latencyMs,
-  summary: 'Network or CORS error — browser could not reach /v8/*',
-  hint: 'Confirm DNS, TLS, and that no proxy or access gate is blocking CORS preflights to /v8/*.',
+  summary: 'A network or CORS error blocked the request to /v8/*.',
+  hint: 'Check DNS and TLS. Make sure your proxy allows CORS preflight requests to /v8/*.',
 });
 
 export const runConnectionDiagnostic = async (

@@ -1,6 +1,6 @@
 ---
 title: Turborepo Remote Cache
-description: Self-hosted remote cache server for Turborepo on Cloudflare Workers, R2, or any runtime and S3-compatible bucket.
+description: Share Turborepo task outputs across machines. Deploy to Cloudflare Workers with R2 or use your own server and S3-compatible storage.
 mode: custom
 sidebar:
     hidden: true
@@ -10,7 +10,7 @@ sidebar:
 
 # Self-hosted remote cache for Turborepo
 
-Share build outputs across CI, teammates, and coding agents without a Vercel account or egress fees. Deploy to Cloudflare Workers and R2 in one click, or bring your own runtime and S3 bucket.
+Share build outputs with teammates, CI runners, and coding agents. Deploy to Cloudflare Workers and R2 in one click, or use your own server and S3 bucket.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/AdiRishi/turborepo-remote-cache) [Read the docs](/introduction)
 
@@ -24,10 +24,10 @@ Share build outputs across CI, teammates, and coding agents without a Vercel acc
 
 ## Why self-host
 
-- **Drop-in v8 API** Implements the official Turborepo Remote Cache specification natively. Set `remoteCache.apiUrl` in `turbo.json` and export `TURBO_TOKEN`. No Vercel account or `turbo login` required.
-- **Zero egress on Cloudflare R2** Cloudflare's free tier covers 100,000 Workers requests a day and 10 GB of R2 storage. Because R2 charges nothing for egress, heavy CI downloads never run up bandwidth bills.
-- **End-to-end artifact signing** Stores and returns `x-artifact-tag` headers untouched so `turbo` verifies HMAC-SHA256 signatures locally. Your signing key never leaves your machines.
-- **Portable runtime and storage** Built on [Nitro](https://nitro.build) and [Files SDK](https://files-sdk.dev). Move between Cloudflare, containers, or serverless functions and any S3-compatible bucket without changing your Turborepo config.
+- **Turborepo Remote Cache v8 API** Connect the standard `turbo` CLI with a server URL, team name, and token. No Vercel account or `turbo login` required.
+- **Zero egress fees on Cloudflare R2** Download the same build on every CI runner without paying for bandwidth. [R2](/storage/r2) includes 10 GB of Standard storage per month.
+- **End-to-end artifact signing** With [signing enabled](/sign-artifacts), `turbo` verifies each download before restoring files. The signing key stays on your machines.
+- **Portable runtime and storage** [Nitro](https://nitro.build) builds the server for seven platforms. [Files SDK](https://files-sdk.dev) lets you choose [where to store artifacts](/storage) on each one.
 
 </HomeSection>
 
@@ -35,54 +35,40 @@ Share build outputs across CI, teammates, and coding agents without a Vercel acc
 
 ## Built-in analytics
 
-Every deployment ships with a live dashboard at `/`. Track build time saved, local vs. remote hit rates, storage growth, and usage across teams, CI providers, and coding agents. Switch time ranges in the live preview below (loaded with sample data).
+The [dashboard](/dashboard) shows how much task time the cache saved and how often builds used it. Try a different date range in this preview, which uses sample data.
 
 </HomeSection>
 
 <DashboardPreview />
 
+<a id="up-and-running-in-minutes" />
+
 <HomeSection>
 
-## Up and running in minutes
+## Try it on Cloudflare
 
-<Steps>
-    <Step title="Deploy the server">
-        Use the [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/AdiRishi/turborepo-remote-cache) button to fork this repository and provision a Worker, an R2 bucket, and a D1 stats database automatically. Prefer the CLI? Follow the [Cloudflare Workers guide](/deploy/cloudflare).
-    </Step>
-    <Step title="Generate a bearer token">
-        Create a 32-byte secret and add it to your Worker as `TURBO_TOKEN`:
+[Deploy a Worker](/get-started) with the Cloudflare dashboard or [use Wrangler](/deploy/cloudflare#deploy-with-wrangler-cli). Once you have a Worker URL, add it and a team name to your project's `turbo.json`.
 
-        ```sh
-        openssl rand -hex 32
-        ```
-    </Step>
-    <Step title="Point turbo at your deployment">
-        Commit `remoteCache` in your root `turbo.json` and export `TURBO_TOKEN` on developer machines and in CI:
+```json turbo.json
+{
+    "remoteCache": {
+        "apiUrl": "https://<your-worker>.workers.dev",
+        "teamSlug": "my-team"
+    }
+}
+```
 
-        ```json turbo.json
-        {
-            "remoteCache": {
-                "apiUrl": "https://<your-worker>.workers.dev",
-                "teamSlug": "my-team"
-            }
-        }
-        ```
-    </Step>
-    <Step title="Enable artifact signing">
-        Recommended for any shared cache. Set `"signature": true` in `turbo.json` and share `TURBO_REMOTE_CACHE_SIGNATURE_KEY` across trusted machines so `turbo` rejects unsigned or tampered artifacts.
-    </Step>
-
-</Steps>
-
-Follow the [Quickstart](/get-started) for a full walkthrough, [Connect Turborepo](/connect-turbo) to generate your repo and CI config interactively, or [Artifact signing](/sign-artifacts) to configure HMAC verification.
+Set `TURBO_TOKEN` in your shell and CI to match the secret on your Worker. [Generate your CI settings and verify a remote hit](/connect-turbo).
 
 </HomeSection>
 
+<a id="runs-on-your-stack" />
+
 <HomeSection>
 
-## Runs on your stack
+## Platforms and storage
 
-Cloudflare Workers is the turnkey default with R2 storage, scheduled expiry, and D1 analytics wired up automatically. The same server builds for six other runtimes and any S3-compatible bucket. Use the interactive [Platform advisor](/deploy) to match your artifact sizes to the right host.
+Choose a host that accepts your largest task archive. [Compare upload limits and scheduling options](/deploy) before you deploy.
 
 <HomeStack />
 

@@ -11,11 +11,11 @@ Netlify Functions cap buffered payloads at 6 MB and Base64-encode binary bodies,
 
 ## Create the site
 
-Start from your fork of this repository (review [Build from source](/deploy#build-from-source) first):
+Before you add `TURBO_TOKEN` to Netlify, remove or replace the maintainer's [remote cache settings](/deploy#build-from-source) in your fork.
 
 <Steps>
     <Step title="Import your fork into Netlify">
-        Leave **Base directory** empty so Netlify installs dependencies across the full pnpm workspace from the repository root, and set **Package directory** to `apps/api`.
+        Leave **Base directory** empty so Netlify installs the workspace from the repository root. Set **Package directory** to `apps/api`.
     </Step>
     <Step title="Configure build and publish settings">
         - **Build command:** `pnpm exec turbo run build --filter=@turborepo-remote-cache/api`
@@ -35,4 +35,4 @@ Follow [Connect Turborepo](/connect-turbo) using your production site URL to con
 
 ## Scheduled expiry
 
-The Netlify build does not run scheduled tasks automatically. Call `POST /internal/delete-expired-objects` once a day from an external scheduler. [Run expiry from a scheduler](/retention#run-expiry-from-a-scheduler) includes a ready-to-use GitHub Actions workflow.
+Netlify doesn't run the cleanup task automatically. [Schedule a daily request](/retention#run-expiry-from-a-scheduler) to delete expired artifacts and update storage totals.

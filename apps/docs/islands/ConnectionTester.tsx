@@ -64,7 +64,7 @@ function OriginFields({ url, team, onUrl, onTeam }: OriginFieldsProps) {
   return (
     <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <label className="block space-y-1">
-        <span className="text-xs font-medium text-muted-foreground">Server origin</span>
+        <span className="text-xs font-medium text-muted-foreground">Server URL</span>
         <input
           type="url"
           value={url}
@@ -144,8 +144,8 @@ function SubmitBar({ running }: { running: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
       <p className="text-xs text-muted-foreground">
-        Calls <code className="font-mono">GET /v8/artifacts/status</code> and a read-only{' '}
-        <code className="font-mono">HEAD</code> probe directly from your browser.
+        Your browser sends <code className="font-mono">GET /v8/artifacts/status</code> and a{' '}
+        <code className="font-mono">HEAD</code> request. Neither writes an artifact.
       </p>
       <button
         type="submit"
@@ -172,11 +172,7 @@ function useConnectionProbe() {
       return;
     }
     setError(null);
-    setNote(
-      normalized.strippedV8
-        ? `Stripped /v8 suffix — testing bare origin ${normalized.origin}.`
-        : null,
-    );
+    setNote(normalized.strippedV8 ? `Testing ${normalized.origin} without the /v8 path.` : null);
     setRunning(true);
     try {
       setResults(await runConnectionDiagnostic(normalized.origin, token.trim(), team));
@@ -200,7 +196,7 @@ export default function ConnectionTester() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/60 px-4 py-2.5">
         <span className="text-sm font-semibold text-foreground">Live deployment check</span>
         <span className="font-mono text-[11px] text-muted-foreground">
-          Browser → your server only
+          Sent directly to the server URL
         </span>
       </div>
       <form

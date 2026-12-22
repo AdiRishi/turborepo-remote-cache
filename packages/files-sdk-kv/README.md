@@ -16,10 +16,12 @@ const file = await files.download('reports/q3.pdf', { as: 'stream' });
 
 `kv(options)` returns an `Adapter<KVNamespace>`, and `files.raw` is the binding. The options type is exported as `KvAdapterOptions`. `files-sdk` is a peer dependency. `KVNamespace` is the type from `@cloudflare/workers-types`.
 
-| Option          | Type          | Description                                                                                                                                                                    |
-| --------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `binding`       | `KVNamespace` | The Workers KV namespace binding.                                                                                                                                              |
-| `expirationTtl` | `number`      | Seconds until KV expires a key, applied to every `upload` and `copy`. Must be an integer of at least 60. `kv()` throws a `FilesError` with code `Invalid` for any other value. |
+| Option          | Type          | Description                                                                                |
+| --------------- | ------------- | ------------------------------------------------------------------------------------------ |
+| `binding`       | `KVNamespace` | Required. The Worker's KV namespace binding.                                               |
+| `expirationTtl` | `number`      | Optional. Lifetime in seconds after each `upload` or `copy`. Keys never expire by default. |
+
+If you set `expirationTtl`, use an integer of at least 60. For any other value, `kv()` throws a `FilesError` with code `Invalid`.
 
 ## Storage format
 
@@ -36,7 +38,7 @@ Each file is one KV entry. The value is the file's bytes. The KV metadata is a J
 
 `lastModified` is the write time in milliseconds since the epoch. `metadata` holds the user metadata and is absent when the upload passed none. KV has no ETags, so `FileInfo.etag` is never set.
 
-KV has no metadata-only read. `head` and `exists` call `get` for the value as a stream, take the metadata, and cancel the stream without reading it. KV bills each as one read. `list` is not used for them, because it lags writes more than `get` does and costs more per operation.
+KV has no metadata-only read. For entries in this format, `head` and `exists` request the value as a stream and cancel it before reading the bytes. KV bills each operation as one read. The adapter avoids `list` for individual lookups because listings can lag behind reads and cost more per operation. [Entries written by other code](#entries-the-adapter-did-not-write) can require a full read.
 
 ## Capabilities
 
@@ -70,7 +72,7 @@ The `Files` wrapper refuses `range`, `delimiter`, and `cacheControl` with `Unsup
 | Metadata | 1024 bytes, as JSON | Counts the whole stored object above, not only the user metadata. `upload` and `copy` throw `Invalid` when it is larger.                                               |
 | List     | 1000 keys per page  | A larger `limit` is capped at 1000. `list` returns a `cursor` only when more pages exist.                                                                              |
 
-KV is eventually consistent. A write is visible at once in the location that made it, but it can take 60 seconds or more to reach reads and listings in other locations.
+KV is [eventually consistent](https://developers.cloudflare.com/kv/concepts/how-kv-works/). A write is usually visible immediately where it was made. Other locations can take a minute or more to see it.
 
 ## Entries the adapter did not write
 

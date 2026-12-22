@@ -18,53 +18,57 @@
 
 <br>
 
-![A laptop runs turbo run build and misses the cache on all three tasks. A CI runner then runs the same build, replays every task from the cache, and finishes in 1.2 seconds with FULL TURBO. Beside the terminals, the dashboard counts each upload and hit as it lands and adds the 3 minutes 53 seconds the CI run saved.](.github/assets/live-cache.gif)
+An open-source [Turborepo remote cache](https://turborepo.dev/docs/core-concepts/remote-caching) server you host yourself, built first for [Cloudflare Workers](https://developers.cloudflare.com/workers/) and [R2](https://turborepo-remote-cache.dev/storage/r2). Share build outputs and logs across laptops, CI runners, and coding agents through storage you own.
 
-## 🚀 Introduction
+![A laptop builds three packages. CI restores all three from the remote cache in 1.2 seconds and prints FULL TURBO. The dashboard shows 3 minutes and 53 seconds of task time saved.](.github/assets/live-cache.gif)
 
-An open-source [Turborepo remote cache](https://turborepo.dev/docs/core-concepts/remote-caching) server that you host yourself, **built first for [Cloudflare Workers](https://developers.cloudflare.com/workers/)**. Deploy it in one click, and every laptop and CI runner on your team shares build outputs through storage you own.
+## 🤔 Why self-host?
 
-📚 The [documentation](https://turborepo-remote-cache.dev) covers every storage option, platform, and setting.
-
-## 🤔 Why should I use this?
-
-- ⚡ **Faster builds.** A task that ran on any machine, with the same inputs, replays from the cache instead of running again.
-- 🌐 **No Vercel account.** `turbo` talks to your server through the official Remote Cache API. No plugin, no fork, no `turbo login`.
-- 💰 **Free to start.** The Workers free plan includes 100,000 requests a day, and R2 includes 10 GB of storage a month. R2 charges [nothing for egress](https://www.cloudflare.com/learning/cloud/what-are-data-egress-fees/), so the bandwidth of every cache download is free.
+- ⚡ **Faster builds.** Build a package on your laptop and push your branch. If the inputs match, `turbo` restores the outputs and replays the logs in CI.
+- 🌐 **No Vercel account.** `turbo` talks to your server through the official [Remote Cache API](https://turborepo-remote-cache.dev/api). No plugin, no fork, no `turbo login`.
+- 💰 **Free to start.** [Workers Free](https://developers.cloudflare.com/workers/platform/limits/) includes 100,000 requests a day. [R2](https://developers.cloudflare.com/r2/pricing/) includes 10 GB of Standard storage per month and charges no egress fees.
 - 🌍 **Close to your builds.** The Worker runs in Cloudflare data centers around the world.
-- 💿 **Your choice of storage.** 🪣 [R2](https://turborepo-remote-cache.dev/storage/r2), 🔑 [KV](https://turborepo-remote-cache.dev/storage/kv), any [S3-compatible bucket](https://turborepo-remote-cache.dev/storage/s3), or anything with a [Files SDK](https://files-sdk.dev) adapter.
-- 📊 **A dashboard at the root.** See how much time the cache saves, its hit rate, what it stores, and which teams, CI providers, and coding agents use it.
-- 🧳 **Not only Cloudflare.** The same server builds for [Node.js, Bun, Deno, Vercel, Netlify, and AWS Lambda](https://turborepo-remote-cache.dev/deploy).
+- 💿 **Your choice of storage.** Use [R2](https://turborepo-remote-cache.dev/storage/r2), [Workers KV](https://turborepo-remote-cache.dev/storage/kv), an [S3-compatible bucket](https://turborepo-remote-cache.dev/storage/s3), or a [custom Files SDK adapter](https://turborepo-remote-cache.dev/storage/custom-adapter).
+- 📊 **A built-in [dashboard](https://turborepo-remote-cache.dev/dashboard).** See how often you hit the cache, how much task time you save, and which teams, CI providers, and coding agents use it.
+- 🧳 **Other ways to host.** The same server runs on [Node.js, Bun, Deno, Vercel, Netlify, and AWS Lambda](https://turborepo-remote-cache.dev/deploy).
 
 ## ⚡️ Quick start
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/AdiRishi/turborepo-remote-cache)
+### 1. Deploy the cache on Cloudflare
 
-The button copies this repository to your GitHub or GitLab account and deploys it as a Worker with an R2 bucket. When it finishes, add a secret named `TURBO_TOKEN` to the Worker, with a long random value such as the output of `openssl rand -hex 32`.
-
-### Deploy with the CLI
-
-You need Node.js 24 or later and pnpm. [Wrangler](https://developers.cloudflare.com/workers/wrangler/) comes with the repository and creates the R2 bucket on the first deploy.
+Enable **R2 Object Storage** in your [Cloudflare account](https://dash.cloudflare.com/). Generate a token and save it in your password manager. You'll use it for both the server and your project.
 
 ```sh
-# 1. Clone the repository
-git clone https://github.com/AdiRishi/turborepo-remote-cache.git
-cd turborepo-remote-cache
-
-# 2. Install packages
-pnpm install
-
-# 3. Build and deploy the Worker
-pnpm build
-pnpm run deploy
-
-# 4. Set the bearer token
-cd apps/api && pnpm exec wrangler secret put TURBO_TOKEN
+openssl rand -hex 32
 ```
 
-## ▲ Point turbo at your cache
+The deploy button copies this repository to your GitHub or GitLab account and creates a Worker with an R2 bucket for artifacts and a D1 database for the dashboard.
 
-Add your Worker to the root `turbo.json` of your Turborepo repository:
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/AdiRishi/turborepo-remote-cache)
+
+Once the deployment finishes, copy the Worker URL. Under **Settings** > **Variables and Secrets**, add a secret named `TURBO_TOKEN` and paste the token you generated.
+
+<details>
+<summary>Deploy with the CLI instead</summary>
+
+Use Node.js 24 or later and the pnpm version in [package.json](package.json). If you use `TURBO_TOKEN` for another project, unset it in this shell first. This repository's [turbo.json](turbo.json) points to the maintainer's cache.
+
+```sh
+git clone https://github.com/AdiRishi/turborepo-remote-cache.git
+cd turborepo-remote-cache
+pnpm install --frozen-lockfile
+pnpm build
+pnpm run deploy
+pnpm --filter @turborepo-remote-cache/api exec wrangler secret put TURBO_TOKEN
+```
+
+[Wrangler](https://turborepo-remote-cache.dev/deploy/cloudflare#deploy-with-wrangler-cli) prompts you to sign in if needed. Copy the Worker URL it prints after deployment, then paste the token when prompted for the secret.
+
+</details>
+
+### 2. Connect your project
+
+Switch to the project you want to build. Add `remoteCache` to its root `turbo.json` alongside your existing tasks. Use your Worker URL without a trailing slash or `/v8`. Choose a team name to share across machines.
 
 ```json
 {
@@ -75,33 +79,48 @@ Add your Worker to the root `turbo.json` of your Turborepo repository:
 }
 ```
 
-Then give every machine that runs `turbo` the token, in its environment:
+Commit the URL and team name. In your shell, export the same token you saved on the Worker.
 
 ```sh
-export TURBO_TOKEN='<your token>'
+export TURBO_TOKEN='<your-token>'
 ```
 
-Run a build, and every task that runs uploads its outputs to your Worker. A task restored from your local cache doesn't upload, so clear `.turbo/cache` first if you've built this repository before. Then run the same build on any other machine, a teammate's laptop or a CI runner, and it replays:
+### 3. See a remote hit
 
+Run the same task twice without changing its inputs. The `--cache=remote:rw` flag skips the local cache, so you can try this on one machine. Replace `build` with another cacheable task if needed.
+
+```sh
+npm exec -- turbo run build --cache=remote:rw
+npm exec -- turbo run build --cache=remote:rw
 ```
-$ npm exec -- turbo run build
 
-• Remote caching enabled
+On an empty cache, the first run builds and uploads the result. Look for `cache hit` on the second run.
 
-build: cache hit, replaying logs edf677b2880f0799
+```text
+build: cache hit, replaying logs 1d45d85cb87eca87
 
  Tasks:    1 successful, 1 total
 Cached:    1 cached, 1 total
-  Time:    19ms >>> FULL TURBO
+  Time:    35ms >>> FULL TURBO
 ```
 
 And that's it 🎉🎉
 
-[Get started](https://turborepo-remote-cache.dev/get-started) walks through the same steps with more detail. [Connect turbo](https://turborepo-remote-cache.dev/connect-turbo) sets up your team and CI. While you're there, [sign your artifacts](https://turborepo-remote-cache.dev/sign-artifacts) too. It's optional, takes one shared key, and stops `turbo` from replaying anything your own machines didn't sign. Your copy doesn't follow new releases on its own, so [Update your deployment](https://turborepo-remote-cache.dev/update) when you want one.
+Drop the flag for everyday builds so `turbo` checks the local cache first. See the [quickstart](https://turborepo-remote-cache.dev/get-started) for a full walkthrough. If the second run still misses, [check the task hash and upload](https://turborepo-remote-cache.dev/troubleshooting#builds-keep-missing).
+
+## Share the cache with your team
+
+[Connect your teammates and CI](https://turborepo-remote-cache.dev/connect-turbo) using the same URL, team name, and token.
+
+- Anyone with `TURBO_TOKEN` can read and write every team's artifacts. [Enable artifact signing](https://turborepo-remote-cache.dev/sign-artifacts) so `turbo` verifies downloads with a separate key.
+- The dashboard at `/` and its data at `/stats` are public by default. [Restrict access to both](https://turborepo-remote-cache.dev/dashboard#restrict-access) to keep team names and usage private.
+- [Update your deployment](https://turborepo-remote-cache.dev/update) to pick up new releases. Your copy doesn't pull in upstream changes automatically.
 
 ## 🤝 Contributing
 
-Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) to get started. Turborepo Remote Cache is an independent, MIT-licensed project, not affiliated with Vercel or Cloudflare.
+Found a bug or a confusing step? [Open an issue](https://github.com/AdiRishi/turborepo-remote-cache/issues/new/choose) or [run the project locally](.github/CONTRIBUTING.md). You can run the full test suite without a Cloudflare account.
+
+Turborepo Remote Cache is an independent, [MIT-licensed](LICENSE) project. It is not affiliated with Vercel or Cloudflare.
 
 ---
 

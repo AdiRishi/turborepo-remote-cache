@@ -1,40 +1,41 @@
 ---
 title: Client configuration
-description: Reference of environment variables, turbo.json keys, and precedence rules for connecting Turborepo to your server.
+description: Where to set the server URL, team, token, and signing key for the Turborepo CLI.
 ---
 
-Turborepo reads remote cache settings from environment variables, config files, and CLI flags.
+Set these values on machines that run `turbo`. For settings on the cache server itself, see [Server configuration](/configuration).
 
 ## Variables and keys
 
 <ResponseField name="TURBO_API" type="string (URL)" required>
-    Bare server origin (such as `https://cache.example.com`), without a trailing slash or `/v8`.
-    Also configurable as `remoteCache.apiUrl` in `turbo.json`.
+    Server URL, such as `https://cache.example.com`, without a trailing slash or `/v8`. You can set
+    `remoteCache.apiUrl` in `turbo.json` instead.
 </ResponseField>
 
 <ResponseField name="TURBO_TOKEN" type="string" required>
-    Shared bearer token matching the server's `TURBO_TOKEN` secret. Set via environment variables or
-    user config—never commit it in `turbo.json`.
+    Bearer token that matches the server's `TURBO_TOKEN` secret. Set it in the environment or [save
+    it locally](/connect-turbo#save-the-token-locally). Never commit it to Git.
 </ResponseField>
 
 <ResponseField name="TURBO_TEAM" type="string">
-    Artifact namespace shared across participating machines. Also configurable as
-    `remoteCache.teamSlug` in `turbo.json`; provide either `teamSlug` or `teamId`.
+    Team slug, such as `my-team`. You can set `remoteCache.teamSlug` in `turbo.json` instead. Use
+    the same slug on every machine that shares artifacts.
 </ResponseField>
 
 <ResponseField name="TURBO_TEAMID" type="string">
-    Alternative namespace identifier (`turbo` expects team IDs prefixed with `team_`). Also
-    configurable as `remoteCache.teamId` in `turbo.json`.
+    Team ID starting with `team_`. Use this or `remoteCache.teamId` in `turbo.json` if you prefer to
+    identify your team by ID. Set either a slug or an ID.
 </ResponseField>
 
 <ResponseField name="TURBO_REMOTE_CACHE_SIGNATURE_KEY" type="string">
-    Shared HMAC-SHA256 signing key (32+ bytes recommended) required when `remoteCache.signature` is
-    `true` in `turbo.json`. See [Artifact signing](/sign-artifacts).
+    Shared HMAC-SHA256 key for [artifact signing](/sign-artifacts). Set this on trusted clients when
+    `remoteCache.signature` is `true` in `turbo.json`. Generate at least 32 random bytes and keep
+    the key separate from `TURBO_TOKEN`.
 </ResponseField>
 
 ## Precedence order
 
-When the same setting is defined in multiple places, the highest-priority source wins:
+For each setting, Turborepo uses the first value it finds in this order.
 
 1. Command-line flags (`--api`, `--token`, `--team`)
 2. `TURBO_*` environment variables
@@ -46,7 +47,7 @@ See Turborepo's [configuration reference](https://turborepo.dev/docs/reference/c
 
 ## Environment-only setup
 
-If you prefer not to commit `remoteCache` to `turbo.json`, export all three connection variables:
+To connect without editing `turbo.json`, set all three variables in your shell.
 
 ```sh
 export TURBO_API='https://cache.example.com'
@@ -56,7 +57,7 @@ export TURBO_TEAM='my-team'
 
 ## Per-checkout configuration
 
-You can also store settings for a single local checkout in `.turbo/config.json`:
+To configure one checkout, add `.turbo/` to `.gitignore` before storing a token in `.turbo/config.json`.
 
 ```json .turbo/config.json
 {
@@ -66,4 +67,4 @@ You can also store settings for a single local checkout in `.turbo/config.json`:
 }
 ```
 
-Ensure `.turbo` is listed in `.gitignore` so the token is never committed. For team-wide and CI setup (including an interactive config generator), see [Connect Turborepo](/connect-turbo).
+For a shared configuration and CI examples, see [Connect Turborepo](/connect-turbo).

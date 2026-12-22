@@ -25,8 +25,8 @@ export interface StorageOption {
 
 export const SIZE_TIERS: readonly { id: ArtifactSizeTier; label: string; minMb: number }[] = [
   { id: 'small', label: '< 4.5 MB', minMb: 4 },
-  { id: 'medium', label: '4.5 – 25 MB', minMb: 25 },
-  { id: 'large', label: '25 – 100 MB', minMb: 100 },
+  { id: 'medium', label: '4.5 to 25 MB', minMb: 25 },
+  { id: 'large', label: '25 to 100 MB', minMb: 100 },
   { id: 'huge', label: '> 100 MB', minMb: 250 },
 ];
 
@@ -43,9 +43,9 @@ export const PLATFORMS: readonly PlatformOption[] = [
     href: '/deploy/cloudflare',
     style: 'serverless',
     maxMb: 100,
-    limitLabel: '100 MB (200 MB Business)',
+    limitLabel: '100 MB on Free and Pro',
     expiry: 'Built-in cron',
-    stats: 'D1 (auto)',
+    stats: 'D1 by default',
     defaultTarget: true,
   },
   {
@@ -64,9 +64,9 @@ export const PLATFORMS: readonly PlatformOption[] = [
     href: '/deploy/vercel',
     style: 'serverless',
     maxMb: 4.5,
-    limitLabel: '4.5 MB cap',
+    limitLabel: '4.5 MB by default',
     expiry: 'Vercel Cron',
-    stats: 'Hosted DB needed',
+    stats: 'Hosted database for stats',
   },
   {
     id: 'netlify',
@@ -76,7 +76,7 @@ export const PLATFORMS: readonly PlatformOption[] = [
     maxMb: 4.5,
     limitLabel: '~4.5 MB cap',
     expiry: 'External cron',
-    stats: 'Hosted DB needed',
+    stats: 'Hosted database for stats',
   },
   {
     id: 'aws-lambda',
@@ -84,9 +84,9 @@ export const PLATFORMS: readonly PlatformOption[] = [
     href: '/deploy/aws-lambda',
     style: 'serverless',
     maxMb: 4.5,
-    limitLabel: '< 6 MB (Base64)',
+    limitLabel: '~4.5 MB after encoding',
     expiry: 'External cron',
-    stats: 'Hosted DB needed',
+    stats: 'Hosted database for stats',
   },
 ];
 
@@ -97,7 +97,7 @@ export const STORAGES: readonly StorageOption[] = [
     href: '/storage/r2',
     maxMb: null,
     limitLabel: '$0 egress',
-    summary: 'Native Worker binding, 10 GB free/month',
+    summary: 'Native Worker binding, 10 GB free per month',
     cloudflareOnly: true,
   },
   {
@@ -114,7 +114,7 @@ export const STORAGES: readonly StorageOption[] = [
     href: '/storage/kv',
     maxMb: 25,
     limitLabel: '25 MiB cap',
-    summary: 'Eventually consistent (60s+ global)',
+    summary: 'Eventual consistency across regions (60 seconds or more)',
     cloudflareOnly: true,
   },
   {
@@ -123,7 +123,7 @@ export const STORAGES: readonly StorageOption[] = [
     href: '/storage/custom-adapter',
     maxMb: null,
     limitLabel: 'GCS / disk / custom',
-    summary: 'Requires user metadata + lastModified',
+    summary: 'Custom metadata for uploads, lastModified for cleanup',
   },
 ];
 

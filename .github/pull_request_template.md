@@ -1,9 +1,9 @@
-## Description
+## What changed and why?
 
-Please include a summary of the change and which issue is fixed. Please also include relevant motivation and context. List any dependencies that are required for this change.
+<!-- Explain the problem and how this change solves it. Mention any new dependencies or upgrade steps. -->
+
+<!-- Remove the next line if this PR doesn't close an issue. -->
 
 Fixes # (issue)
 
-## How Has This Been Tested?
-
-Please describe the tests that you ran to verify your changes. Provide instructions so we can reproduce. Please also list any relevant details for your test configuration
+<!-- If you checked anything CI doesn't cover, describe how to try it here. -->

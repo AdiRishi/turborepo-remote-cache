@@ -5,50 +5,47 @@ sidebar:
     label: Upgrading from v4
 ---
 
-Version 5 rebuilds the server on [Nitro](https://nitro.build) and [Files SDK](https://files-sdk.dev). Existing Cloudflare deployments keep their `TURBO_TOKEN` secret, `BUCKET_OBJECT_EXPIRATION_HOURS`, `R2_STORE`, and `KV_STORE` bindings, and existing R2 artifacts remain valid (including signatures).
+Version 5 uses [Nitro](https://nitro.build) and [Files SDK](https://files-sdk.dev). Keep your `TURBO_TOKEN` secret, `BUCKET_OBJECT_EXPIRATION_HOURS` setting, and `R2_STORE` or `KV_STORE` binding. R2 artifacts and signatures remain valid. If you use KV, [review the metadata changes](#stored-artifacts) before the first cleanup.
 
 For updates within v5, see [Updating your deployment](/update).
 
 ## Migrate your Wrangler configuration
 
-Version 5 moves to a pnpm workspace with the server under `apps/api`:
+The server now lives in `apps/api` inside a pnpm workspace.
 
-| Version 4                            | Version 5                                      |
-| ------------------------------------ | ---------------------------------------------- |
-| `wrangler.jsonc`                     | `apps/api/wrangler.jsonc`                      |
-| `src/`                               | `apps/api/src/`                                |
-| `triggers.crons` in `wrangler.jsonc` | `scheduledTasks` in `apps/api/nitro.config.ts` |
+| Version 4                            | Version 5                                          |
+| ------------------------------------ | -------------------------------------------------- |
+| `wrangler.jsonc`                     | `apps/api/wrangler.jsonc`                          |
+| `src/`                               | `apps/api/src/`                                    |
+| `vars.ENVIRONMENT`                   | Remove this setting. Version 5 no longer reads it. |
+| `triggers.crons` in `wrangler.jsonc` | `scheduledTasks` in `apps/api/nitro.config.ts`     |
 
-Port your custom settings (bucket name, KV namespace, retention hours, routes) into `apps/api/wrangler.jsonc`. Omit `triggers` (Nitro generates the cron trigger from `scheduledTasks` at build time) and drop `ENVIRONMENT`, which v5 no longer reads:
+Copy your Worker name, routes, retention period, and storage bindings into `apps/api/wrangler.jsonc`. Move any custom schedule to `scheduledTasks` and remove `triggers` from your Wrangler configuration. Nitro generates the trigger at build time.
 
-```jsonc apps/api/wrangler.jsonc
+This example shows the v5 settings for R2 and D1. Keep your existing bucket name.
+
+```json apps/api/wrangler.jsonc {9,12-17}
 {
     "vars": {
-        "ENVIRONMENT": "production", // [!code --]
-        "BUCKET_OBJECT_EXPIRATION_HOURS": 720,
-    },
-    // [!code --:3]
-    "triggers": {
-        "crons": ["0 3 * * *"],
+        "BUCKET_OBJECT_EXPIRATION_HOURS": 720
     },
     "r2_buckets": [
         {
             "binding": "R2_STORE",
             "bucket_name": "turborepo-cache",
-            "preview_bucket_name": "turborepo-cache-preview", // [!code ++]
-        },
+            "preview_bucket_name": "turborepo-cache-preview"
+        }
     ],
-    // [!code ++:6]
     "d1_databases": [
         {
             "binding": "STATS_DB",
-            "database_name": "turborepo-cache-stats",
-        },
-    ],
+            "database_name": "turborepo-cache-stats"
+        }
+    ]
 }
 ```
 
-Then build and deploy from the repository root:
+[Check the remote cache URL](/deploy#build-from-source), then build and deploy from the repository root.
 
 ```sh
 pnpm install
@@ -60,21 +57,18 @@ If you deploy via Workers Builds, update the build directory to the repository r
 
 ## Breaking changes
 
-The `turbo` CLI works out of the box with all v5 changes. Update any custom scripts or health checks that call the server directly:
+No changes are required in `turbo`. If you call the API directly, check your scripts and health checks.
 
-- **Strict Remote Cache v8 compliance:**
-    - Non-hexadecimal artifact hashes return `400`.
-    - Invalid artifact headers return `400`.
-    - Error responses use `{ "code": "...", "message": "..." }` JSON bodies.
-    - `POST /v8/artifacts` now supports batch artifact metadata queries.
-- **Internal endpoints:**
-    - `POST /internal/delete-expired-objects` returns `{ "deleted": <count> }` instead of `{ "success": true }`. It still requires a JSON body (`{}` uses the configured retention window).
-    - `POST /internal/populate-random-objects` and `GET /internal/count-objects` have been removed (`404`).
-- **No Cloudflare Cache API layer:** v4 cached downloaded artifacts in Cloudflare's Cache API for 5 minutes and returned a `Cache-Control` header. v5 streams directly from storage without sending `Cache-Control`.
+| Request                                                                    | What changed in v5                                                                                                                            |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Artifact requests                                                          | Invalid artifact headers or a hash that contains non-hexadecimal characters return `400`. JSON errors include `code` and `message`.           |
+| `GET /v8/artifacts/:hash`                                                  | Downloads stream from storage. The server no longer uses Cloudflare's five-minute Cache API entry or sends `Cache-Control`.                   |
+| `POST /v8/artifacts`                                                       | Clients can request metadata for several hashes at once. Missing or invalid hashes map to `null`.                                             |
+| `POST /internal/delete-expired-objects`                                    | Send `{}` for the configured retention period. The response now includes a count, such as `{"deleted": 42}`, in place of `{"success": true}`. |
+| `POST /internal/populate-random-objects` and `GET /internal/count-objects` | Both endpoints have been removed and return `404`.                                                                                            |
 
 ## Stored artifacts
 
-| Backend | Compatibility after upgrading to v5                                                                                                                                                                                                                                                                       |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **R2**  | Fully compatible. v5 reads v4 objects and their `x-artifact-tag` signatures without interruption.                                                                                                                                                                                                         |
-| **KV**  | Readable, but without signatures, because v5 uses a new metadata layout. Clients with artifact signing enabled will treat v4 KV entries as misses once and overwrite them with v5 entries. The next daily expiry removes remaining v4 entries because their upload timestamp is absent in the new format. |
+**R2** keeps existing artifacts and their `x-artifact-tag` signatures. Version 5 can read them immediately.
+
+**Workers KV** uses a new metadata format. Version 5 can read the old entries, but it can't recover their signatures or upload times. Clients that require signatures rebuild each task once and upload a signed replacement. The next cleanup deletes any remaining v4 entries because they have no readable timestamp.

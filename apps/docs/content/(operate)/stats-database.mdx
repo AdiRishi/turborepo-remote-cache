@@ -5,43 +5,55 @@ sidebar:
     label: Stats database
 ---
 
-Analytics are stored through [Nitro's database layer](https://nitro.build/docs/database). Writes run asynchronously after each HTTP response is sent, so database latency never slows down `turbo` and a database error never fails a cache request. Without a database, artifact caching works identically and the dashboard shows that stats are disabled.
+The server records cache activity through [Nitro's database layer](https://nitro.build/docs/database). Artifact requests don't wait for stats writes. If the database is unavailable, clients can still upload and download artifacts.
 
 | Platform                                                                               | Default database behavior                                                                                          |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | [Cloudflare Workers](/deploy/cloudflare)                                               | Cloudflare D1 bound as `STATS_DB`. Auto-created as `turborepo-cache-stats` on first deploy.                        |
 | [Node.js and Deno](/deploy/node)                                                       | Local SQLite file at `.data/db.sqlite` relative to the working directory. Mount a persistent volume in containers. |
 | [Bun](/deploy/node)                                                                    | Configure the `bun-sqlite` connector or an external database in `apps/api/nitro.config.ts`.                        |
-| [Vercel](/deploy/vercel), [Netlify](/deploy/netlify), [AWS Lambda](/deploy/aws-lambda) | None by default (read-only/ephemeral filesystem). Configure a hosted database below to enable dashboard history.   |
+| [Vercel](/deploy/vercel), [Netlify](/deploy/netlify), [AWS Lambda](/deploy/aws-lambda) | Local files can be read-only or temporary. Use a hosted database for persistent history.                           |
 
-On Cloudflare, D1's free plan includes 100,000 rows written per day. The server writes roughly four rows per `turbo` run plus one per artifact upload or download. See [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) if your monorepo runs at higher volume.
+The [D1 free allowance](https://developers.cloudflare.com/d1/platform/pricing/) includes 100,000 rows written per day. Each batch of cache events updates up to four rows, one for each combination of local or remote and hit or miss. The server also records one row per new run and updates one row per upload or download.
 
 ## Configure a hosted database
 
-Define the `default` database connection in `apps/api/nitro.config.ts`. For example, using [Turso](https://turso.tech) (`libsql`):
+This example uses [Turso](https://turso.tech) over HTTP. Install the client in the API package.
+
+```sh
+pnpm --filter @turborepo-remote-cache/api add @libsql/client
+```
+
+:::warning[Keep the build private]
+Nitro includes database credentials in the server bundle. Restrict access to the build output and any cache that stores it. The commands below build the API directly so Turborepo doesn't upload the bundle to a shared cache.
+:::
+
+In `apps/api/nitro.config.ts`, read the credentials before the existing `defineConfig` call and add the `database` option. Keep the other options and imports.
 
 ```ts apps/api/nitro.config.ts
-// Add `database` inside the existing defineConfig call.
+const { TURSO_URL: url, TURSO_AUTH_TOKEN: authToken } = process.env;
+
 export default defineConfig({
-    database: {
-        default: {
-            connector: 'libsql',
-            options: {
-                url: process.env.TURSO_URL,
-                authToken: process.env.TURSO_AUTH_TOKEN,
-            },
-        },
-    },
+    database:
+        url && authToken
+            ? { default: { connector: 'libsql-http', options: { url, authToken } } }
+            : undefined,
+    // Keep the existing server settings here.
 });
 ```
 
-Tables are created automatically on first write. Supported [Nitro connectors](https://nitro.build/docs/database#connectors) are SQLite, libSQL, PostgreSQL, Neon, and PGlite (MySQL is not supported).
+Set `TURSO_URL` and `TURSO_AUTH_TOKEN` in your build environment. If either is missing, Nitro uses the platform default.
 
-:::tip[Build-time environment evaluation]
-Nitro serializes connector options into the build output. Any `process.env.*` reference in `nitro.config.ts` is evaluated during `pnpm build`, not at server startup.
-:::
+The root `pnpm build` command runs Turborepo in [strict mode](https://turborepo.dev/docs/crafting-your-repository/using-environment-variables#strict-mode), which filters out both variables. Build the dashboard first, then build the API directly with your [platform preset](/deploy#build-from-source). This example targets Node.js.
 
-Rebuild and redeploy after updating `nitro.config.ts`, then check `GET /stats` to confirm `"enabled": true`. If stats remain disabled, see [Dashboard stats are unavailable](/troubleshooting#dashboard-stats-are-unavailable).
+```sh
+pnpm --filter @turborepo-remote-cache/dashboard build
+NITRO_PRESET=node_server pnpm --filter @turborepo-remote-cache/api build
+```
+
+The server applies migrations the first time it opens the database. Supported [connectors](https://nitro.build/docs/database#connectors) include SQLite, libSQL, PostgreSQL, Neon, and PGlite. The migrations don't support MySQL.
+
+Deploy the build and check that `GET /stats` returns `"enabled": true`. Confirm that new runs appear in your hosted database. If stats remain disabled, see [Dashboard stats are unavailable](/troubleshooting#dashboard-stats-are-unavailable).
 
 ## Disable stats
 

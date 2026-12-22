@@ -3,21 +3,21 @@ title: Cloudflare R2
 description: Configure the default R2 bucket binding on Cloudflare Workers and control bucket naming and geographic placement.
 ---
 
-Cloudflare R2 is the default artifact store on Cloudflare Workers. Each artifact is stored as a single object under `<team>/<hash>` in the bucket bound as `R2_STORE`, with zero egress fees and no credentials to rotate.
+The default Worker writes each artifact to `<team>/<hash>` in the bucket bound as `R2_STORE`. The binding needs no API keys. R2 [charges no egress fees](https://developers.cloudflare.com/r2/pricing/).
 
 ## Use a different bucket
 
-`apps/api/wrangler.jsonc` binds `turborepo-cache` by default:
+Choose a dedicated bucket. [Cleanup](/retention) can delete unrelated objects in the same bucket. The default configuration in `apps/api/wrangler.jsonc` uses `turborepo-cache`.
 
-```jsonc apps/api/wrangler.jsonc
+```json apps/api/wrangler.jsonc
 {
     "r2_buckets": [
         {
             "binding": "R2_STORE",
             "bucket_name": "turborepo-cache",
-            "preview_bucket_name": "turborepo-cache-preview",
-        },
-    ],
+            "preview_bucket_name": "turborepo-cache-preview"
+        }
+    ]
 }
 ```
 
@@ -25,14 +25,13 @@ Change `bucket_name` and redeploy to point at another bucket (`wrangler deploy` 
 
 ## Choose where the bucket lives
 
-When Wrangler auto-creates a bucket on first deploy, Cloudflare places it near the machine executing that deploy. To pin the bucket close to your CI runners or primary engineering region, create it ahead of time with a location hint:
+By default, Cloudflare chooses a location near the source of the bucket creation request. If CI runs elsewhere, create the bucket before deployment and suggest a location near your runners. This example requests eastern North America.
 
 ```sh
-cd apps/api
-pnpm exec wrangler r2 bucket create turborepo-cache --location enam
+pnpm --filter @turborepo-remote-cache/api exec wrangler r2 bucket create turborepo-cache --location enam
 ```
 
-See Cloudflare's [R2 data location hints](https://developers.cloudflare.com/r2/reference/data-location/#location-hints) for valid values. A bucket's location is immutable after creation; to move an existing cache, create a new bucket in the target region and update `bucket_name` in `wrangler.jsonc`.
+See Cloudflare's [R2 data location hints](https://developers.cloudflare.com/r2/reference/data-location/#location-hints) for valid values. A hint doesn't guarantee placement. To request a different location, create a new bucket and update `bucket_name`. Existing artifacts stay in the old bucket.
 
 ## Access R2 from outside Cloudflare
 

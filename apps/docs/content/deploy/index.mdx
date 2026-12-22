@@ -3,38 +3,51 @@ title: Platforms
 description: Compare hosting targets, artifact size limits, scheduled expiry, and stats database support across platforms.
 ---
 
-Because the server is a [Nitro](https://nitro.build) application, the same codebase builds for Cloudflare Workers, long-running Node.js/Bun/Deno processes, Vercel, Netlify, and AWS Lambda.
+Start with [Cloudflare Workers](/deploy/cloudflare) if you're setting up a new cache. The default deployment creates an R2 bucket for artifacts, a D1 database for stats, and a daily cleanup schedule. CI tests this build with the `turbo` CLI.
 
-**Cloudflare Workers is the recommended default.** It's the only target that provisions artifact storage (R2), scheduled expiry, and a stats database (D1) automatically, and it's the target tested end-to-end against the real `turbo` CLI in CI.
+Already running containers? [Node.js, Bun, and Deno](/deploy/node) let you use your existing infrastructure and set your own upload limits.
 
 ## Platform and storage advisor
+
+A build with ten tasks can upload ten separate artifacts. Select the size of the largest compressed archive.
 
 <StackAdvisor />
 
 ## Feature matrix
 
-| Platform                                 | Max upload payload       | Artifact storage                        | Scheduled expiry     | Stats database                              |
+| Platform                                 | Artifact upload limit    | Artifact storage                        | Scheduled expiry     | Stats database                              |
 | ---------------------------------------- | ------------------------ | --------------------------------------- | -------------------- | ------------------------------------------- |
 | [Cloudflare Workers](/deploy/cloudflare) | 100 MB (200 MB Business) | R2 (default), KV, S3, or custom adapter | Built-in cron        | D1 (auto-created on first deploy)           |
-| [Node.js, Bun, and Deno](/deploy/node)   | Unlimited                | S3 or custom adapter                    | In-process scheduler | SQLite on Node.js & Deno; configure for Bun |
-| [Vercel](/deploy/vercel)                 | 4.5 MB                   | S3 or custom adapter                    | Vercel Cron Jobs     | External hosted DB required                 |
-| [Netlify](/deploy/netlify)               | ~4.5 MB                  | S3 or custom adapter                    | External scheduler   | External hosted DB required                 |
-| [AWS Lambda](/deploy/aws-lambda)         | Under 6 MB (Base64)      | S3 or custom adapter                    | External scheduler   | External hosted DB required                 |
+| [Node.js, Bun, and Deno](/deploy/node)   | No built-in cap          | S3 or custom adapter                    | In-process scheduler | SQLite on Node.js and Deno, optional on Bun |
+| [Vercel](/deploy/vercel)                 | 4.5 MB by default        | S3 or custom adapter                    | Vercel Cron Jobs     | Optional hosted database                    |
+| [Netlify](/deploy/netlify)               | ~4.5 MB                  | S3 or custom adapter                    | External scheduler   | Optional hosted database                    |
+| [AWS Lambda](/deploy/aws-lambda)         | About 4.5 MB or less     | S3 or custom adapter                    | External scheduler   | Optional hosted database                    |
 
 On platforms without built-in scheduling, trigger `POST /internal/delete-expired-objects` daily from an external cron (see [Run expiry from a scheduler](/retention#run-expiry-from-a-scheduler)). For database options on non-Cloudflare hosts, see [Stats database](/stats-database).
 
 ## Artifact size limits
 
-If a build output exceeds your host's HTTP payload cap, `turbo` cannot upload it and that task will miss on every remote build. Modern monorepo outputs (Next.js `.next` builds, Rust/Wasm artifacts, large TypeScript bundles) routinely exceed 4.5 MB, so pick **Cloudflare Workers** or a **Node.js / Bun / Deno** process unless you know your outputs stay small.
+A task can succeed even when its upload fails. Other machines then have to run it again. If you cache a Next.js `.next` directory or a WebAssembly binary, check the compressed archive size before choosing a host with a 4.5 MB limit. Your proxy and storage provider can also impose lower limits.
 
-- **Cloudflare Workers:** 100 MB on Free and Pro zones, 200 MB on Business (governed by your Cloudflare zone plan, not Workers plan). [Limits](https://developers.cloudflare.com/workers/platform/limits/#request-and-response-limits)
-- **Node.js, Bun, and Deno:** No server-side cap (constrained only by any reverse proxy in front of the process).
-- **Vercel / Netlify / AWS Lambda:** Hard serverless body limits of [4.5 MB on Vercel](https://vercel.com/docs/functions/limitations#request-body-size), [~4.5 MB on Netlify](https://docs.netlify.com/build/functions/configuration/) (6 MB buffered minus Base64 overhead), and [under 6 MB on Lambda](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) (event envelope + Base64 overhead).
-- **Storage limits:** Workers KV caps values at 25 MiB, and the S3 adapter buffers uploads in memory, so very large uploads require sufficient runtime RAM.
+- [Cloudflare Workers](https://developers.cloudflare.com/workers/platform/limits/#request-and-response-limits) accepts 100 MB on Free and Pro zones and 200 MB on Business zones. Check the zone plan for your domain.
+- On Node.js, Bun, and Deno, the application sets no upload limit. Check your reverse proxy and available memory.
+- The default request limit on [Vercel Functions](https://vercel.com/docs/functions/limitations#request-body-size) is 4.5 MB. Check the response limit too, since clients must download the same archive.
+- [Netlify Functions](https://docs.netlify.com/build/functions/configuration/) and [AWS Lambda](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) allow 6 MB for buffered payloads. Base64 encoding leaves about 4.5 MB for binary data before other overhead.
+- [Workers KV](/storage/kv) limits values to 25 MiB. The [S3 adapter](/storage/s3#memory-usage-on-large-uploads) holds each upload in memory.
 
 ## Build from source
 
-Every non-button deployment builds from your fork of the repository using Node.js 24+ and the pnpm version specified in `package.json`. Run `pnpm install` and build commands from the repository root, setting `NITRO_PRESET` for your target runtime:
+Install Node.js 24 or later and the pnpm version listed in `package.json`. Clone the server repository and run `pnpm install --frozen-lockfile` at its root.
+
+:::warning[Check the cache URL before building]
+The server repository's `turbo.json` points to the maintainer's cache. If you set `TURBO_TOKEN` in your shell or CI, `turbo` can send it there. Remove the `remoteCache` block in your copy or configure it for your own cache before building with a token.
+:::
+
+[Nitro](https://nitro.build/deploy) chooses the build target from `NITRO_PRESET`. Run the build at the repository root. This example builds for Node.js.
+
+```sh
+NITRO_PRESET=node_server pnpm build
+```
 
 | Platform           | `NITRO_PRESET`                |
 | ------------------ | ----------------------------- |
@@ -45,13 +58,3 @@ Every non-button deployment builds from your fork of the repository using Node.j
 | Vercel             | `vercel` (auto-detected)      |
 | Netlify            | `netlify` (auto-detected)     |
 | AWS Lambda         | `aws_lambda`                  |
-
-```sh
-NITRO_PRESET=node_server pnpm build
-```
-
-:::warning[Check root `turbo.json` before building with `TURBO_TOKEN` set]
-This repository's root `turbo.json` points at the maintainer's own remote cache. If `TURBO_TOKEN` is exported in your shell or CI environment during a build, `turbo` will send your token there. Remove the `remoteCache` block from the root `turbo.json`, or update it to your own server URL, before building.
-:::
-
-Other [Nitro presets](https://nitro.build/deploy) may also work, though only the Cloudflare Workers build runs full end-to-end `turbo` tests in CI.

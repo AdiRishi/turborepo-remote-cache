@@ -5,39 +5,43 @@ sidebar:
     label: Updating
 ---
 
-Because your server deploys from your own fork of this repository, it won't upgrade itself automatically. Pull in new releases by merging the release tag into your fork and redeploying. Your R2 bucket, stats database, and `TURBO_TOKEN` secret stay intact.
+New upstream releases don't automatically reach your deployment. Merge the release tag into your copy of the server, review your settings, and redeploy.
 
 Upgrading from version 4? Follow [Upgrading from v4](/upgrade-from-v4) first.
 
 ## Before you merge
 
 1. Check the [API changelog](https://github.com/AdiRishi/turborepo-remote-cache/blob/master/apps/api/CHANGELOG.md) for breaking configuration changes or stats database migrations.
-2. Back up your stats database if the release includes a schema migration (rolling back application code does not revert migrations). Cached artifacts don't need backups, since `turbo` rebuilds anything missing.
-3. Know which files hold your local customizations so you keep your side during conflict resolution:
-    - `apps/api/wrangler.jsonc`: Worker name, bindings, resource IDs, custom routes, and `vars`
-    - `apps/api/nitro.config.ts`: stats database connector and expiry schedule
-    - `apps/api/src/custom-adapter.ts`: custom Files SDK storage adapter (if used)
-    - `.github/workflows/ci.yml` and root `turbo.json`: your deployment workflow and remote cache settings
+2. Back up the stats database before a schema migration. Rolling back the server code won't undo database changes.
+3. Review your changes to these files before merging.
+
+| File                             | Settings to keep                                               |
+| -------------------------------- | -------------------------------------------------------------- |
+| `apps/api/wrangler.jsonc`        | Worker name, bindings, resource IDs, custom routes, and `vars` |
+| `apps/api/nitro.config.ts`       | Stats database connector and cleanup schedule                  |
+| `apps/api/src/custom-adapter.ts` | Custom storage adapter, if you use one                         |
+| `.github/workflows/ci.yml`       | Deployment jobs, branch names, and secret references           |
+| `turbo.json`                     | Your build's remote cache settings                             |
 
 ## Merge an upstream release
 
-Add the upstream repository as a remote and fetch tags:
+The first time you update, add the upstream repository as a remote.
 
 ```sh
 git remote add upstream https://github.com/AdiRishi/turborepo-remote-cache.git
-git fetch upstream --tags
 ```
 
-Server releases are tagged `@turborepo-remote-cache/api@<version>`. Merge your target version (for example, `5.3.0`):
+Server release tags follow the format `@turborepo-remote-cache/api@<version>`. Fetch tags each time you update. Replace `5.4.0` with the version you chose from the [releases](https://github.com/AdiRishi/turborepo-remote-cache/releases).
 
 ```sh
-git merge @turborepo-remote-cache/api@5.3.0
+git fetch upstream --tags
+git merge @turborepo-remote-cache/api@5.4.0
 ```
 
-Resolve any conflicts in the customized files above by keeping your resource names, IDs, and settings while accepting upstream changes everywhere else. Review those files even after a clean merge to be sure nothing was overwritten.
+Resolve conflicts and finish the merge. Even if Git merged cleanly, check that your resource IDs, bindings, routes, and [remote cache URL](/deploy#build-from-source) still match your deployment.
 
 :::note[Unrelated Git histories]
-If Git exits with `refusing to merge unrelated histories`, your copy was created without shared Git ancestry (for example, via a template copy). Fork the upstream repository cleanly, check out the release tag, copy over your settings from the files listed above, and point Workers Builds or CI at the new fork. Future merges will apply cleanly.
+If Git reports `refusing to merge unrelated histories`, your copy and the upstream repository have no common commit. Create a fork of the upstream repository and start a branch at the release tag. Copy your settings into that branch, commit them, and point your deployment workflow at the new branch.
 :::
 
 ## Verify and deploy
@@ -49,11 +53,11 @@ If Git exits with `refusing to merge unrelated histories`, your copy was created
         pnpm check
         ```
     </Step>
-    <Step title="Commit and deploy">
-        Commit the merge and deploy using your normal workflow: push to your production branch for Workers Builds or GitHub Actions, run `pnpm run deploy` for manual Cloudflare deploys, or follow your [platform guide](/deploy).
+    <Step title="Deploy the update">
+        For Workers Builds or GitHub Actions, push to the production branch. For manual Worker deployments, run `pnpm run deploy`. For other hosts, follow your [platform guide](/deploy).
     </Step>
-    <Step title="Smoke-test the live server">
-        Confirm `/ping` and `/v8/artifacts/status` respond cleanly ([Check the deployment](/deploy/cloudflare#check-the-deployment)), run the [remote-hit check](/connect-turbo#check-that-hits-come-from-the-server), and open the dashboard. If stats stop recording, inspect `[stats]` entries in your [logs](/observability).
+    <Step title="Verify the live server">
+        [Check `/ping` and `/v8/artifacts/status`](/deploy/cloudflare#check-the-deployment), then [verify a remote hit](/connect-turbo#check-that-hits-come-from-the-server). Open the dashboard and check for new activity. If stats stop recording, inspect `[stats]` entries in your [logs](/observability).
     </Step>
 
 </Steps>

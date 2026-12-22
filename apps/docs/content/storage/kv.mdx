@@ -7,8 +7,8 @@ On Cloudflare Workers, you can store artifacts in a Workers KV namespace bound a
 
 ## Limitations to check first
 
-- **25 MiB hard ceiling:** KV rejects values over 25 MiB. The server returns `400` on larger uploads, so oversized tasks will never cache remotely.
-- **Eventual consistency:** Newly written artifacts are immediately readable in the edge region that wrote them, but propagation to other regions can take 60 seconds or more.
+- KV [limits values to 25 MiB](https://developers.cloudflare.com/kv/platform/limits/). The server returns `400` for larger uploads.
+- KV is [eventually consistent](https://developers.cloudflare.com/kv/concepts/how-kv-works/). Even in the location that handled the write, an immediate read can miss. Other regions can take a minute or more to see the new artifact.
 
 For most monorepos, [Cloudflare R2](/storage/r2) is a better fit.
 
@@ -16,20 +16,13 @@ For most monorepos, [Cloudflare R2](/storage/r2) is a better fit.
 
 <Steps>
     <Step title="Replace the R2 binding with KV_STORE">
-        Update `apps/api/wrangler.jsonc` to bind `KV_STORE` (omitting `id` lets `wrangler deploy` create a new namespace automatically; include `id` to reuse an existing one). Removing `r2_buckets` is optional since `KV_STORE` takes precedence when both are bound, but keeps your config clean:
+        In `apps/api/wrangler.jsonc`, replace `r2_buckets` with `kv_namespaces`. Omit `id` to let Wrangler create a namespace, or specify the ID of a dedicated cache namespace. If you keep both bindings, the server uses KV.
 
-        ```jsonc apps/api/wrangler.jsonc
+        ```json apps/api/wrangler.jsonc {2,3,4}
         {
-            "r2_buckets": [ // [!code --]
-                { // [!code --]
-                    "binding": "R2_STORE", // [!code --]
-                    "bucket_name": "turborepo-cache", // [!code --]
-                    "preview_bucket_name": "turborepo-cache-preview" // [!code --]
-                } // [!code --]
-            ], // [!code --]
-            "kv_namespaces": [ // [!code ++]
-                { "binding": "KV_STORE" } // [!code ++]
-            ] // [!code ++]
+            "kv_namespaces": [
+                { "binding": "KV_STORE" }
+            ]
         }
         ```
     </Step>
@@ -44,8 +37,9 @@ For most monorepos, [Cloudflare R2](/storage/r2) is a better fit.
 
 ## How entries expire
 
-Every KV write attaches an `expirationTtl` matching `BUCKET_OBJECT_EXPIRATION_HOURS`, so Cloudflare expires entries automatically. The daily `cache:delete-expired` task also runs against the current `BUCKET_OBJECT_EXPIRATION_HOURS` setting and removes any entry older than that threshold.
+Each write sets `expirationTtl` to `BUCKET_OBJECT_EXPIRATION_HOURS` converted to seconds. KV enforces that expiration even if you disable scheduled cleanup.
 
-KV locks an entry's native `expirationTtl` at write time, so raising `BUCKET_OBJECT_EXPIRATION_HOURS` does not extend previously written entries. Lowering `BUCKET_OBJECT_EXPIRATION_HOURS`, however, causes the next daily cleanup sweep to delete existing entries older than the new limit unless scheduled expiry is disabled.
+- Increasing retention only affects new writes. Existing keys still expire at their original deadline.
+- Decreasing retention lets the next [cleanup run](/retention) remove older keys before their original deadline.
 
 Upgrading an existing KV cache from v4? Read [Upgrading from v4](/upgrade-from-v4#stored-artifacts) for how v4 metadata is handled.
