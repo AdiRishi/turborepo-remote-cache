@@ -1,6 +1,8 @@
 # @turborepo-remote-cache/files-sdk-kv
 
-A [Files SDK](https://files-sdk.dev) adapter that stores files in a Cloudflare Workers KV namespace. Its supported Files SDK version is declared in `peerDependencies` in [package.json](package.json).
+Store files in a Cloudflare Workers KV namespace through [Files SDK](https://files-sdk.dev). Use a compatible `files-sdk` version from [`peerDependencies`](package.json).
+
+This example uses a Worker binding named `KV`. The report expires one day after upload.
 
 ```ts
 import { kv } from '@turborepo-remote-cache/files-sdk-kv';
@@ -14,16 +16,16 @@ const file = await files.download('reports/q3.pdf', { as: 'stream' });
 
 ## Options
 
-`kv(options)` returns an `Adapter<KVNamespace>`, and `files.raw` is the binding. The options type is exported as `KvAdapterOptions`. `files-sdk` is a peer dependency. `KVNamespace` is the type from `@cloudflare/workers-types`.
+`kv(options)` returns an `Adapter<KVNamespace>`. Access the underlying binding through `files.raw`. The adapter exports `KvAdapterOptions` and uses the `KVNamespace` type from `@cloudflare/workers-types`.
 
-| Option          | Type          | Description                                                                                                                                                                    |
-| --------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `binding`       | `KVNamespace` | The Workers KV namespace binding.                                                                                                                                              |
-| `expirationTtl` | `number`      | Seconds until KV expires a key, applied to every `upload` and `copy`. Must be an integer of at least 60. `kv()` throws a `FilesError` with code `Invalid` for any other value. |
+| Option          | Type          | Description                                                                                                                                                                                        |
+| --------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `binding`       | `KVNamespace` | Required. The Worker's KV namespace binding.                                                                                                                                                       |
+| `expirationTtl` | `number`      | Optional. Seconds to keep a key after each `upload` or `copy`. Omit to keep keys until deleted. If set, use an integer of at least 60. Otherwise `kv()` throws a `FilesError` with code `Invalid`. |
 
 ## Storage format
 
-Each file is one KV entry. The value is the file's bytes. The KV metadata is a JSON object with the file's info, so `head` and `list` answer without reading the value:
+Each file occupies one KV entry. The value holds the file's bytes. The adapter stores file information in the entry's JSON metadata so `head` and `list` can report the size without reading the file.
 
 ```json
 {
@@ -36,7 +38,7 @@ Each file is one KV entry. The value is the file's bytes. The KV metadata is a J
 
 `lastModified` is the write time in milliseconds since the epoch. `metadata` holds the user metadata and is absent when the upload passed none. KV has no ETags, so `FileInfo.etag` is never set.
 
-KV has no metadata-only read. `head` and `exists` call `get` for the value as a stream, take the metadata, and cancel the stream without reading it. KV bills each as one read. `list` is not used for them, because it lags writes more than `get` does and costs more per operation.
+KV has no metadata-only read. For entries in this format, `head` and `exists` request the value as a stream and cancel it before reading the bytes. KV bills each operation as one read. [Entries written by other code](#entries-the-adapter-did-not-write) can require a full read.
 
 ## Capabilities
 
@@ -70,19 +72,19 @@ The `Files` wrapper refuses `range`, `delimiter`, and `cacheControl` with `Unsup
 | Metadata | 1024 bytes, as JSON | Counts the whole stored object above, not only the user metadata. `upload` and `copy` throw `Invalid` when it is larger.                                               |
 | List     | 1000 keys per page  | A larger `limit` is capped at 1000. `list` returns a `cursor` only when more pages exist.                                                                              |
 
-KV is eventually consistent. A write is visible at once in the location that made it, but it can take 60 seconds or more to reach reads and listings in other locations.
+KV is [eventually consistent](https://developers.cloudflare.com/kv/concepts/how-kv-works/). A write is usually visible immediately where it was made. Other locations can take a minute or more to see it.
 
 ## Entries the adapter did not write
 
 A namespace can hold entries from other code, with no KV metadata or with metadata in another shape. The adapter treats every key as a file. When an entry's metadata is not the object above, it reports `contentType: 'application/octet-stream'`, with no `lastModified` and no `metadata`.
 
-The size of such an entry is known only from its value:
+The adapter must read the value to determine its size.
 
 - `head` reads the value, which KV caps at 25 MiB, and reports its byte length.
 - `download` reads the value, reports its byte length, and serves those bytes. This applies to `as: 'stream'` too, so the reported size always matches the body.
 - `list` cannot read values, so it reports `size: 0`. Use `head` when the real size matters.
 
-`delete` removes the entry. `copy` writes the destination in this adapter's format, so `list` then reports its real size.
+`delete` removes the entry. `copy` writes the destination in this adapter's format, so `list` can report the copy's size.
 
 To read the original metadata of such an entry, use the binding through `files.raw`.
 

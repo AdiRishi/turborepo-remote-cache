@@ -1,19 +1,15 @@
 ---
 name: Feature request
-about: Suggest an idea for this project
-title: '[Feature]: <Describe Feature>'
+about: Suggest a change to the cache server, dashboard, or documentation
+title: ''
 labels: enhancement
 assignees: ''
 ---
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+## What are you trying to do?
 
-**Describe the solution you'd like**
-A clear and concise description of what you want to happen.
+Describe the task and where you get stuck. Include your deployment platform or storage backend if it matters.
 
-**Describe alternatives you've considered**
-A clear and concise description of any alternative solutions or features you've considered.
+## What would help?
 
-**Additional context**
-Add any other context or screenshots about the feature request here.
+Give an example of how you'd use the change and what you expect to happen. If you've tried a workaround, explain where it falls short.

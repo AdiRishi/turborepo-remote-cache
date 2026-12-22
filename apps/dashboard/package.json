@@ -2,7 +2,7 @@
   "name": "@turborepo-remote-cache/dashboard",
   "version": "0.0.0",
   "private": true,
-  "description": "The usage dashboard that the Turborepo Remote Cache server serves at its root",
+  "description": "Usage dashboard for Turborepo Remote Cache",
   "license": "MIT",
   "type": "module",
   "exports": {

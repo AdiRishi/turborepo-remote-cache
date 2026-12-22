@@ -1,12 +1,12 @@
 # Contributing
 
-Welcome, and thanks for wanting to help! Fixes, docs improvements, and good bug reports are all welcome.
+Thanks for helping improve Turborepo Remote Cache. A reproducible bug report or a fix for a confusing setup step is as welcome as a code change.
 
-You don't need a Cloudflare account to work on the server. The end-to-end suite runs a real Worker and real `turbo` clients on your machine, so you can prove a fix before anything gets deployed.
+You can run the server, dashboard, and full test suite locally without a Cloudflare account.
 
 ## Set up the repository
 
-Install Node.js 24 or later and the pnpm version in `package.json`. Then clone the repository:
+Use Node.js 24 or later. [`.nvmrc`](../.nvmrc) pins the version CI uses, and [`package.json`](../package.json) pins pnpm.
 
 ```sh
 git clone https://github.com/AdiRishi/turborepo-remote-cache.git
@@ -14,28 +14,45 @@ cd turborepo-remote-cache
 pnpm install --frozen-lockfile
 ```
 
-The server lives in `apps/api`, the dashboard in `apps/dashboard`, and the documentation site in `apps/docs`. `packages/files-sdk-kv` is a standalone Files SDK adapter. `packages/spec` contains the upstream API specification and generated types.
-
-Run commands from the repository root. You do not need the maintainer's remote-cache credentials to contribute. Without them, Turbo uses the local cache.
+Run commands from the repository root. The checked-in `turbo.json` points to the maintainer's cache. If your shell exports `TURBO_TOKEN` for another project, unset it before running workspace commands. Without credentials, `turbo` uses the local cache.
 
 ## Run locally
 
-`pnpm dev` starts the workspace development tasks. For the built Cloudflare Worker, run `pnpm build` followed by `pnpm preview`.
+| Goal                                                   | Command                                 |
+| ------------------------------------------------------ | --------------------------------------- |
+| Start the API, dashboard, and docs in development mode | `pnpm dev`                              |
+| Work on the documentation site alone                   | `pnpm docs:dev`                         |
+| Run the built Worker, including the dashboard          | `pnpm build` followed by `pnpm preview` |
 
-For the documentation site alone, run `pnpm docs:dev`. Before changing the site, read the relevant Blume documentation in `apps/docs/node_modules/blume/docs`.
+The preview listens on `http://localhost:8787` and uses the local token `test-token`. Open the dashboard at that URL or check authentication in another terminal.
 
-## Check a change
+```sh
+curl --fail-with-body -H 'Authorization: Bearer test-token' \
+  http://localhost:8787/v8/artifacts/status
+```
 
-Run `pnpm check` for every change. It runs lint, typechecking, tests, and builds. Use `pnpm lint:fix` to fix formatting and supported lint findings.
+Expect `{"status":"enabled"}`. Stop the preview before running the end-to-end suite, which uses the same port.
 
-If a change affects the deployed server, also run `pnpm test:e2e`. This builds a Worker, starts Wrangler locally on port 8787, and tests the HTTP contract and real Turbo clients. It does not deploy to Cloudflare.
+## Find the right place to make a change
 
-After changing `wrangler.jsonc` or the API specification, run `pnpm codegen` and include the generated files. Check them with `pnpm codegen:check`. Keep the upstream specification unmodified; put documentation corrections in `apps/docs/openapi-overlay.yaml`.
+- [Server](../apps/api) includes the API routes, storage selection, and cleanup task. Test the HTTP contract in [`tests/contract`](../apps/api/tests/contract) and CLI behavior in [`e2e`](../apps/api/e2e).
+- [Dashboard](../apps/dashboard) builds the UI served at `/`. Read the [component and recording instructions](../apps/dashboard/AGENTS.md) before changing it.
+- [Documentation](../apps/docs/content) uses Blume. Read the relevant pages in `apps/docs/node_modules/blume/docs` before editing. Preserve published URLs or add redirects in [`blume.config.ts`](../apps/docs/blume.config.ts).
+- [Workers KV adapter](../packages/files-sdk-kv) implements Files SDK storage. Keep server and Turborepo behavior in the API.
+- [API specification](../packages/spec) contains the upstream OpenAPI document and generated types. Use [the docs overlay](../apps/docs/openapi-overlay.yaml) to correct descriptions or examples without editing the upstream spec.
 
-Add or update focused tests for changed behavior. Update the matching page in `apps/docs/content` when behavior or configuration changes. When moving a public page, preserve its URL or add a redirect in `apps/docs/blume.config.ts`.
+## Check your change
+
+Run `pnpm check` for every change. It runs lint, type checks, tests, and builds. Use `pnpm lint:fix` to apply automatic fixes.
+
+| If you changed                               | Also do this                                                                                                             |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Anything the deployed Worker runs            | Run `pnpm test:e2e`. Wrangler starts a local Worker and runs the HTTP contract tests and real `turbo` builds against it. |
+| A Wrangler configuration or the OpenAPI spec | Run `pnpm codegen`, commit the generated files, then run `pnpm codegen:check`.                                           |
+| Behavior or configuration                    | Update the matching guide in `apps/docs/content/`. Cover changed behavior with a focused test.                           |
 
 ## Open a pull request
 
-Use a branch such as `fix/cache-expiry` or `docs/client-setup`. Keep the change focused and sign your commits. The pull request should explain the problem, the resulting behavior, and how you verified it.
+Use a focused branch such as `fix/cache-expiry` or `docs/client-setup` and sign your commits. Explain what problem the change solves and how a reviewer can verify it. Link the related issue if there is one.
 
-Repository-specific engineering constraints are recorded in [AGENTS.md](../AGENTS.md). Contributors follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately through the [security policy](SECURITY.md).
+Follow the [Code of Conduct](CODE_OF_CONDUCT.md). [Report vulnerabilities privately](SECURITY.md).

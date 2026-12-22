@@ -1,22 +1,26 @@
-# AGENTS.md
+# Turborepo Remote Cache
 
-A self-hosted Turborepo remote cache server. It runs on Cloudflare Workers by default, builds for other platforms through Nitro, and stores artifacts through Files SDK.
+This self-hosted cache runs on Cloudflare Workers by default. Nitro builds the server for other platforms. Files SDK stores the artifacts.
 
-## Where things are
+## Where to make changes
 
-- `apps/api`: the server and its tests.
-- `apps/docs`: the documentation site, built with Blume. Blume's own docs are in `apps/docs/node_modules/blume/docs`. Read them before you change the site.
-- `packages/files-sdk-kv`: a Workers KV adapter for Files SDK. Keep Turborepo and server logic out of it, so it can be published on its own.
-- `packages/spec`: the official Remote Cache OpenAPI spec and the types generated from it.
-- `.github/workflows/ci.yml`: all of CI, as one graph of jobs. It deploys the docs to the Worker in `apps/docs/wrangler.jsonc`, which serves `turborepo-remote-cache.dev`. A redirect rule in the Cloudflare zone sends `www.` and `cloudflare.` to the apex.
+- `apps/api` contains the server and its tests. Keep server and Turborepo logic here so `packages/files-sdk-kv` can ship as a standalone Files SDK adapter.
+- `apps/dashboard` builds the dashboard served at `/`. Read [its instructions](apps/dashboard/AGENTS.md) before editing components or updating the README recording.
+- `apps/docs` uses Blume. Read the relevant pages in `apps/docs/node_modules/blume/docs` before editing the site. Preserve public URLs or add redirects in `apps/docs/blume.config.ts`.
+- `packages/spec` contains the upstream OpenAPI spec and generated types. Put documentation corrections in `apps/docs/openapi-overlay.yaml`. Use `pnpm spec:sync` to refresh the upstream spec.
+- [CI](.github/workflows/ci.yml) deploys the documentation Worker configured in `apps/docs/wrangler.jsonc` to `turborepo-remote-cache.dev`. Cloudflare zone rules redirect the `www` and `cloudflare` subdomains to the apex.
 
 ## Check your changes
 
-Run every command from the repository root.
+Run commands from the repository root. The checked-in `turbo.json` points to the maintainer's cache. Keep credentials for other deployments out of the build environment.
 
-1. Run `pnpm check` for every change. It runs lint, typecheck, the tests, and both builds, the same steps as CI's `Verify` job. `pnpm lint:fix` fixes most lint and formatting findings.
-2. If you change anything the built Worker runs, also run `pnpm test:e2e`. That covers `apps/api/src`, `nitro.config.ts`, `vite.config.ts`, `wrangler.jsonc`, and the server's dependencies. The script builds the Worker, starts it under `wrangler dev` on port 8787, and runs the contract tests and the real `turbo` CLI against it.
-3. If you change `wrangler.jsonc` or the spec, run `pnpm codegen` and commit the generated files. CI fails when they are stale.
-4. If you change behaviour or configuration, update the matching page in `apps/docs/content/` in the same change.
+- For every change, run `pnpm check`. It runs lint, type checks, tests, and builds. Use `pnpm lint:fix` for automatic fixes.
+- If you change anything the built Worker runs, also run `pnpm test:e2e`. This includes API source, dashboard assets, Nitro and Vite configuration, Worker bindings, and runtime dependencies. Free port 8787 first. The suite runs the HTTP contract tests and the `turbo` CLI against a local Worker.
+- If you change `wrangler.jsonc` or the OpenAPI spec, run `pnpm codegen` and commit the generated changes. CI runs `pnpm codegen:check`.
+- If behavior or configuration changes, update the matching page in `apps/docs/content/` in the same change.
 
-Test this project's behaviour, and trust Files SDK, Nitro, and the platforms to do what they document. Tests in `apps/api/tests/contract/` talk only HTTP and use random hashes, because `pnpm test:e2e` runs them against a real Worker whose store can already hold data. For the same reason, each test in `apps/api/e2e/` uses its own team.
+## Keep tests independent
+
+Test this project's behavior. Rely on the documented behavior of Files SDK, Nitro, and the hosting platform.
+
+The local Worker can retain artifacts between test runs. In `apps/api/tests/contract/`, interact only over HTTP and use random hashes. In `apps/api/e2e/`, give each test its own team.

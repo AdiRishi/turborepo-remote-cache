@@ -1,9 +1,7 @@
-## Description
+## What changed and why?
 
-Please include a summary of the change and which issue is fixed. Please also include relevant motivation and context. List any dependencies that are required for this change.
+<!-- Describe the problem, the result, and any steps users need to take when upgrading. Link the issue if there is one. -->
 
-Fixes # (issue)
+## How to verify
 
-## How Has This Been Tested?
-
-Please describe the tests that you ran to verify your changes. Provide instructions so we can reproduce. Please also list any relevant details for your test configuration
+<!-- Give reviewers a command or a short sequence of steps and the expected result. Mention any checks you couldn't run. -->
