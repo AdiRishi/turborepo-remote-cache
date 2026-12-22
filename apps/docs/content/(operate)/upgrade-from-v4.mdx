@@ -11,36 +11,37 @@ For updates within v5, see [Updating your deployment](/update).
 
 ## Migrate your Wrangler configuration
 
-Version 5 moves to a pnpm workspace with the server under `apps/api`:
+The server now lives in `apps/api` inside a pnpm workspace.
 
-| Version 4                            | Version 5                                      |
-| ------------------------------------ | ---------------------------------------------- |
-| `wrangler.jsonc`                     | `apps/api/wrangler.jsonc`                      |
-| `src/`                               | `apps/api/src/`                                |
-| `triggers.crons` in `wrangler.jsonc` | `scheduledTasks` in `apps/api/nitro.config.ts` |
+| Version 4                            | Version 5                                          |
+| ------------------------------------ | -------------------------------------------------- |
+| `wrangler.jsonc`                     | `apps/api/wrangler.jsonc`                          |
+| `src/`                               | `apps/api/src/`                                    |
+| `vars.ENVIRONMENT`                   | Remove this setting. Version 5 no longer reads it. |
+| `triggers.crons` in `wrangler.jsonc` | `scheduledTasks` in `apps/api/nitro.config.ts`     |
 
-Copy your Worker name, routes, retention period, and storage bindings into `apps/api/wrangler.jsonc`. Remove `ENVIRONMENT` and `triggers`. Nitro generates the cron trigger at build time. Move any custom schedule to `scheduledTasks`.
+Copy your Worker name, routes, retention period, and storage bindings into `apps/api/wrangler.jsonc`. Move any custom schedule to `scheduledTasks` and remove `triggers` from your Wrangler configuration. Nitro generates the trigger at build time.
 
 This example shows the v5 settings for R2 and D1. Keep your existing bucket name.
 
-```jsonc apps/api/wrangler.jsonc
+```json apps/api/wrangler.jsonc {9,12-17}
 {
     "vars": {
-        "BUCKET_OBJECT_EXPIRATION_HOURS": 720,
+        "BUCKET_OBJECT_EXPIRATION_HOURS": 720
     },
     "r2_buckets": [
         {
             "binding": "R2_STORE",
             "bucket_name": "turborepo-cache",
-            "preview_bucket_name": "turborepo-cache-preview", // [!code ++]
-        },
+            "preview_bucket_name": "turborepo-cache-preview"
+        }
     ],
     "d1_databases": [
         {
             "binding": "STATS_DB",
-            "database_name": "turborepo-cache-stats",
-        },
-    ],
+            "database_name": "turborepo-cache-stats"
+        }
+    ]
 }
 ```
 
@@ -60,15 +61,14 @@ No changes are required in `turbo`. If you call the API directly, check your scr
 
 | Request                                                                    | What changed in v5                                                                                                                            |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Artifact requests                                                          | Invalid artifact headers or a nonhexadecimal hash in the URL return `400`. JSON errors include `code` and `message`.                          |
+| Artifact requests                                                          | Invalid artifact headers or a hash that contains non-hexadecimal characters return `400`. JSON errors include `code` and `message`.           |
 | `GET /v8/artifacts/:hash`                                                  | Downloads stream from storage. The server no longer uses Cloudflare's five-minute Cache API entry or sends `Cache-Control`.                   |
-| `POST /v8/artifacts`                                                       | Clients can request metadata for several hashes at once. Missing and nonhexadecimal hashes map to `null`.                                     |
+| `POST /v8/artifacts`                                                       | Clients can request metadata for several hashes at once. Missing or invalid hashes map to `null`.                                             |
 | `POST /internal/delete-expired-objects`                                    | Send `{}` for the configured retention period. The response now includes a count, such as `{"deleted": 42}`, in place of `{"success": true}`. |
 | `POST /internal/populate-random-objects` and `GET /internal/count-objects` | Both endpoints have been removed and return `404`.                                                                                            |
 
 ## Stored artifacts
 
-| Backend | Compatibility after upgrading to v5                                                                                                                                                                                                                                                                       |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **R2**  | Fully compatible. v5 reads v4 objects and their `x-artifact-tag` signatures without interruption.                                                                                                                                                                                                         |
-| **KV**  | Readable, but without signatures, because v5 uses a new metadata layout. Clients with artifact signing enabled will treat v4 KV entries as misses once and overwrite them with v5 entries. The next daily expiry removes remaining v4 entries because their upload timestamp is absent in the new format. |
+**R2** keeps existing artifacts and their `x-artifact-tag` signatures. Version 5 can read them immediately.
+
+**Workers KV** uses a new metadata format. Version 5 can read the old entries, but it can't recover their signatures or upload times. Clients that require signatures rebuild each task once and upload a signed replacement. The next cleanup deletes any remaining v4 entries because they have no readable timestamp.

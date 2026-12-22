@@ -109,8 +109,8 @@ const classifyStatusResponse = (response: Response, latencyMs: number): Promise<
         'fail',
         500,
         latencyMs,
-        'The server failed to check the token.',
-        'Check server logs for "Invalid server configuration:" (often an unset TURBO_TOKEN secret).',
+        'The server could not authenticate the request.',
+        'Look for "Invalid server configuration:" in the logs and confirm TURBO_TOKEN is set.',
       ),
     );
   }
@@ -133,7 +133,7 @@ const classifyStorageResponse = (response: Response, latencyMs: number): ProbeRe
       status: 'pass',
       httpStatus: response.status,
       latencyMs,
-      summary: 'The storage lookup succeeded.',
+      summary: 'Storage responded. A 404 is normal for the test hash.',
     };
   }
   if (response.status === 500) {
@@ -164,7 +164,7 @@ const networkFailure = (id: ProbeResult['id'], label: string, latencyMs: number)
   status: 'fail',
   httpStatus: null,
   latencyMs,
-  summary: 'The browser could not reach the API.',
+  summary: 'A network or CORS error blocked the request to /v8/*.',
   hint: 'Check DNS and TLS. Make sure your proxy allows CORS preflight requests to /v8/*.',
 });
 

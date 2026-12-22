@@ -175,9 +175,8 @@ function AdvisorResults({ size, style }: { size: ArtifactSizeTier; style: Hostin
           ))}
         </div>
         <p className="rounded-md border border-dashed border-border bg-background/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-          For a first deployment, try{' '}
-          <strong className="font-medium text-foreground">Cloudflare Workers + R2</strong>. For
-          larger archives, check your zone's upload limit or run a standalone server.
+          Your proxy and storage provider can also limit uploads. The smallest limit determines how
+          large an artifact you can cache.
         </p>
       </div>
     </div>

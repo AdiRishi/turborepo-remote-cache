@@ -3,9 +3,9 @@ title: Quickstart
 description: Deploy a Cloudflare Worker and verify a remote cache hit on your own machine.
 ---
 
-Start with a project that already runs `turbo`, a Cloudflare account, and a GitHub or GitLab account. Cloudflare creates a separate repository for the cache server. Your project stays where it is.
+You'll need a project that uses `turbo`, a Cloudflare account, and a GitHub or GitLab account. Cloudflare creates a separate repository for the cache server.
 
-For a terminal deployment, [use Wrangler](/deploy/cloudflare#deploy-with-wrangler-cli). For other hosts, [compare platforms](/deploy).
+You can also [deploy from the terminal](/deploy/cloudflare#deploy-with-wrangler-cli) or [choose another host](/deploy).
 
 <a id="deploy-with-wrangler" />
 <a id="deploy-on-every-push" />
@@ -14,7 +14,7 @@ For a terminal deployment, [use Wrangler](/deploy/cloudflare#deploy-with-wrangle
 
 <Steps>
     <Step title="Enable R2 and deploy the Worker">
-        In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **R2 Object Storage** and enable it if needed.
+        In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **R2 Object Storage** and enable it if needed. [R2 includes 10 GB of Standard storage per month for free](https://developers.cloudflare.com/r2/pricing/).
 
         <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/AdiRishi/turborepo-remote-cache">
             <img
@@ -59,7 +59,7 @@ For a terminal deployment, [use Wrangler](/deploy/cloudflare#deploy-with-wrangle
         }
         ```
 
-        In the same project, set the token you saved on the Worker.
+        Export the token you saved on the Worker in your shell.
 
         ```sh
         export TURBO_TOKEN='<your-token>'
@@ -80,7 +80,7 @@ Open the Worker URL to see the [dashboard](/dashboard). Anyone with the URL can 
         Share the cache with teammates and CI.
     </Card>
     <Card title="Artifact signing" icon="shield-check" href="/sign-artifacts">
-        Enable HMAC-SHA256 verification for shared caches.
+        Verify that a trusted machine signed each download.
     </Card>
     <Card title="Dashboard" icon="chart-column" href="/dashboard">
         Compare local and remote hits and see how much task time you saved.

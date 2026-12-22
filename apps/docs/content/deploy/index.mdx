@@ -9,7 +9,7 @@ Already running containers? [Node.js, Bun, and Deno](/deploy/node) let you use y
 
 ## Platform and storage advisor
 
-Choose the size of your largest compressed task archive. A build with ten tasks can upload ten separate artifacts.
+A build with ten tasks can upload ten separate artifacts. Select the size of the largest compressed archive.
 
 <StackAdvisor />
 
@@ -27,7 +27,7 @@ On platforms without built-in scheduling, trigger `POST /internal/delete-expired
 
 ## Artifact size limits
 
-A task can succeed even when its upload fails. If the archive exceeds a limit, other machines will have to run that task again. Check the smallest limit along the upload path, including your proxy and storage provider.
+A task can succeed even when its upload fails. Other machines then have to run it again. If you cache a Next.js `.next` directory or a WebAssembly binary, check the compressed archive size before choosing a host with a 4.5 MB limit. Your proxy and storage provider can also impose lower limits.
 
 - [Cloudflare Workers](https://developers.cloudflare.com/workers/platform/limits/#request-and-response-limits) accepts 100 MB on Free and Pro zones and 200 MB on Business zones. Check the zone plan for your domain.
 - On Node.js, Bun, and Deno, the application sets no upload limit. Check your reverse proxy and available memory.

@@ -14,7 +14,7 @@ The server records cache activity through [Nitro's database layer](https://nitro
 | [Bun](/deploy/node)                                                                    | Configure the `bun-sqlite` connector or an external database in `apps/api/nitro.config.ts`.                        |
 | [Vercel](/deploy/vercel), [Netlify](/deploy/netlify), [AWS Lambda](/deploy/aws-lambda) | Local files can be read-only or temporary. Use a hosted database for persistent history.                           |
 
-The [D1 free allowance](https://developers.cloudflare.com/d1/platform/pricing/) includes 100,000 rows written per day. Each run can write multiple rows for cache events, transfers, and the run itself.
+The [D1 free allowance](https://developers.cloudflare.com/d1/platform/pricing/) includes 100,000 rows written per day. Each batch of cache events updates up to four rows, one for each combination of local or remote and hit or miss. The server also records one row per new run and updates one row per upload or download.
 
 ## Configure a hosted database
 

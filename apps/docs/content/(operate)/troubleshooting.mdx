@@ -57,13 +57,19 @@ A successful `/ping` confirms that the server is running. The status endpoint ch
 
 ## Builds keep missing
 
-1. [Run a task twice with only the remote cache enabled](/connect-turbo#check-that-hits-come-from-the-server). A local hit skips the upload, so other machines can still miss.
-2. Run `npm exec -- turbo run build --summarize` on both machines. Open the JSON files under `.turbo/runs/` and compare the task hashes and `cache.source` values. A hit shows `LOCAL` or `REMOTE`.
-3. If the hashes differ, compare the [task inputs](https://turborepo.dev/docs/crafting-your-repository/caching#troubleshooting), including environment variables and line endings.
-4. If the hashes match, compare the [server URL and team](/client-configuration) on both machines. If `remoteCache.signature` is enabled, verify that both clients use the same [`TURBO_REMOTE_CACHE_SIGNATURE_KEY`](/sign-artifacts).
-5. Check the [logs](/observability) for the artifact's `PUT` request. A successful upload returns `202`. If the request failed, [check the upload limits](#uploads-fail).
+[Run a task twice with only the remote cache enabled](/connect-turbo#check-that-hits-come-from-the-server). A local hit skips the upload, so other machines can still miss.
 
-Expect misses when [artifacts expire](/retention) or you switch to an empty store. On Workers KV, a new artifact can take a minute or more to reach another region. If a new S3 store always misses, check the endpoint, bucket, permissions, and whether it needs [`S3_FORCE_PATH_STYLE=true`](/storage/s3#minio-and-self-hosted-stores).
+If the second run misses, look for the artifact's `PUT` request in the [server logs](/observability). A successful upload returns `202`. If it failed, [check the upload limits](#uploads-fail).
+
+If the task hits on one machine and misses on another, run `npm exec -- turbo run build --summarize` on both. Compare the task hashes and `cache.source` in the JSON files under `.turbo/runs/`.
+
+| What you see            | What to check                                                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Different task hashes   | Compare [task inputs](https://turborepo.dev/docs/crafting-your-repository/caching#troubleshooting), including environment variables and line endings.              |
+| Same hash, `LOCAL` hit  | Run the task with `--cache=remote:rw` on the machine that built it to populate the remote cache.                                                                   |
+| Same hash, `REMOTE` hit | Check that both clients use the same [server URL and team](/client-configuration). If you [sign artifacts](/sign-artifacts), compare the signing key settings too. |
+
+Expect misses after [expiry](/retention) or a switch to an empty store. On Workers KV, writes can take a minute or more to reach another region. For a new S3 store, check the endpoint, bucket, permissions, and [path-style URLs](/storage/s3#minio-and-self-hosted-stores).
 
 ## Uploads fail
 

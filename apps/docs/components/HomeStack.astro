@@ -5,14 +5,14 @@ const platforms = [
     href: '/deploy/cloudflare',
     badge: 'Default · 100 MB+',
     accent: true,
-    detail: 'Includes R2 storage, daily cleanup, and a D1 database for stats.',
+    detail: 'One-click deployment with R2 storage, daily cleanup, and D1 analytics.',
   },
   {
     name: 'Node.js, Bun, and Deno',
     href: '/deploy/node',
     badge: 'No built-in cap',
     accent: false,
-    detail: 'Run the server as a process on a VM or in a container.',
+    detail: 'Self-contained server bundle for containers and virtual machines.',
   },
   {
     name: 'Vercel',
@@ -33,7 +33,7 @@ const platforms = [
     href: '/deploy/aws-lambda',
     badge: '~4.5 MB or less',
     accent: false,
-    detail: 'Give the Lambda execution role access to S3.',
+    detail: 'Lambda handler with S3 access through its IAM execution role.',
   },
 ];
 
@@ -43,28 +43,28 @@ const backends = [
     href: '/storage/r2',
     badge: 'Default · $0 egress',
     accent: true,
-    detail: 'Connect a Worker directly to a bucket without API keys.',
+    detail: 'Native Worker binding with no API keys or egress fees.',
   },
   {
     name: 'S3-compatible buckets',
     href: '/storage/s3',
     badge: 'All platforms',
     accent: false,
-    detail: 'AWS S3, R2 over S3 API, MinIO, Tigris, or any S3-compatible store.',
+    detail: 'Amazon S3, R2 via the S3 API, MinIO, and Tigris.',
   },
   {
     name: 'Cloudflare KV',
     href: '/storage/kv',
     badge: '25 MiB cap',
     accent: false,
-    detail: 'KV sets an expiration time on each write.',
+    detail: 'Native Worker binding with automatic expiry for each key.',
   },
   {
     name: 'Custom Files SDK adapter',
     href: '/storage/custom-adapter',
     badge: 'Extensible',
     accent: false,
-    detail: 'Store artifacts on local disk or in Google Cloud Storage.',
+    detail: 'Local disk, Google Cloud Storage, and other Files SDK adapters.',
   },
 ];
 ---

@@ -11,10 +11,9 @@ Open your server's root URL to see the dashboard. It refreshes every minute. Bot
 
 Choose **24 hours**, **7 days**, **30 days**, or **90 days** with the range picker or keys <kbd>1</kbd> through <kbd>4</kbd>. Changes compare the selected period with the preceding period of the same length. The all-time total includes every recorded run.
 
-**Time saved** adds up the original durations of tasks restored from local and remote caches. If two one-minute tasks ran in parallel, restoring both saves two minutes of task time, even if the build finishes only one minute sooner.
-
 | Metric                    | How to read it                                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Time saved                | Sum of the original durations of tasks restored from either cache.                                     |
 | Cache hit rate            | Share of tasks that hit either cache.                                                                  |
 | Server hit rate           | Share of lookups that reached this server and found an artifact. Local hits don't count.               |
 | Task breakdown            | Number of local hits, remote hits, and misses. Each task counts once.                                  |
@@ -23,7 +22,9 @@ Choose **24 hours**, **7 days**, **30 days**, or **90 days** with the range pick
 | Storage                   | Artifact count and bytes stored at the [last cleanup](#when-storage-numbers-update).                   |
 | Clients                   | Runs by CI provider or coding agent, and transfers by CLI version or platform.                         |
 
-For example, suppose eight of ten tasks hit the local cache. Of the two that reach the server, one hits and one misses. The cache hit rate is 90%, and the server hit rate is 50%.
+If two one-minute tasks ran in parallel, restoring both saves two minutes of task time, even if the build finishes only one minute sooner.
+
+The two hit rates can also differ. Suppose eight of ten tasks hit the local cache. Of the two that reach the server, one hits and one misses. The cache hit rate is 90%, and the server hit rate is 50%.
 
 ## Explore a team
 

@@ -1,8 +1,6 @@
 # @turborepo-remote-cache/files-sdk-kv
 
-Store files in a Cloudflare Workers KV namespace through [Files SDK](https://files-sdk.dev). Install `files-sdk` as a peer dependency. See [package.json](package.json) for the supported version.
-
-This example uses a Worker binding named `KV`. The report expires one day after upload.
+A [Files SDK](https://files-sdk.dev) adapter that stores files in a Cloudflare Workers KV namespace. Its supported Files SDK version is declared in `peerDependencies` in [package.json](package.json).
 
 ```ts
 import { kv } from '@turborepo-remote-cache/files-sdk-kv';
@@ -16,16 +14,18 @@ const file = await files.download('reports/q3.pdf', { as: 'stream' });
 
 ## Options
 
-`kv(options)` returns an `Adapter<KVNamespace>`. Access the underlying binding through `files.raw`. The adapter exports `KvAdapterOptions` and uses the `KVNamespace` type from `@cloudflare/workers-types`.
+`kv(options)` returns an `Adapter<KVNamespace>`, and `files.raw` is the binding. The options type is exported as `KvAdapterOptions`. `files-sdk` is a peer dependency. `KVNamespace` is the type from `@cloudflare/workers-types`.
 
-| Option          | Type          | Description                                                                                                                                                                                        |
-| --------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `binding`       | `KVNamespace` | Required. The Worker's KV namespace binding.                                                                                                                                                       |
-| `expirationTtl` | `number`      | Optional. Seconds to keep a key after each `upload` or `copy`. Omit to keep keys until deleted. If set, use an integer of at least 60. Otherwise `kv()` throws a `FilesError` with code `Invalid`. |
+| Option          | Type          | Description                                                                                |
+| --------------- | ------------- | ------------------------------------------------------------------------------------------ |
+| `binding`       | `KVNamespace` | Required. The Worker's KV namespace binding.                                               |
+| `expirationTtl` | `number`      | Optional. Lifetime in seconds after each `upload` or `copy`. Keys never expire by default. |
+
+If you set `expirationTtl`, use an integer of at least 60. For any other value, `kv()` throws a `FilesError` with code `Invalid`.
 
 ## Storage format
 
-Each file occupies one KV entry. The value holds the file's bytes. The adapter stores file information in the entry's JSON metadata so `head` and `list` can report the size without reading the file.
+Each file is one KV entry. The value is the file's bytes. The KV metadata is a JSON object with the file's info, so `head` and `list` answer without reading the value:
 
 ```json
 {
@@ -78,13 +78,13 @@ KV is [eventually consistent](https://developers.cloudflare.com/kv/concepts/how-
 
 A namespace can hold entries from other code, with no KV metadata or with metadata in another shape. The adapter treats every key as a file. When an entry's metadata is not the object above, it reports `contentType: 'application/octet-stream'`, with no `lastModified` and no `metadata`.
 
-The adapter must read the value to determine its size.
+The size of such an entry is known only from its value:
 
 - `head` reads the value, which KV caps at 25 MiB, and reports its byte length.
 - `download` reads the value, reports its byte length, and serves those bytes. This applies to `as: 'stream'` too, so the reported size always matches the body.
 - `list` cannot read values, so it reports `size: 0`. Use `head` when the real size matters.
 
-`delete` removes the entry. `copy` writes the destination in this adapter's format, so `list` can report the copy's size.
+`delete` removes the entry. `copy` writes the destination in this adapter's format, so `list` then reports its real size.
 
 To read the original metadata of such an entry, use the binding through `files.raw`.
 

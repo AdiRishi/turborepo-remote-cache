@@ -24,7 +24,7 @@ export default defineConfig({
   content: { root: 'content' },
   title: 'Turborepo Remote Cache',
   description:
-    'Share Turborepo task outputs across developer machines and CI. Host the cache on Cloudflare Workers with R2 or use S3-compatible storage on any supported platform.',
+    'Self-hosted remote cache server for Turborepo. One-click deploy to Cloudflare Workers and R2, or run on Node.js, Bun, Deno, Vercel, Netlify, or AWS Lambda with S3-compatible storage.',
   logo: { image: '/brand/lockup.svg', text: '' },
   theme: {
     accent: { light: '#0068e0', dark: '#0096ff' },

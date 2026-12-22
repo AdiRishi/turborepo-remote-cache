@@ -5,8 +5,8 @@ sidebar:
     label: Vercel
 ---
 
-:::warning[Check uploads and downloads]
-[Vercel Functions](https://vercel.com/docs/functions/limitations#request-body-size) accepts requests up to 4.5 MB by default. Even if you enable larger requests, responses that aren't streamed still have a 4.5 MB limit. [Compare platforms](/deploy#artifact-size-limits) if you need larger artifacts.
+:::warning[4.5 MB upload limit by default]
+[Vercel Functions](https://vercel.com/docs/functions/limitations#request-body-size) cap request bodies at 4.5 MB by default. [Compare platforms](/deploy#artifact-size-limits) if any of your compressed task archives exceed that limit.
 :::
 
 ## Create the project
@@ -18,13 +18,13 @@ Before you add `TURBO_TOKEN` to Vercel, remove or replace the maintainer's [remo
         Import your fork in the Vercel dashboard and set **Root Directory** to `apps/api`. Keep **Include source files outside of the Root Directory in the Build Step** enabled, since the API imports workspace packages from `packages/`.
     </Step>
     <Step title="Set the build command">
-        Use this **Build Command**.
+        Run Turborepo from `apps/api` so it builds the [dashboard](/dashboard) before the API.
 
         ```sh
         pnpm exec turbo run build
         ```
 
-        Running from `apps/api` builds the [dashboard](/dashboard) first, then compiles the API. Nitro auto-detects Vercel and selects the `vercel` preset (you can also set `NITRO_PRESET=vercel` explicitly).
+        Nitro detects Vercel and selects the `vercel` preset automatically.
     </Step>
     <Step title="Add environment variables and deploy">
         | Variable | Purpose |

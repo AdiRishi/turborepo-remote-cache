@@ -10,7 +10,11 @@ npm exec -- turbo run build --cache=remote:rw
 On an empty cache, the first run executes the task and uploads the result. Look for `cache hit` on the second run. If someone has already built the same inputs, both runs can hit.
 
 ```text
-build: cache hit, replaying logs cb1f8bcec33674a3
+build: cache hit, replaying logs 1d45d85cb87eca87
+
+ Tasks:    1 successful, 1 total
+Cached:    1 cached, 1 total
+  Time:    35ms >>> FULL TURBO
 ```
 
 For everyday builds, omit the flag so `turbo` can use both caches. If the second run still misses, see [Builds keep missing](/troubleshooting#builds-keep-missing).

@@ -39,7 +39,7 @@ description: Use a separate signing key to verify artifacts before Turborepo res
     <Step title="Enable signature verification in turbo.json">
         Once every trusted client has the key, add `"signature": true` under `remoteCache`. Keep your existing server URL and team.
 
-        ```json turbo.json
+        ```json turbo.json {5}
         {
             "remoteCache": {
                 "apiUrl": "https://cache.example.com",

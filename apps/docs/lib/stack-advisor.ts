@@ -97,7 +97,7 @@ export const STORAGES: readonly StorageOption[] = [
     href: '/storage/r2',
     maxMb: null,
     limitLabel: '$0 egress',
-    summary: 'Native Worker binding, no API keys',
+    summary: 'Native Worker binding, 10 GB free per month',
     cloudflareOnly: true,
   },
   {
@@ -114,7 +114,7 @@ export const STORAGES: readonly StorageOption[] = [
     href: '/storage/kv',
     maxMb: 25,
     limitLabel: '25 MiB cap',
-    summary: 'Writes can take a minute or more to reach other regions.',
+    summary: 'Eventual consistency across regions (60 seconds or more)',
     cloudflareOnly: true,
   },
   {
@@ -123,7 +123,7 @@ export const STORAGES: readonly StorageOption[] = [
     href: '/storage/custom-adapter',
     maxMb: null,
     limitLabel: 'GCS / disk / custom',
-    summary: 'Uploads need custom metadata. Cleanup needs lastModified.',
+    summary: 'Custom metadata for uploads, lastModified for cleanup',
   },
 ];
 

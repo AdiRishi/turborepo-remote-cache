@@ -27,13 +27,13 @@ export const customAdapter: CustomAdapter = () => undefined;
 
 Check these capabilities before choosing an adapter.
 
-- **Custom metadata.** The server uses metadata to preserve task duration (`x-artifact-duration`), signature (`x-artifact-tag`), commit SHA, and the hash of uncommitted changes. An adapter that rejects custom metadata will reject uploads.
-- **Modification times.** Make sure `list()` returns `lastModified` for each file if you plan to run cleanup.
+- **Custom metadata.** The server uses metadata to preserve task duration (`x-artifact-duration`), signature (`x-artifact-tag`), commit SHA, and the hash of uncommitted changes. The Vercel Blob adapter doesn't support custom metadata, so uploads fail.
+- **Modification times.** Cleanup relies on `lastModified` in the results of `list()`. The Netlify Blobs adapter omits it, so each cleanup run would delete every artifact.
 - **Runtime support.** Check that the adapter and its dependencies run on your host. Some require Node.js.
 
 ## Example: Local filesystem
 
-Use `files-sdk/fs` for local development and testing. The adapter stores files on one machine and doesn't replicate them. For production, use a [supported object store](/storage).
+Use `files-sdk/fs` for local development or a single server with a persistent disk. If you run multiple replicas, use [shared storage](/storage) so each replica can read the same artifacts.
 
 <Steps>
     <Step title="Return the fs adapter when CACHE_DIR is set">
@@ -65,7 +65,7 @@ Use `files-sdk/fs` for local development and testing. The adapter stores files o
 
 </Steps>
 
-Artifacts are written to `<CACHE_DIR>/<team>/<hash>` alongside a `<hash>.meta.json` metadata file.
+On a persistent server, set `CACHE_DIR` to a dedicated directory such as `/var/lib/turborepo-cache`. The adapter writes artifacts to `<CACHE_DIR>/<team>/<hash>` alongside a `<hash>.meta.json` metadata file.
 
 ## Example: Google Cloud Storage
 

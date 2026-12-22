@@ -3,13 +3,13 @@ title: Cloudflare Workers
 description: Deploy Turborepo Remote Cache to Cloudflare Workers via one-click deploy, Wrangler CLI, Workers Builds, or GitHub Actions.
 ---
 
-Use the [quickstart](/get-started) for a first deployment. This guide covers the deploy button, the Wrangler CLI, and how to deploy updates from Git. The default Worker uses R2 for artifacts and D1 for dashboard statistics.
+The default Worker stores artifacts in R2 and [dashboard](/dashboard) statistics in D1. Use the [quickstart](/get-started) to connect your first project, or follow the steps below to deploy with Wrangler and automate updates from Git.
 
 <a id="before-you-begin" />
 
 ## Prerequisites
 
-1. Enable **R2 Object Storage** in the [Cloudflare dashboard](https://dash.cloudflare.com/). Check [R2 pricing](https://developers.cloudflare.com/r2/pricing/) for the free allowance.
+1. Enable **R2 Object Storage** in the [Cloudflare dashboard](https://dash.cloudflare.com/). The [R2 free tier](https://developers.cloudflare.com/r2/pricing/) includes 10 GB of Standard storage per month.
 2. Generate a token and save it in your password manager. You'll use it for both the Worker and its clients.
 
     ```sh
@@ -35,26 +35,9 @@ If most builds run in one region, [create the bucket with a location hint](/stor
     />
 </a>
 
-<Steps>
-    <Step title="Connect your Git provider">
-        Click **Deploy to Cloudflare**, sign in, and connect your GitHub or GitLab account. Cloudflare copies this repository to your account and sets up [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/).
+Connect GitHub or GitLab and keep the default build and deploy commands. Cloudflare copies this repository to your account and sets up [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/). The first deployment creates the `turborepo-remote-cache` Worker, the `turborepo-cache` bucket, and the `turborepo-cache-stats` database.
 
-        Keep the default build command (`pnpm run build`) and deploy command (`pnpm run deploy`). Both must run from the repository root so workspace packages build first.
-    </Step>
-    <Step title="Check the resources">
-        On the first deployment, check that Cloudflare created these resources.
-
-        - Worker `turborepo-remote-cache`
-        - R2 bucket `turborepo-cache`
-        - D1 database `turborepo-cache-stats` for the [dashboard](/dashboard)
-    </Step>
-    <Step title="Add TURBO_TOKEN">
-        In the Cloudflare dashboard, open **Workers & Pages** > **turborepo-remote-cache** > **Settings** > **Variables and Secrets**, and add a secret named `TURBO_TOKEN` with your generated token.
-
-        Copy the Worker URL for the connection check.
-    </Step>
-
-</Steps>
+Open **Workers & Pages** > **turborepo-remote-cache** in the Cloudflare dashboard and copy the Worker URL. Under **Settings** > **Variables and Secrets**, add a secret named `TURBO_TOKEN` and paste your generated token.
 
 :::note
 Until you set `TURBO_TOKEN`, requests to protected endpoints return `500`. The dashboard and `/ping` remain public.
@@ -71,13 +54,12 @@ Install [Node.js](https://nodejs.org) 24 or later and the [pnpm](https://pnpm.io
         ```sh
         git clone https://github.com/AdiRishi/turborepo-remote-cache.git
         cd turborepo-remote-cache
-        pnpm install
+        pnpm install --frozen-lockfile
         ```
     </Step>
-    <Step title="Check where the build sends your token">
-        The root `turbo.json` points to the maintainer's cache. Remove the `remoteCache` block in your copy before building with `TURBO_TOKEN` set.
-    </Step>
     <Step title="Build and deploy">
+        If your shell exports `TURBO_TOKEN` for another project, unset it first. The root `turbo.json` points to the maintainer's cache.
+
         ```sh
         pnpm build
         pnpm run deploy

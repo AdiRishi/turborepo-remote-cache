@@ -18,11 +18,11 @@ For most monorepos, [Cloudflare R2](/storage/r2) is a better fit.
     <Step title="Replace the R2 binding with KV_STORE">
         In `apps/api/wrangler.jsonc`, replace `r2_buckets` with `kv_namespaces`. Omit `id` to let Wrangler create a namespace, or specify the ID of a dedicated cache namespace. If you keep both bindings, the server uses KV.
 
-        ```jsonc apps/api/wrangler.jsonc
+        ```json apps/api/wrangler.jsonc {2,3,4}
         {
-            "kv_namespaces": [ // [!code ++]
-                { "binding": "KV_STORE" } // [!code ++]
-            ] // [!code ++]
+            "kv_namespaces": [
+                { "binding": "KV_STORE" }
+            ]
         }
         ```
     </Step>

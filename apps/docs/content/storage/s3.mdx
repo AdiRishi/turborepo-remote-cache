@@ -27,7 +27,7 @@ If your runtime supplies temporary credentials in environment variables, as [AWS
 
 ## Cloudflare R2
 
-Create an [R2 API token](https://developers.cloudflare.com/r2/api/tokens/) with Object Read & Write permissions on your bucket, then set:
+Create an [R2 API token](https://developers.cloudflare.com/r2/api/tokens/) with Object Read & Write permissions on your bucket. Use the access key ID and secret that Cloudflare provides.
 
 ```dotenv
 S3_BUCKET=turborepo-cache
@@ -41,7 +41,7 @@ If your server runs on Cloudflare Workers, bind [`R2_STORE`](/storage/r2) direct
 
 ## MinIO and self-hosted stores
 
-Self-hosted S3 stores typically don't resolve virtual-hosted bucket subdomains (`<bucket>.<endpoint>`). Enable path-style URLs with `S3_FORCE_PATH_STYLE=true`:
+If your store uses `<endpoint>/<bucket>` URLs, set `S3_FORCE_PATH_STYLE=true`. The default format is `<bucket>.<endpoint>`.
 
 ```dotenv
 S3_BUCKET=turborepo-cache
@@ -58,14 +58,14 @@ If every cache lookup returns a miss on a new self-hosted S3 setup, check `S3_FO
 
 Cloudflare bindings take priority over `S3_*` variables. In `apps/api/wrangler.jsonc`, remove the `R2_STORE` entry from `r2_buckets` and the `KV_STORE` entry from `kv_namespaces` if present. Add your S3 settings under `vars`.
 
-```jsonc apps/api/wrangler.jsonc
+```json apps/api/wrangler.jsonc {4,5,6}
 {
     "vars": {
         "BUCKET_OBJECT_EXPIRATION_HOURS": 720,
-        "S3_BUCKET": "my-turborepo-cache", // [!code ++]
-        "S3_ENDPOINT": "https://s3.us-east-1.amazonaws.com", // [!code ++]
-        "S3_REGION": "us-east-1", // [!code ++]
-    },
+        "S3_BUCKET": "my-turborepo-cache",
+        "S3_ENDPOINT": "https://s3.us-east-1.amazonaws.com",
+        "S3_REGION": "us-east-1"
+    }
 }
 ```
 
@@ -80,4 +80,4 @@ pnpm run deploy
 
 ## Memory usage on large uploads
 
-The S3 adapter buffers each uploaded artifact in memory before issuing a single `PutObject` request. On memory-constrained runtimes (like Workers or small containers), very large artifacts can hit memory limits even when under the platform's HTTP body cap. Review [Platforms](/deploy#artifact-size-limits) when sizing your runtime.
+The S3 adapter holds each archive in memory until it can send a single `PutObject` request. Concurrent uploads can exhaust memory even when each archive fits within the [platform's upload limit](/deploy#artifact-size-limits).

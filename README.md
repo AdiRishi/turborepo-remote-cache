@@ -18,26 +18,23 @@
 
 <br>
 
-Already built that package on your laptop? Let CI reuse the result.
+An open-source [Turborepo remote cache](https://turborepo.dev/docs/core-concepts/remote-caching) server you host yourself, built first for [Cloudflare Workers](https://developers.cloudflare.com/workers/) and [R2](https://turborepo-remote-cache.dev/storage/r2). Share build outputs and logs across laptops, CI runners, and coding agents through storage you own.
 
-This open-source server lets you host your own [Turborepo remote cache](https://turborepo.dev/docs/core-concepts/remote-caching). By default, it runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/) and stores task outputs and logs in [R2](https://turborepo-remote-cache.dev/storage/r2).
-
-![A laptop builds three packages. CI restores all three from the remote cache in 1.2 seconds. The dashboard shows 3 minutes and 53 seconds of task time saved.](.github/assets/live-cache.gif)
-
-When a teammate checks out your branch, `turbo` can restore the outputs and replay the logs for every cached task whose inputs still match. The same goes for a fresh CI runner or a coding agent in a new worktree.
+![A laptop builds three packages. CI restores all three from the remote cache in 1.2 seconds and prints FULL TURBO. The dashboard shows 3 minutes and 53 seconds of task time saved.](.github/assets/live-cache.gif)
 
 ## 🤔 Why self-host?
 
-- **Use the CLI you already have.** The server implements the [Turborepo Remote Cache API](https://turborepo-remote-cache.dev/api). You can connect without a Vercel account, a plugin, or `turbo login`.
-- **Start on Cloudflare's free tier.** [Workers Free](https://developers.cloudflare.com/workers/platform/limits/) includes 100,000 requests a day. [R2](https://developers.cloudflare.com/r2/pricing/) includes 10 GB-months of free storage and charges no egress fees.
-- **See what the cache saves.** Open the [dashboard](https://turborepo-remote-cache.dev/dashboard) to compare local and remote hits, see how much task time you saved, and track storage use.
-- **Choose your storage.** Use R2, [Workers KV](https://turborepo-remote-cache.dev/storage/kv), an [S3-compatible bucket](https://turborepo-remote-cache.dev/storage/s3), or a [custom Files SDK adapter](https://turborepo-remote-cache.dev/storage/custom-adapter).
-
-The same server also runs on [Node.js, Bun, Deno, Vercel, Netlify, and AWS Lambda](https://turborepo-remote-cache.dev/deploy).
+- ⚡ **Faster builds.** Build a package on your laptop and push your branch. If the inputs match, `turbo` restores the outputs and replays the logs in CI.
+- 🌐 **No Vercel account.** `turbo` talks to your server through the official [Remote Cache API](https://turborepo-remote-cache.dev/api). No plugin, no fork, no `turbo login`.
+- 💰 **Free to start.** [Workers Free](https://developers.cloudflare.com/workers/platform/limits/) includes 100,000 requests a day. [R2](https://developers.cloudflare.com/r2/pricing/) includes 10 GB of Standard storage per month and charges no egress fees.
+- 🌍 **Close to your builds.** The Worker runs in Cloudflare data centers around the world.
+- 💿 **Your choice of storage.** Use [R2](https://turborepo-remote-cache.dev/storage/r2), [Workers KV](https://turborepo-remote-cache.dev/storage/kv), an [S3-compatible bucket](https://turborepo-remote-cache.dev/storage/s3), or a [custom Files SDK adapter](https://turborepo-remote-cache.dev/storage/custom-adapter).
+- 📊 **A built-in [dashboard](https://turborepo-remote-cache.dev/dashboard).** See how often you hit the cache, how much task time you save, and which teams, CI providers, and coding agents use it.
+- 🧳 **Other ways to host.** The same server runs on [Node.js, Bun, Deno, Vercel, Netlify, and AWS Lambda](https://turborepo-remote-cache.dev/deploy).
 
 ## ⚡️ Quick start
 
-### 1. Deploy the cache
+### 1. Deploy the cache on Cloudflare
 
 Enable **R2 Object Storage** in your [Cloudflare account](https://dash.cloudflare.com/). Generate a token and save it in your password manager. You'll use it for both the server and your project.
 
@@ -45,16 +42,16 @@ Enable **R2 Object Storage** in your [Cloudflare account](https://dash.cloudflar
 openssl rand -hex 32
 ```
 
-The deploy button copies this repository to your GitHub or GitLab account and deploys a Worker with an R2 bucket and a D1 database for the dashboard.
+The deploy button copies this repository to your GitHub or GitLab account and creates a Worker with an R2 bucket for artifacts and a D1 database for the dashboard.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/AdiRishi/turborepo-remote-cache)
 
-Copy the Worker URL. In the Worker's **Settings** > **Variables and Secrets**, add your token as a secret named `TURBO_TOKEN`.
+Once the deployment finishes, copy the Worker URL. Under **Settings** > **Variables and Secrets**, add a secret named `TURBO_TOKEN` and paste the token you generated.
 
 <details>
 <summary>Deploy with the CLI instead</summary>
 
-Use Node.js 24 or later and the pnpm version in [package.json](package.json). The server repository points to the maintainer's cache. Run the build in a shell without `TURBO_TOKEN` set.
+Use Node.js 24 or later and the pnpm version in [package.json](package.json). If you use `TURBO_TOKEN` for another project, unset it in this shell first. This repository's [turbo.json](turbo.json) points to the maintainer's cache.
 
 ```sh
 git clone https://github.com/AdiRishi/turborepo-remote-cache.git
@@ -65,7 +62,7 @@ pnpm run deploy
 pnpm --filter @turborepo-remote-cache/api exec wrangler secret put TURBO_TOKEN
 ```
 
-[Wrangler](https://turborepo-remote-cache.dev/deploy/cloudflare#deploy-with-wrangler-cli) prompts you to sign in if needed and prints the Worker URL. Copy the URL and paste the token you generated when prompted for the secret.
+[Wrangler](https://turborepo-remote-cache.dev/deploy/cloudflare#deploy-with-wrangler-cli) prompts you to sign in if needed. Copy the Worker URL it prints after deployment, then paste the token when prompted for the secret.
 
 </details>
 
@@ -100,16 +97,16 @@ npm exec -- turbo run build --cache=remote:rw
 On an empty cache, the first run builds and uploads the result. Look for `cache hit` on the second run.
 
 ```text
-build: cache hit, replaying logs cb1f8bcec33674a3
+build: cache hit, replaying logs 1d45d85cb87eca87
 
  Tasks:    1 successful, 1 total
 Cached:    1 cached, 1 total
-  Time:    20ms >>> FULL TURBO
+  Time:    35ms >>> FULL TURBO
 ```
 
-That's it! For everyday builds, drop the flag so `turbo` can check the local cache first.
+And that's it 🎉🎉
 
-For the full walkthrough, see the [quickstart](https://turborepo-remote-cache.dev/get-started). If the second run still misses, [check the task hash and upload](https://turborepo-remote-cache.dev/troubleshooting#builds-keep-missing).
+Drop the flag for everyday builds so `turbo` checks the local cache first. See the [quickstart](https://turborepo-remote-cache.dev/get-started) for a full walkthrough. If the second run still misses, [check the task hash and upload](https://turborepo-remote-cache.dev/troubleshooting#builds-keep-missing).
 
 ## Share the cache with your team
 

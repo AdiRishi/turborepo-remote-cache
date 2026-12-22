@@ -19,11 +19,11 @@ The `cache:delete-expired` task records the remaining storage totals for the das
 
 Set `BUCKET_OBJECT_EXPIRATION_HOURS` to a positive whole number of hours. The default is `720`. To keep artifacts for seven days on Cloudflare Workers, update `vars` in `apps/api/wrangler.jsonc` and redeploy.
 
-```jsonc apps/api/wrangler.jsonc
+```json apps/api/wrangler.jsonc {3}
 {
     "vars": {
-        "BUCKET_OBJECT_EXPIRATION_HOURS": 168, // [!code highlight]
-    },
+        "BUCKET_OBJECT_EXPIRATION_HOURS": 168
+    }
 }
 ```
 

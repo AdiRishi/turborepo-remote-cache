@@ -13,7 +13,7 @@ Suppose you build three packages on your laptop, then push a change to just one 
 
 <a id="how-turbo-uses-the-cache" />
 
-## How a build flows
+## How Turborepo finds a cached result [#how-a-build-flows]
 
 For each cacheable task, `turbo` computes a hash of its inputs. The hash reflects the task's files, configuration, dependencies, and tracked environment variables.
 
@@ -39,13 +39,15 @@ By default, the [daily cleanup task](/retention) deletes artifacts after 30 days
 
 [Nitro](https://nitro.build) builds the server for [Cloudflare Workers and six other platforms](/deploy). When choosing a host, check that its [upload limit](/deploy#artifact-size-limits) accommodates your largest task archive.
 
-The default Worker stores artifacts in R2 and [dashboard](/dashboard) statistics in D1. [Files SDK](https://files-sdk.dev) lets you [change the artifact store](/storage) independently of the stats database. You can also [disable statistics](/stats-database#disable-stats).
+The default Worker stores artifacts in R2 and [dashboard](/dashboard) statistics in D1. The server writes stats in the background, so artifact requests can succeed even if the database is unavailable.
+
+[Files SDK](https://files-sdk.dev) lets you [change the artifact store](/storage) independently of the stats database. You can also [disable statistics](/stats-database#disable-stats).
 
 ## Security model and trade-offs
 
 <a id="one-token-opens-every-team" />
 
-**One token covers every team.** Anyone with `TURBO_TOKEN` can download logs and outputs, upload artifacts, and [run cleanup](/retention#run-expiry-on-demand) across all teams. Use separate deployments with distinct tokens and storage for groups that need separate permissions.
+**One token covers every team.** The server [checks the bearer token](/configuration#core-variables) on every request to `/v8/*` and `/internal/*`. Anyone with `TURBO_TOKEN` can download logs and outputs, upload artifacts, and [run cleanup](/retention#run-expiry-on-demand) across all teams. Use separate deployments with distinct tokens and storage for groups that need separate permissions.
 
 **Clients can verify downloads.** With [artifact signing](/sign-artifacts), a token alone isn't enough to produce an artifact that other clients will accept. Keep the signing key on trusted machines.
 
