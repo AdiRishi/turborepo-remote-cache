@@ -5,7 +5,7 @@ sidebar:
     label: Stats database
 ---
 
-Analytics are stored through [Nitro's database layer](https://nitro.build/docs/database). Writes run asynchronously after each HTTP response is sent, so database latency never slows down `turbo` and a database error never fails a cache request. Without a database, artifact caching works identically and the dashboard shows that stats are disabled.
+The server records cache activity through [Nitro's database layer](https://nitro.build/docs/database). Artifact requests don't wait for stats writes. If the database is unavailable, clients can still upload and download artifacts.
 
 | Platform                                                                               | Default database behavior                                                                                          |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -14,11 +14,15 @@ Analytics are stored through [Nitro's database layer](https://nitro.build/docs/d
 | [Bun](/deploy/node)                                                                    | Configure the `bun-sqlite` connector or an external database in `apps/api/nitro.config.ts`.                        |
 | [Vercel](/deploy/vercel), [Netlify](/deploy/netlify), [AWS Lambda](/deploy/aws-lambda) | None by default (read-only/ephemeral filesystem). Configure a hosted database below to enable dashboard history.   |
 
-On Cloudflare, D1's free plan includes 100,000 rows written per day. The server writes roughly four rows per `turbo` run plus one per artifact upload or download. See [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) if your monorepo runs at higher volume.
+The [D1 free allowance](https://developers.cloudflare.com/d1/platform/pricing/) includes 100,000 rows written per day. Each run can write multiple rows for cache events, transfers, and the run itself.
 
 ## Configure a hosted database
 
-Define the `default` database connection in `apps/api/nitro.config.ts`. For example, using [Turso](https://turso.tech) (`libsql`):
+:::warning[Keep build output private]
+Nitro reads connector options in `nitro.config.ts` at build time and includes them in the server bundle. If you use the example below, supply both variables during the build and protect the output like a secret.
+:::
+
+Add a `default` database connection to the existing `defineConfig` call. This example uses [Turso](https://turso.tech) with the `libsql` connector.
 
 ```ts apps/api/nitro.config.ts
 // Add `database` inside the existing defineConfig call.
@@ -35,11 +39,7 @@ export default defineConfig({
 });
 ```
 
-Tables are created automatically on first write. Supported [Nitro connectors](https://nitro.build/docs/database#connectors) are SQLite, libSQL, PostgreSQL, Neon, and PGlite (MySQL is not supported).
-
-:::tip[Build-time environment evaluation]
-Nitro serializes connector options into the build output. Any `process.env.*` reference in `nitro.config.ts` is evaluated during `pnpm build`, not at server startup.
-:::
+The server applies migrations the first time it opens the database. Supported [connectors](https://nitro.build/docs/database#connectors) include SQLite, libSQL, PostgreSQL, Neon, and PGlite. The migrations don't support MySQL.
 
 Rebuild and redeploy after updating `nitro.config.ts`, then check `GET /stats` to confirm `"enabled": true`. If stats remain disabled, see [Dashboard stats are unavailable](/troubleshooting#dashboard-stats-are-unavailable).
 

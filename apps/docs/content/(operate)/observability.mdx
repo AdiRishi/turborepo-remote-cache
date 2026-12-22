@@ -3,7 +3,7 @@ title: Logs and traces
 description: Inspect request logs, OpenTelemetry traces, and error grouping on Cloudflare Workers and other runtimes.
 ---
 
-On Cloudflare Workers, `apps/api/wrangler.jsonc` enables [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), [Workers Traces](https://developers.cloudflare.com/workers/observability/traces/), and [Issues](https://developers.cloudflare.com/workers/observability/issues/) out of the box, along with uploaded source maps so stack traces resolve to exact TypeScript lines in `apps/api/src`.
+The default Worker enables [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), [Workers Traces](https://developers.cloudflare.com/workers/observability/traces/), and [Issues](https://developers.cloudflare.com/workers/observability/issues/). Wrangler uploads source maps so you can trace errors to the TypeScript source in `apps/api/src`.
 
 ## What gets recorded on Cloudflare
 
@@ -15,9 +15,9 @@ On Cloudflare Workers, `apps/api/wrangler.jsonc` enables [Workers Logs](https://
 
 ## Configure sampling
 
-`turbo` makes at least one HTTP request per task, producing one log event and roughly six trace spans per request. Starting December 1, 2026, Cloudflare meters logs and traces under [Cloudflare Observability pricing](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#pricing).
+A single build can produce many log entries and trace spans. To control [observability costs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#pricing), set `head_sampling_rate` between `0` and `1` in `apps/api/wrangler.jsonc`.
 
-Use `head_sampling_rate` (between `0` and `1`) in `apps/api/wrangler.jsonc` to sample whole requests. For example, to keep 10% of logs and 5% of traces:
+This example samples 10% of requests for logs and 5% for traces.
 
 ```jsonc apps/api/wrangler.jsonc
 {
@@ -51,7 +51,7 @@ Add `"persist": false` under `logs` or `traces` if you want to forward telemetry
 
 ## Other platforms
 
-On Node.js, Bun, Deno, Vercel, Netlify, and AWS Lambda, error logs and `[stats]` failures write to `stderr` so your host's log collector captures them automatically.
+On other hosts, look for server errors and `[stats]` messages in the logs for `stderr`.
 
 The server also emits standard Node.js [`diagnostics_channel` tracing channels](https://nodejs.org/api/diagnostics_channel.html#class-tracingchannel) wherever supported:
 

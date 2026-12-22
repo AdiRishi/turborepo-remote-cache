@@ -3,23 +3,23 @@ title: Cloudflare Workers
 description: Deploy Turborepo Remote Cache to Cloudflare Workers via one-click deploy, Wrangler CLI, Workers Builds, or GitHub Actions.
 ---
 
-Cloudflare Workers is the flagship deployment target. It provisions R2 artifact storage, D1 dashboard analytics, and daily cron expiry out of the box with zero egress fees on R2.
+Use the [quickstart](/get-started) for a first deployment. This guide covers the deploy button, the Wrangler CLI, and how to deploy updates from Git. Both deployment methods use R2 for artifacts and D1 for dashboard statistics.
 
 <a id="before-you-begin" />
 
 ## Prerequisites
 
-1. **Activate R2** in the [Cloudflare dashboard](https://dash.cloudflare.com/) under **R2 Object Storage** if your account hasn't enabled it yet (includes 10 GB/month free on the [R2 free tier](https://developers.cloudflare.com/r2/pricing/)).
-2. **Generate a bearer token** to share between your Worker and `turbo` clients:
+1. Enable **R2 Object Storage** in the [Cloudflare dashboard](https://dash.cloudflare.com/). Check [R2 pricing](https://developers.cloudflare.com/r2/pricing/) for the free allowance.
+2. Generate a token and save it in your password manager. You'll use it for both the Worker and its clients.
 
     ```sh
     openssl rand -hex 32
     ```
 
-    Remember that one token grants read/write access across all teams on this deployment. See [Security model and trade-offs](/introduction#one-token-opens-every-team).
+    The token grants [read and write access to every team](/introduction#one-token-opens-every-team).
 
-:::tip[Pin your R2 bucket region]
-On first deploy, Cloudflare creates the R2 bucket near the runner executing the deployment. If you want the bucket pinned near your CI fleet, [create it with a location hint before deploying](/storage/r2#choose-where-the-bucket-lives).
+:::tip[Choose a location before deployment]
+If most builds run in one region, [create the bucket with a location hint](/storage/r2#choose-where-the-bucket-lives) before you deploy. Cloudflare treats the hint as a preference.
 :::
 
 <a id="deploy-with-the-button" />
@@ -36,35 +36,35 @@ On first deploy, Cloudflare creates the R2 bucket near the runner executing the 
 </a>
 
 <Steps>
-    <Step title="Fork and deploy via Workers Builds">
-        Click **Deploy to Cloudflare**, sign in, and connect your GitHub or GitLab account. Cloudflare forks this repository into your account and wires up [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/).
+    <Step title="Connect your Git provider">
+        Click **Deploy to Cloudflare**, sign in, and connect your GitHub or GitLab account. Cloudflare copies this repository to your account and sets up [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/).
 
         Keep the default build command (`pnpm run build`) and deploy command (`pnpm run deploy`). Both must run from the repository root so workspace packages build first.
     </Step>
-    <Step title="Wait for provisioning">
-        The initial deploy creates three resources automatically:
+    <Step title="Check the resources">
+        On the first deployment, check that Cloudflare created these resources.
 
-        - Worker: `turborepo-remote-cache`
-        - R2 bucket: `turborepo-cache`
-        - D1 database: `turborepo-cache-stats` (for the [dashboard](/dashboard))
+        - Worker `turborepo-remote-cache`
+        - R2 bucket `turborepo-cache`
+        - D1 database `turborepo-cache-stats` for the [dashboard](/dashboard)
     </Step>
     <Step title="Add TURBO_TOKEN">
         In the Cloudflare dashboard, open **Workers & Pages** > **turborepo-remote-cache** > **Settings** > **Variables and Secrets**, and add a secret named `TURBO_TOKEN` with your generated token.
 
-        Copy your Worker's URL (e.g. `https://<your-worker>.workers.dev`).
+        Copy the Worker URL for the connection check.
     </Step>
 
 </Steps>
 
 :::note
-Until `TURBO_TOKEN` is configured, authenticated endpoints intentionally return `500` rather than running unsecured.
+Until you set `TURBO_TOKEN`, requests to protected endpoints return `500`. The dashboard and `/ping` remain public.
 :::
 
 <a id="deploy-from-a-terminal" />
 
 ## Deploy with Wrangler CLI
 
-Requires [Node.js](https://nodejs.org) 24+ and the [pnpm](https://pnpm.io/installation) version listed in `package.json`.
+Install [Node.js](https://nodejs.org) 24 or later and the [pnpm](https://pnpm.io/installation) version listed in `package.json`.
 
 <Steps>
     <Step title="Clone and install">
@@ -74,8 +74,8 @@ Requires [Node.js](https://nodejs.org) 24+ and the [pnpm](https://pnpm.io/instal
         pnpm install
         ```
     </Step>
-    <Step title="Clean up root turbo.json">
-        Remove `remoteCache` from the repository's root `turbo.json` (or point it at your own deployment) so `turbo` doesn't send your local `TURBO_TOKEN` to the maintainer's cache while building.
+    <Step title="Check where the build sends your token">
+        The root `turbo.json` points to the maintainer's cache. Remove the `remoteCache` block in your copy before building with `TURBO_TOKEN` set.
     </Step>
     <Step title="Build and deploy">
         ```sh
@@ -87,8 +87,7 @@ Requires [Node.js](https://nodejs.org) 24+ and the [pnpm](https://pnpm.io/instal
     </Step>
     <Step title="Set TURBO_TOKEN">
         ```sh
-        cd apps/api
-        pnpm exec wrangler secret put TURBO_TOKEN
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put TURBO_TOKEN
         ```
 
         Paste your generated token when prompted.
@@ -98,7 +97,7 @@ Requires [Node.js](https://nodejs.org) 24+ and the [pnpm](https://pnpm.io/instal
 
 ## Check the deployment
 
-Verify both the unauthenticated health check and authenticated status endpoint:
+Set `CACHE_URL` to the Worker URL without a trailing slash. Use the token you saved on the Worker.
 
 ```sh
 CACHE_URL='https://<your-worker>.workers.dev'
@@ -110,9 +109,10 @@ curl --fail-with-body \
   "$CACHE_URL/v8/artifacts/status"
 ```
 
-`/ping` should return `pong`, and `/v8/artifacts/status` should return `{"status":"enabled"}`. A `401` indicates a token mismatch; for anything else, see [`turbo` cannot connect](/troubleshooting#turbo-cannot-connect).
+- `/ping` returns `pong` if the server is running.
+- `/v8/artifacts/status` returns `{"status":"enabled"}` if the server accepts your token. A `401` means the token is missing or incorrect.
 
-Once verified, follow [Connect Turborepo](/connect-turbo) to hook up your monorepo and confirm remote cache hits.
+Neither request checks storage. [Verify a remote cache hit](/connect-turbo#check-that-hits-come-from-the-server) in your project, or [troubleshoot connection errors](/troubleshooting#turbo-cannot-connect).
 
 <a id="deploy-changes-from-git" />
 
@@ -122,18 +122,24 @@ Choose **either** Workers Builds or GitHub Actions to deploy pushes from your fo
 
 ### Workers Builds
 
-Already configured if you used the one-click deploy button. Keep the build root at `/`, build command at `pnpm run build`, and deploy command at `pnpm run deploy`.
+The deploy button sets up Workers Builds. Keep the build root at `/` and use `pnpm run build` followed by `pnpm run deploy`.
 
 ### GitHub Actions
 
-The included [CI workflow](https://github.com/AdiRishi/turborepo-remote-cache/blob/master/.github/workflows/ci.yml) deploys pushes to `master` after checks and end-to-end tests pass. To adapt it for your fork:
+The included [CI workflow](https://github.com/AdiRishi/turborepo-remote-cache/blob/master/.github/workflows/ci.yml) deploys pushes to `master` after checks and end-to-end tests pass. Make these changes in your fork before adding secrets.
 
-1. Remove the `release`, `docs-cloudflare`, and `docs-preview-cleanup` jobs (those publish upstream releases and this documentation site).
-2. Add three secrets under **Settings** > **Secrets and variables** > **Actions**:
-    - `CLOUDFLARE_API_TOKEN`: API token with edit permissions for Workers, R2, and D1.
-    - `CLOUDFLARE_ACCOUNT_ID`: Your Cloudflare account ID.
-    - `TURBO_TOKEN`: Synced to your Worker secret on each deploy. Don't omit this; the workflow falls back to a placeholder (`SECRET`) if unset.
-3. Remove or update `remoteCache` in the root `turbo.json` so CI doesn't transmit your `TURBO_TOKEN` to the upstream cache.
-4. Push to `master`. If your production branch has a different name (such as `main`), update both the workflow's branch filters and the `deploy` job's `if` condition (`refs/heads/master`).
+1. Remove or update `remoteCache` in the root `turbo.json`. The workflow exposes `TURBO_TOKEN` to build steps.
+2. Remove the `release`, `docs-cloudflare`, and `docs-preview-cleanup` jobs. They publish releases and the upstream documentation site.
+3. In the `deploy` job, remove the `|| 'SECRET'` fallback for `TURBO_TOKEN`. Otherwise, a missing secret sets the Worker's token to a predictable value.
+4. If you use a production branch other than `master`, update the workflow's branch filters and the `deploy` job's `if` condition.
+5. Under **Settings** > **Secrets and variables** > **Actions**, add the following repository secrets before deploying.
+
+| Secret                  | Value                                                               |
+| ----------------------- | ------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | API token with edit permissions for Workers, R2, and D1             |
+| `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID                                          |
+| `TURBO_TOKEN`           | The bearer token the workflow sets on the Worker at each deployment |
+
+Push to your production branch, then [check the deployment](#check-the-deployment).
 
 To pull new upstream releases into your fork later, see [Updating your deployment](/update).

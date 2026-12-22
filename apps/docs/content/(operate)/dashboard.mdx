@@ -1,28 +1,35 @@
 ---
 title: Dashboard
-description: Inspect build time saved, cache hit rates, storage growth, and team/CI/agent activity from the built-in dashboard.
+description: Read cache hit rates, task time saved, and storage totals. Learn who can see the dashboard and its data.
 ---
 
-Every deployment serves a live analytics dashboard at `/` (for example, `https://<your-worker>.workers.dev`). It refreshes automatically every minute and requires no login unless you put an access layer in front of it.
+Open your server's root URL to see the dashboard. It refreshes every minute. Both the dashboard and its JSON data are [public by default](#restrict-access).
 
 <LiveCache />
 
 ## Metrics
 
-Use the range picker at the top, or press <kbd>1</kbd> to <kbd>4</kbd>, to switch between the last **24 hours**, **7 days**, **30 days**, or **90 days**. Every metric compares the selected window against the preceding period of the same length, while the summary line beside the picker shows cumulative time saved since the first recorded run.
+Choose **24 hours**, **7 days**, **30 days**, or **90 days** with the range picker or keys <kbd>1</kbd> through <kbd>4</kbd>. Changes compare the selected period with the preceding period of the same length. The all-time total includes every recorded run.
 
-- **Time saved:** Total task duration replayed from cache (both remote hits from this server and local hits on client machines), derived from the cache events `turbo` reports after each run.
-- **Share of task time cached:** Time saved divided by total task time (cached durations plus executed task durations reported on upload; tasks that execute without uploading are excluded).
-- **Task breakdown:** Splits every task lookup into local hits, remote hits, and full misses, alongside the combined cache share.
-- **Server hit rate:** Percentage of lookups reaching this server (after a local miss) that returned a cached artifact.
-- **Saved per run & total runs:** Average time saved per `turbo` invocation and total run count.
-- **Teams:** Per-team breakdown of runs, hit rate, time saved (with trend), storage footprint, and downloads, grouped by `teamId` or `slug`. Appears once more than one team reports activity. With more than 10 teams, the table gets a filter and splits into pages of 10.
-- **Storage:** Current artifact count and total bytes stored, plus change over the selected window.
-- **Clients:** Breakdown by CI provider, AI coding agent, `turbo` CLI version, and OS/architecture, one tab each.
+**Time saved** adds up the original durations of tasks restored from local and remote caches. If two one-minute tasks ran in parallel, restoring both saves two minutes of task time, even if the build finishes only one minute sooner.
+
+| Metric                    | How to read it                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Cache hit rate            | Share of tasks that hit either cache.                                                                  |
+| Server hit rate           | Share of lookups that reached this server and found an artifact. Local hits don't count.               |
+| Task breakdown            | Number of local hits, remote hits, and misses. Each task counts once.                                  |
+| Share of task time cached | Time saved as a percentage of total task time. Tasks that ran without uploading add no execution time. |
+| Saved per run             | Time saved divided by the number of recorded `turbo` runs.                                             |
+| Storage                   | Artifact count and bytes stored at the [last cleanup](#when-storage-numbers-update).                   |
+| Clients                   | Runs by CI provider or coding agent, and transfers by CLI version or platform.                         |
+
+For example, suppose eight of ten tasks hit the local cache. Of the two that reach the server, one hits and one misses. The cache hit rate is 90%, and the server hit rate is 50%.
 
 ## Explore a team
 
-Select a team's name in the table to open its details: time saved per period, hit rates, runs from CI and agents, storage, and its task breakdown. The URL records the open team as `?team=<name>`, so you can share a link to it.
+The teams table appears when more than one team reports activity. With more than ten teams, you can filter the list or page through ten rows at a time.
+
+Select a team to see its task breakdown, time saved, runs, downloads, and storage. Copy the URL to share the view. The `?team=<name>` parameter opens that team's details.
 
 ## Keyboard and settings
 
@@ -40,9 +47,9 @@ Cloudflare deployments provision a D1 stats database automatically. For other ho
 
 ## Restrict access
 
-By default, `/` and `/stats` are publicly readable without a token, exposing team names and usage metrics to anyone with the URL.
+To keep team names and usage private, protect both `/` and `/stats` with [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/) or an authentication proxy. If you protect only `/`, anyone can still read `/stats`.
 
-To lock the dashboard down, place `/` and `/stats` behind an authentication proxy such as [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/) while leaving `/v8/*` accessible via `turbo`'s bearer token. Protect **both** routes; gating only `/` still leaves `/stats` readable.
+Leave `/v8/*` accessible to clients that send the bearer token. A browser login prompt prevents `turbo` from connecting.
 
 ## When storage numbers update
 
@@ -52,10 +59,10 @@ To populate storage metrics immediately, [run expiry on demand](/retention#run-e
 
 ## Read the stats as JSON
 
-`GET /stats` returns the raw payload powering the dashboard with no authentication required. Pass `range=24h`, `7d`, `30d` (default), or `90d`:
+`GET /stats` returns the data the dashboard uses. Set `range` to `24h`, `7d`, `30d`, or `90d`. The default is `30d`.
 
 ```sh
-curl "https://<your-server>/stats?range=7d"
+curl "https://cache.example.com/stats?range=7d"
 ```
 
 When no stats database is configured, the response returns `"enabled": false`. Daily buckets are aligned to UTC midnight and all durations are in milliseconds.

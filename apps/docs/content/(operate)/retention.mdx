@@ -3,17 +3,17 @@ title: Retention and expiry
 description: Configure artifact retention, customize the daily cleanup schedule, or trigger expiry manually.
 ---
 
-By default, cached artifacts are retained for `BUCKET_OBJECT_EXPIRATION_HOURS`, which defaults to `720` hours (30 days). Each day at 03:00 UTC, the `cache:delete-expired` task scans the bucket, removes objects older than that threshold (as well as any object without a `lastModified` timestamp), and records fresh storage totals for the dashboard.
-
-Age is measured from the original upload time, not last download. Frequently hit artifacts still expire on schedule and are repopulated cleanly on the next build.
+The default retention period is 30 days. Downloading an artifact doesn't reset its age. When an artifact expires, the next build that needs it can run the task again and upload a fresh copy.
 
 :::warning[Use a dedicated bucket or namespace]
-`cache:delete-expired` deletes every expired object in the configured store, not just objects matching a prefix. Never share the cache bucket or KV namespace with unrelated data.
+Cleanup scans **every object** in the store across all teams. It deletes objects at least as old as the retention period and any object without a `lastModified` timestamp, including unrelated files.
 :::
+
+On [platforms with scheduled tasks](/deploy#feature-matrix), `cache:delete-expired` runs daily at 03:00 UTC and records the remaining storage totals for the dashboard. On Netlify and AWS Lambda, [set up a scheduler](#run-expiry-from-a-scheduler).
 
 ## Change the retention window
 
-On Cloudflare Workers, update `vars` in `apps/api/wrangler.jsonc` and redeploy:
+Set `BUCKET_OBJECT_EXPIRATION_HOURS` to a positive whole number of hours. The default is `720`. To keep artifacts for seven days on Cloudflare Workers, update `vars` in `apps/api/wrangler.jsonc` and redeploy.
 
 ```jsonc apps/api/wrangler.jsonc
 {
@@ -23,11 +23,11 @@ On Cloudflare Workers, update `vars` in `apps/api/wrangler.jsonc` and redeploy:
 }
 ```
 
-On all other platforms, set `BUCKET_OBJECT_EXPIRATION_HOURS` in the server's environment. The value must be a whole number of hours (`>= 1`). When using [Workers KV](/storage/kv#how-entries-expire), this value also sets each KV entry's TTL on write.
+On all other platforms, set `BUCKET_OBJECT_EXPIRATION_HOURS` in the server's environment. [Workers KV](/storage/kv#how-entries-expire) also sets an expiration time on each write.
 
 ## Change or disable the schedule
 
-Edit `scheduledTasks` in `apps/api/nitro.config.ts` using a UTC cron expression, then rebuild and redeploy:
+Edit the cron expression in `scheduledTasks` in `apps/api/nitro.config.ts`, then rebuild and redeploy. The default schedule runs daily at 03:00 UTC.
 
 ```ts apps/api/nitro.config.ts
 scheduledTasks: {
@@ -35,28 +35,30 @@ scheduledTasks: {
 },
 ```
 
-Remove the entry to disable automatic cleanup altogether (note that KV entries will still expire via their write-time TTL). Check [Platforms](/deploy) to see which hosts run Nitro schedules natively.
+Remove the schedule to disable automatic cleanup. Workers KV still expires keys at the deadline set on each write.
 
 ## Run expiry on demand
 
-Trigger cleanup manually with an authenticated `POST /internal/delete-expired-objects` request. Send `{}` to use the configured `BUCKET_OBJECT_EXPIRATION_HOURS`:
+Send `{}` to use the configured retention period. This request deletes expired objects across all teams and updates the dashboard's storage totals. Set `TURBO_TOKEN` in your shell and replace the example URL with your server URL.
 
 ```sh
-curl -X POST https://cache.example.com/internal/delete-expired-objects \
-  -H "Authorization: Bearer <your-token>" \
+curl --fail-with-body -X POST https://cache.example.com/internal/delete-expired-objects \
+  -H "Authorization: Bearer $TURBO_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{}'
 ```
+
+The response reports how many objects the server deleted.
 
 ```json
 { "deleted": 42 }
 ```
 
-To override the retention window for a single run, pass `expireInHours` (`>= 0`). Passing `{"expireInHours": 0}` purges the entire cache. Omitting a valid JSON body or passing a negative number returns `400`.
+To change the period for one run, send a number of hours in `expireInHours`. **Zero deletes the entire cache.** Negative values and missing or invalid JSON bodies return `400`.
 
 ## Run expiry from a scheduler
 
-On platforms without built-in task scheduling (Netlify, AWS Lambda), invoke the internal endpoint daily from an external cron. For example, with GitHub Actions using a `CACHE_URL` repository variable and `TURBO_TOKEN` secret:
+To run cleanup daily with GitHub Actions, set the repository variable `CACHE_URL` to the server URL without a trailing slash. Store `TURBO_TOKEN` as a repository secret.
 
 ```yaml .github/workflows/cache-expiry.yml
 on:
@@ -67,9 +69,12 @@ jobs:
     expire:
         runs-on: ubuntu-latest
         steps:
-            - run: |
-                  curl --fail -X POST "${{ vars.CACHE_URL }}/internal/delete-expired-objects" \
-                    -H "Authorization: Bearer ${{ secrets.TURBO_TOKEN }}" \
+            - env:
+                  CACHE_URL: ${{ vars.CACHE_URL }}
+                  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+              run: |
+                  curl --fail -X POST "$CACHE_URL/internal/delete-expired-objects" \
+                    -H "Authorization: Bearer $TURBO_TOKEN" \
                     -H "Content-Type: application/json" \
                     -d '{}'
 ```

@@ -5,13 +5,15 @@ sidebar:
     label: S3-compatible
 ---
 
-Set `S3_BUCKET`, `S3_ENDPOINT`, and credentials to back your remote cache with any S3-compatible object store. Credentials must allow reading, writing, listing, and deleting objects (listing and deletion are required for scheduled expiry and storage metrics).
+Use a dedicated bucket. The server needs permission to read and write artifacts. [Cleanup](/retention) also lists the entire bucket and deletes expired objects, including unrelated files.
+
+Set the following variables in your server's environment. Replace the placeholders with credentials from your secret manager.
 
 See [Server configuration](/configuration#s3-variables) for the full list of `S3_*` variables and defaults.
 
 ## Amazon S3
 
-```sh
+```dotenv
 S3_BUCKET=my-turborepo-cache
 S3_ENDPOINT=https://s3.us-east-1.amazonaws.com
 S3_REGION=us-east-1
@@ -19,15 +21,15 @@ S3_ACCESS_KEY_ID=<access-key-id>
 S3_SECRET_ACCESS_KEY=<secret-access-key>
 ```
 
-Required IAM permissions on the bucket: `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, and `s3:ListBucket`.
+Grant `s3:ListBucket` on the bucket and `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on its objects.
 
-To authenticate with an IAM role (such as on [AWS Lambda](/deploy/aws-lambda) or ECS), leave `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` unset. The server falls back to `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, and `AWS_REGION` from the process environment. Local `~/.aws` profiles and SSO sessions are not read.
+If your runtime supplies temporary credentials in environment variables, as [AWS Lambda](/deploy/aws-lambda) does, leave `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` unset. The server falls back to `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, and `AWS_REGION` from the process environment. Local `~/.aws` profiles and SSO sessions are not read.
 
 ## Cloudflare R2
 
 Create an [R2 API token](https://developers.cloudflare.com/r2/api/tokens/) with Object Read & Write permissions on your bucket, then set:
 
-```sh
+```dotenv
 S3_BUCKET=turborepo-cache
 S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
 S3_REGION=auto
@@ -41,7 +43,7 @@ If your server runs on Cloudflare Workers, bind [`R2_STORE`](/storage/r2) direct
 
 Self-hosted S3 stores typically don't resolve virtual-hosted bucket subdomains (`<bucket>.<endpoint>`). Enable path-style URLs with `S3_FORCE_PATH_STYLE=true`:
 
-```sh
+```dotenv
 S3_BUCKET=turborepo-cache
 S3_ENDPOINT=http://minio.internal:9000
 S3_REGION=us-east-1
@@ -54,7 +56,7 @@ If every cache lookup returns a miss on a new self-hosted S3 setup, check `S3_FO
 
 ## Using S3 on Cloudflare Workers
 
-Cloudflare bindings take priority over `S3_*` variables. Remove `r2_buckets` from `apps/api/wrangler.jsonc` and add your S3 bucket, endpoint, and region under `vars`:
+Cloudflare bindings take priority over `S3_*` variables. Remove `R2_STORE` and `KV_STORE` if present in `apps/api/wrangler.jsonc`. Add your S3 settings under `vars`.
 
 ```jsonc apps/api/wrangler.jsonc
 {
@@ -64,23 +66,16 @@ Cloudflare bindings take priority over `S3_*` variables. Remove `r2_buckets` fro
         "S3_ENDPOINT": "https://s3.us-east-1.amazonaws.com", // [!code ++]
         "S3_REGION": "us-east-1", // [!code ++]
     },
-    // [!code --:7]
-    "r2_buckets": [
-        {
-            "binding": "R2_STORE",
-            "bucket_name": "turborepo-cache",
-            "preview_bucket_name": "turborepo-cache-preview",
-        },
-    ],
 }
 ```
 
-Then store your access keys as Worker secrets:
+Store your access keys as Worker secrets, then rebuild and deploy.
 
 ```sh
-cd apps/api
-pnpm exec wrangler secret put S3_ACCESS_KEY_ID
-pnpm exec wrangler secret put S3_SECRET_ACCESS_KEY
+pnpm --filter @turborepo-remote-cache/api exec wrangler secret put S3_ACCESS_KEY_ID
+pnpm --filter @turborepo-remote-cache/api exec wrangler secret put S3_SECRET_ACCESS_KEY
+pnpm build
+pnpm run deploy
 ```
 
 ## Memory usage on large uploads

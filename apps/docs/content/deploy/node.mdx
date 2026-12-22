@@ -5,15 +5,47 @@ sidebar:
     label: Node.js, Bun, and Deno
 ---
 
-Run the server as a standalone HTTP process on any VM, container, or PaaS with an [S3-compatible bucket](/storage/s3) or a [custom Files SDK adapter](/storage/custom-adapter). Unlike serverless hosts, long-running servers impose no built-in artifact payload limit.
+Run the cache on a VM or in a container with an [S3-compatible bucket](/storage/s3) or a [custom adapter](/storage/custom-adapter). The server sets no upload limit. Your proxy can still limit request sizes.
 
 ## Prepare the build environment
 
-Requires Node.js 24+ and the pnpm version specified in `package.json`. Clone your fork, install dependencies from the repository root (`pnpm install --frozen-lockfile`), and review the `turbo.json` warning under [Build from source](/deploy#build-from-source).
+Follow [Build from source](/deploy#build-from-source) to install dependencies and check the cache URL in the server repository. Build before you export the server's `TURBO_TOKEN`.
+
+<a id="build-and-start" />
+
+## Build the server
+
+Run the build for your runtime at the repository root.
+
+<Tabs>
+<Tab title="Node.js">
+
+```sh
+NITRO_PRESET=node_server pnpm build
+```
+
+</Tab>
+<Tab title="Bun">
+
+```sh
+NITRO_PRESET=bun pnpm build
+```
+
+</Tab>
+<Tab title="Deno">
+
+```sh
+NITRO_PRESET=deno_server pnpm build
+```
+
+</Tab>
+</Tabs>
+
+The compiled `apps/api/.output` directory is self-contained. Copy it directly into a Docker image or onto your host without shipping `node_modules`.
 
 ## Configure environment variables
 
-Export the bearer token and S3 credentials before starting the server (see [Server configuration](/configuration) for optional variables like `PORT`, `HOST`, and `S3_FORCE_PATH_STYLE`):
+Set these on the host that runs the server. Substitute your [bucket settings](/storage/s3) and a random token.
 
 ```sh
 export TURBO_TOKEN='<your-token>'
@@ -24,43 +56,35 @@ export S3_ACCESS_KEY_ID='<access-key-id>'
 export S3_SECRET_ACCESS_KEY='<secret-access-key>'
 ```
 
-## Build and start
+## Start the server
 
-Run the build from the repository root, then start the server from `apps/api`:
+Run the command for your runtime in the directory containing `.output`. In a local checkout, that's `apps/api`.
 
 <Tabs>
 <Tab title="Node.js">
 
 ```sh
-NITRO_PRESET=node_server pnpm build
-cd apps/api
-pnpm start
+node .output/server/index.mjs
 ```
 
 </Tab>
 <Tab title="Bun">
 
 ```sh
-NITRO_PRESET=bun pnpm build
-cd apps/api
-bun run ./.output/server/index.mjs
+bun run .output/server/index.mjs
 ```
 
 </Tab>
 <Tab title="Deno">
 
 ```sh
-NITRO_PRESET=deno_server pnpm build
-cd apps/api
 deno run --allow-net --allow-read --allow-env --allow-write=.data .output/server/index.mjs
 ```
 
 </Tab>
 </Tabs>
 
-The compiled `apps/api/.output` directory is self-contained. Copy it directly into a Docker image or onto your host without shipping `node_modules`.
-
-By default, the server listens on `PORT` (`3000` if unset) and binds to `HOST`. Verify it's alive:
+The default port is 3000. To change the listening address or port, set [`HOST` or `PORT`](/configuration#build-and-platform-variables). In another terminal, check for `pong`.
 
 ```sh
 curl http://localhost:3000/ping
@@ -74,10 +98,8 @@ curl http://localhost:3000/ping
 
 ## Serve it over HTTPS
 
-Because `turbo` sends `TURBO_TOKEN` on every request, always terminate TLS in front of the server using a reverse proxy (Caddy, Nginx, Traefik) or load balancer, and set that HTTPS origin as `remoteCache.apiUrl` in `turbo.json`.
-
-Once live over HTTPS, follow [Connect Turborepo](/connect-turbo) to verify remote hits.
+Put a reverse proxy or load balancer in front of the server to protect the token in transit. Set `remoteCache.apiUrl` to the public HTTPS URL and [verify a remote hit](/connect-turbo#check-that-hits-come-from-the-server).
 
 ## Scheduled expiry
 
-The server runs `cache:delete-expired` in-process every day at 03:00 UTC. If the process is down at 03:00 UTC, that day's sweep is skipped until the next day (or an [on-demand trigger](/retention#run-expiry-on-demand)). Running multiple replicas behind a load balancer is safe: the first replica deletes expired objects and the rest become no-ops.
+The server runs `cache:delete-expired` in-process every day at 03:00 UTC. If the process is down at 03:00 UTC, that day's sweep is skipped until the next day (or an [on-demand trigger](/retention#run-expiry-on-demand)). Each replica runs its own schedule. To avoid duplicate scans, [disable the in-process schedule](/retention#change-or-disable-the-schedule) and [schedule one external request](/retention#run-expiry-from-a-scheduler).

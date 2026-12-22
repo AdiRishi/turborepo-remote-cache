@@ -1,15 +1,19 @@
 ---
 title: Custom adapter
-description: Plug any Files SDK storage adapter into Turborepo Remote Cache via apps/api/src/custom-adapter.ts.
+description: Use a Files SDK adapter to store artifacts on local disk or in Google Cloud Storage.
 sidebar:
     label: Custom adapter
 ---
 
-To store artifacts in a backend without an S3 API (such as Google Cloud Storage or local disk), return any [Files SDK adapter](https://files-sdk.dev) from `apps/api/src/custom-adapter.ts`. A custom adapter takes highest priority, ahead of Cloudflare bindings and `S3_*` variables.
+Use a [Files SDK adapter](https://files-sdk.dev) if the built-in storage options don't fit your deployment. A custom adapter takes priority over both Worker bindings and S3 settings.
+
+:::warning[Use a dedicated directory or bucket]
+[Cleanup](/retention) can delete any file the adapter lists. It deletes files without a `lastModified` timestamp regardless of age.
+:::
 
 ## The adapter hook
 
-`apps/api/src/custom-adapter.ts` exports a single factory function that receives the runtime environment and returns an `Adapter` (or `undefined` to fall back to built-in backend resolution):
+The `customAdapter` function receives the runtime environment. Return an `Adapter` to select your store or `undefined` to use the [built-in selection rules](/storage#how-the-server-picks-a-backend).
 
 ```ts apps/api/src/custom-adapter.ts
 import type { CustomAdapter } from './utils/storage';
@@ -21,19 +25,19 @@ export const customAdapter: CustomAdapter = () => undefined;
 
 ## Adapter requirements
 
-Before adopting a Files SDK adapter, confirm it meets three requirements:
+Check these capabilities before choosing an adapter.
 
-- **User metadata support:** The server stores `x-artifact-duration` and `x-artifact-tag` in object metadata. Adapters that reject custom metadata (such as Vercel Blob) will fail every upload.
-- **`lastModified` timestamps in `list()`:** The daily expiry task deletes any object whose age cannot be determined. Adapters that omit `lastModified` (such as Netlify Blobs) will have their entire cache wiped on each expiry run unless you disable scheduled expiry.
-- **Target runtime compatibility:** Some adapters depend on Node.js SDKs that do not run on Cloudflare Workers. Verify runtime support on the adapter's documentation page before deploying.
+- **Custom metadata.** The server stores task duration, signature, commit SHA, and dirty hash as metadata when present. Adapters that reject metadata will reject uploads.
+- **Modification times.** Make sure `list()` returns `lastModified` for each file if you plan to run cleanup.
+- **Runtime support.** Check that the adapter and its dependencies run on your host. Some require Node.js.
 
 ## Example: Local filesystem
 
-For a single-node server with a persistent disk, you can use the built-in `files-sdk/fs` adapter (note that Files SDK treats `fs` as a local/single-machine adapter with no replication):
+Use `files-sdk/fs` on one server with persistent storage. The adapter doesn't replicate files between servers.
 
 <Steps>
     <Step title="Return the fs adapter when CACHE_DIR is set">
-        `files-sdk` is already installed in `apps/api`, so no extra package is required:
+        Replace the default function in `apps/api/src/custom-adapter.ts`. The project already includes `files-sdk`.
 
         ```ts apps/api/src/custom-adapter.ts
         import { fs } from 'files-sdk/fs';
@@ -56,7 +60,7 @@ For a single-node server with a persistent disk, you can use the built-in `files
         ```
     </Step>
     <Step title="Test locally, then add TLS">
-        Test with `TURBO_API=http://localhost:3000` using the [remote-hit check](/connect-turbo#check-that-hits-come-from-the-server). Before sharing the server across machines, [serve it over HTTPS](/deploy/node#serve-it-over-https).
+        In your client project, set `TURBO_API=http://localhost:3000`, `TURBO_TEAM=my-team`, and the same `TURBO_TOKEN`. [Verify a remote hit](/connect-turbo#check-that-hits-come-from-the-server). Before sharing the server across machines, [serve it over HTTPS](/deploy/node#serve-it-over-https).
     </Step>
 
 </Steps>
