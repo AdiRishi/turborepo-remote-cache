@@ -73,38 +73,34 @@ const backends = [
   <div class="home-stack-group">
     <h3 class="home-stack-heading">Platforms</h3>
     <div class="home-stack-grid">
-      {
-        platforms.map((item) => (
-          <a href={item.href} class:list={['home-stack-card', { 'is-featured': item.accent }]}>
-            <div class="home-stack-card-head">
-              <span class="home-stack-card-title">{item.name}</span>
-              <span class:list={['home-stack-badge', { 'is-accent': item.accent }]}>
-                {item.badge}
-              </span>
-            </div>
-            <p class="home-stack-card-detail">{item.detail}</p>
-          </a>
-        ))
-      }
+      {platforms.map((item) => (
+        <a href={item.href} class:list={['home-stack-card', { 'is-featured': item.accent }]}>
+          <div class="home-stack-card-head">
+            <span class="home-stack-card-title">{item.name}</span>
+            <span class:list={['home-stack-badge', { 'is-accent': item.accent }]}>
+              {item.badge}
+            </span>
+          </div>
+          <p class="home-stack-card-detail">{item.detail}</p>
+        </a>
+      ))}
     </div>
   </div>
 
   <div class="home-stack-group">
     <h3 class="home-stack-heading">Storage backends</h3>
     <div class="home-stack-grid">
-      {
-        backends.map((item) => (
-          <a href={item.href} class="home-stack-card">
-            <div class="home-stack-card-head">
-              <span class="home-stack-card-title">{item.name}</span>
-              <span class:list={['home-stack-badge', { 'is-accent': item.accent }]}>
-                {item.badge}
-              </span>
-            </div>
-            <p class="home-stack-card-detail">{item.detail}</p>
-          </a>
-        ))
-      }
+      {backends.map((item) => (
+        <a href={item.href} class="home-stack-card">
+          <div class="home-stack-card-head">
+            <span class="home-stack-card-title">{item.name}</span>
+            <span class:list={['home-stack-badge', { 'is-accent': item.accent }]}>
+              {item.badge}
+            </span>
+          </div>
+          <p class="home-stack-card-detail">{item.detail}</p>
+        </a>
+      ))}
     </div>
   </div>
 </div>
