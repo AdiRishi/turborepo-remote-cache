@@ -3,6 +3,8 @@ title: Storage backends
 description: Compare Cloudflare R2, Workers KV, S3-compatible buckets, and custom Files SDK adapters, plus backend resolution order.
 ---
 
+## Recommendations
+
 On Cloudflare Workers, start with [R2](/storage/r2). The default binding needs no API keys. On other platforms, use an [S3-compatible bucket](/storage/s3). For local disk or another storage service, use a [Files SDK adapter](/storage/custom-adapter).
 
 :::warning[Reserve the store for this cache]
@@ -15,8 +17,6 @@ On Cloudflare Workers, start with [R2](/storage/r2). The default binding needs n
 | [Cloudflare KV](/storage/kv)              | `KV_STORE` Worker binding                   | Cloudflare Workers     |
 | [S3-compatible bucket](/storage/s3)       | `S3_BUCKET`, `S3_ENDPOINT`, and credentials | All platforms          |
 | [Custom adapter](/storage/custom-adapter) | Export in `apps/api/src/custom-adapter.ts`  | Depends on the adapter |
-
-<a id="recommendations" />
 
 Use [Workers KV](/storage/kv) only if all artifacts fit within 25 MiB and builds can tolerate a delay before new writes become visible.
 
@@ -39,4 +39,4 @@ Invalid server configuration: no artifact storage. Bind KV_STORE or R2_STORE on 
 
 ## Switching backends
 
-Switching backends doesn't move artifacts. If you switch to an empty store, the next builds populate it. The server stops cleaning up the old store, so check its contents before deciding what to delete.
+Switching backends doesn't move artifacts. If you switch to an empty store, the next builds populate it. The server stops cleaning up the old store. Existing Workers KV keys still expire on schedule.

@@ -56,7 +56,7 @@ If every cache lookup returns a miss on a new self-hosted S3 setup, check `S3_FO
 
 ## Using S3 on Cloudflare Workers
 
-Cloudflare bindings take priority over `S3_*` variables. Remove `R2_STORE` and `KV_STORE` if present in `apps/api/wrangler.jsonc`. Add your S3 settings under `vars`.
+Cloudflare bindings take priority over `S3_*` variables. In `apps/api/wrangler.jsonc`, remove the `R2_STORE` entry from `r2_buckets` and the `KV_STORE` entry from `kv_namespaces` if present. Add your S3 settings under `vars`.
 
 ```jsonc apps/api/wrangler.jsonc
 {

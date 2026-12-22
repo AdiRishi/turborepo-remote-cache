@@ -59,7 +59,7 @@ actions:
   - target: $.paths['/artifacts/{hash}'].put
     update:
       description: |
-        Store the task archive under this team and hash. Send its byte length in `Content-Length`. The server returns `202` with the artifact URL after storage succeeds.
+        Store the task archive under this team and hash. Send its byte length in `Content-Length`. This server returns `202` with the artifact URL after storage succeeds. The upstream specification also permits `200`.
       requestBody:
         description: The binary archive produced by the client.
         content:
@@ -92,7 +92,7 @@ actions:
   - target: $.paths['/artifacts/events'].post
     update:
       description: |
-        Report local and remote cache lookups for the dashboard. Send one event per lookup with source `LOCAL` or `REMOTE` and outcome `HIT` or `MISS`. For hits, include the original task duration in milliseconds.
+        Report local and remote cache lookups for the dashboard. Send one event per lookup with `source` set to `LOCAL` or `REMOTE` and `event` set to `HIT` or `MISS`. For hits, set `duration` to the original task duration in milliseconds.
 
         Use the same `sessionId` for all events in a run. The server accepts events without a session ID but can't count them toward the number of runs.
       requestBody:

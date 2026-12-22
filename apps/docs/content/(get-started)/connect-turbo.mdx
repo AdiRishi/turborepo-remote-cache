@@ -3,7 +3,7 @@ title: Connect Turborepo
 description: Configure your repository, developer machines, and CI pipelines to share a remote cache.
 ---
 
-Use the same server URL and team slug on every machine that shares the cache. Commit both in your project's root `turbo.json`. Give each developer and trusted CI job the server's `TURBO_TOKEN` separately.
+Commit the server URL and team slug in your project's root `turbo.json`. Distribute `TURBO_TOKEN` through your secret manager. Never commit it to Git.
 
 ## Generate your config
 
@@ -13,10 +13,10 @@ Enter your server URL, such as `https://cache.example.com`, without a trailing s
 
 <a id="turbojson" />
 <a id="choose-where-to-set-them" />
-<a id="rules-and-client-options" />
+## Rules and client options
 
 1. Merge the `remoteCache` block from the **turbo.json** tab into your existing configuration. Keep your tasks and other settings.
-2. In **Local shell**, replace `<your-token>` with the server token before running the command. Generating a new token here doesn't update the server.
+2. In **Local shell**, replace `<your-token>` with the token you set on the server. Run the command in your shell. Generating a token here doesn't change the server's token.
 3. If you enabled [artifact signing](/sign-artifacts), set the same signing key on all trusted clients.
 
 If `turbo` connects to a different server or team, check for `TURBO_API` and `TURBO_TEAM` in your environment. They override `turbo.json`. See [Client configuration](/client-configuration) for the full order.
@@ -44,7 +44,7 @@ Enter the server URL, choose **slug**, and enter your team name. Choose **id** o
 
 ## Configure CI
 
-With the URL and team in `turbo.json`, select your provider in the generator and copy the relevant settings into your existing build job.
+Select your provider in the [configuration generator](#generate-your-config). Copy the environment settings into your existing build job. Keep your checkout, install, and build steps.
 
 - In **GitHub Actions**, add `TURBO_TOKEN` under **Settings** > **Secrets and variables** > **Actions**. Map the secret to the job's `env` as shown in **CI workflow**.
 - In **GitLab CI**, add a masked `TURBO_TOKEN` variable under **Settings** > **CI/CD** > **Variables**. GitLab makes it available to eligible jobs.

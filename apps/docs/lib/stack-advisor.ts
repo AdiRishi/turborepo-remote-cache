@@ -123,7 +123,7 @@ export const STORAGES: readonly StorageOption[] = [
     href: '/storage/custom-adapter',
     maxMb: null,
     limitLabel: 'GCS / disk / custom',
-    summary: 'Needs custom metadata and lastModified for cleanup.',
+    summary: 'Uploads need custom metadata. Cleanup needs lastModified.',
   },
 ];
 

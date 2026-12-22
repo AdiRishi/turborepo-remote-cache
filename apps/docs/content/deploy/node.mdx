@@ -102,4 +102,6 @@ Put a reverse proxy or load balancer in front of the server to protect the token
 
 ## Scheduled expiry
 
-The server runs `cache:delete-expired` in-process every day at 03:00 UTC. If the process is down at 03:00 UTC, that day's sweep is skipped until the next day (or an [on-demand trigger](/retention#run-expiry-on-demand)). Each replica runs its own schedule. To avoid duplicate scans, [disable the in-process schedule](/retention#change-or-disable-the-schedule) and [schedule one external request](/retention#run-expiry-from-a-scheduler).
+Each server process runs `cache:delete-expired` at 03:00 in its local time zone. If the process is down then, it skips that day's cleanup. You can [run cleanup manually](/retention#run-expiry-on-demand) after it restarts.
+
+Each replica runs its own schedule. To avoid duplicate scans, [disable the in-process schedule](/retention#change-or-disable-the-schedule) and [schedule one external request](/retention#run-expiry-from-a-scheduler).

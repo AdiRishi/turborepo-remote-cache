@@ -5,15 +5,15 @@ sidebar:
     label: Server configuration
 ---
 
-Use Worker bindings, `vars`, and secrets on Cloudflare Workers. On other platforms, set runtime variables in the server process. For settings in `turbo.json`, see [Client configuration](/client-configuration).
+Use Worker bindings, `vars`, and secrets on Cloudflare Workers. On other platforms, the server reads runtime variables from `process.env`. For settings in `turbo.json`, see [Client configuration](/client-configuration).
 
-The server validates each setting when it needs it. A missing or invalid setting returns `500` on the affected request. Look for `Invalid server configuration:` in the logs. A successful `/ping` doesn't check the token or storage.
+The server validates each setting when it needs it. A missing or invalid required setting causes the server to return `500` on the affected request. Look for `Invalid server configuration:` in the logs. A successful `/ping` doesn't check the token or storage.
 
 ## Core variables
 
 <ResponseField name="TURBO_TOKEN" type="string" required>
-    Shared bearer token for `/v8/*` and `/internal/*`. Use a nonempty random value without
-    whitespace. It grants access to all teams, including permission to run cleanup.
+    Shared bearer token for `/v8/*` and `/internal/*`. Use a long random value without whitespace.
+    It grants access to all teams, including permission to run cleanup.
 </ResponseField>
 
 <ResponseField name="BUCKET_OBJECT_EXPIRATION_HOURS" type="integer (>= 1)" default="720">
@@ -39,7 +39,7 @@ Available only on Cloudflare Workers (`apps/api/wrangler.jsonc`):
 
 ## S3 variables
 
-These settings apply to [S3-compatible storage](/storage/s3). A custom adapter, `KV_STORE`, or `R2_STORE` takes precedence.
+Set `S3_BUCKET` to enable [S3-compatible storage](/storage/s3). A custom adapter, `KV_STORE`, or `R2_STORE` takes precedence.
 
 <ResponseField name="S3_BUCKET" type="string" required>
     Non-empty bucket name (required when using S3 storage).
@@ -95,12 +95,12 @@ A [custom storage adapter](/storage/custom-adapter) can read any additional vari
 
 ## HTTP endpoints
 
-| Endpoint                                | Auth         | Description                                                                                  |
-| --------------------------------------- | ------------ | -------------------------------------------------------------------------------------------- |
-| `GET /`                                 | None         | Serves the [analytics dashboard](/dashboard).                                                |
-| `GET /stats`                            | None         | Returns dashboard analytics as JSON ([`/stats` details](/dashboard#read-the-stats-as-json)). |
-| `GET /ping`                             | None         | Returns `pong` for uptime and load-balancer health checks.                                   |
-| `/v8/artifacts` and its subpaths        | Bearer token | Official Turborepo Remote Cache v8 API. See the [API reference](/api).                       |
-| `POST /internal/delete-expired-objects` | Bearer token | [Deletes expired artifacts](/retention#run-expiry-on-demand) across all teams.               |
+| Endpoint                                | Auth         | Description                                                                                                                |
+| --------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `GET /`                                 | None         | Serves the [dashboard](/dashboard). [Lambda](/deploy/aws-lambda#verify-and-enable-stats) requires separate static hosting. |
+| `GET /stats`                            | None         | Returns dashboard analytics as JSON ([`/stats` details](/dashboard#read-the-stats-as-json)).                               |
+| `GET /ping`                             | None         | Returns `pong` for uptime and load-balancer health checks.                                                                 |
+| `/v8/artifacts` and its subpaths        | Bearer token | Official Turborepo Remote Cache v8 API. See the [API reference](/api).                                                     |
+| `POST /internal/delete-expired-objects` | Bearer token | [Deletes expired artifacts](/retention#run-expiry-on-demand) across all teams.                                             |
 
 CORS headers on `/v8/*` allow browser requests from any origin. Error responses return JSON in the form `{"code":"unauthorized","message":"Missing or invalid bearer token"}`.

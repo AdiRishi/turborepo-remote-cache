@@ -3,7 +3,7 @@ title: Dashboard
 description: Read cache hit rates, task time saved, and storage totals. Learn who can see the dashboard and its data.
 ---
 
-Open your server's root URL to see the dashboard. It refreshes every minute. Both the dashboard and its JSON data are [public by default](#restrict-access).
+Open your server's root URL to see the dashboard. It refreshes every minute. Both the dashboard and its JSON data are [public by default](#restrict-access). On [AWS Lambda](/deploy/aws-lambda#verify-and-enable-stats), serve the dashboard files separately.
 
 <LiveCache />
 
@@ -53,9 +53,9 @@ Leave `/v8/*` accessible to clients that send the bearer token. A browser login 
 
 ## When storage numbers update
 
-Storage size and artifact counts are recorded by the daily [expiry task](/retention) rather than incremented per upload, so a fresh deployment shows empty storage figures until expiry runs once.
+The [cleanup task](/retention) counts the remaining artifacts and their size. The dashboard shows no storage figures until the first cleanup runs.
 
-To populate storage metrics immediately, [run expiry on demand](/retention#run-expiry-on-demand) (which also purges expired objects). On Netlify and AWS Lambda, configure an [external schedule](/retention#run-expiry-from-a-scheduler) so storage figures stay up to date.
+To refresh storage figures now, [run cleanup](/retention#run-expiry-on-demand). This also deletes expired objects. On Netlify and AWS Lambda, [schedule a daily cleanup](/retention#run-expiry-from-a-scheduler).
 
 ## Read the stats as JSON
 
@@ -65,4 +65,4 @@ To populate storage metrics immediately, [run expiry on demand](/retention#run-e
 curl "https://cache.example.com/stats?range=7d"
 ```
 
-When no stats database is configured, the response returns `"enabled": false`. Daily buckets are aligned to UTC midnight and all durations are in milliseconds.
+If the server can't open a stats database, the response contains `"enabled": false`. Each day starts at midnight UTC. Durations are in milliseconds.

@@ -3,7 +3,7 @@ title: Cloudflare Workers
 description: Deploy Turborepo Remote Cache to Cloudflare Workers via one-click deploy, Wrangler CLI, Workers Builds, or GitHub Actions.
 ---
 
-Use the [quickstart](/get-started) for a first deployment. This guide covers the deploy button, the Wrangler CLI, and how to deploy updates from Git. Both deployment methods use R2 for artifacts and D1 for dashboard statistics.
+Use the [quickstart](/get-started) for a first deployment. This guide covers the deploy button, the Wrangler CLI, and how to deploy updates from Git. The default Worker uses R2 for artifacts and D1 for dashboard statistics.
 
 <a id="before-you-begin" />
 
@@ -100,7 +100,7 @@ Install [Node.js](https://nodejs.org) 24 or later and the [pnpm](https://pnpm.io
 Set `CACHE_URL` to the Worker URL without a trailing slash. Use the token you saved on the Worker.
 
 ```sh
-CACHE_URL='https://<your-worker>.workers.dev'
+CACHE_URL='https://turborepo-remote-cache.<your-subdomain>.workers.dev'
 export TURBO_TOKEN='<your-token>'
 
 curl --fail-with-body "$CACHE_URL/ping"
@@ -112,7 +112,7 @@ curl --fail-with-body \
 - `/ping` returns `pong` if the server is running.
 - `/v8/artifacts/status` returns `{"status":"enabled"}` if the server accepts your token. A `401` means the token is missing or incorrect.
 
-Neither request checks storage. [Verify a remote cache hit](/connect-turbo#check-that-hits-come-from-the-server) in your project, or [troubleshoot connection errors](/troubleshooting#turbo-cannot-connect).
+Neither request checks storage. [Connect your project and verify a remote hit](/connect-turbo) to test uploads and downloads. If either check failed, [troubleshoot the connection](/troubleshooting#turbo-cannot-connect).
 
 <a id="deploy-changes-from-git" />
 

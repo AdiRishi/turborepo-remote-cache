@@ -9,7 +9,11 @@ The default retention period is 30 days. Downloading an artifact doesn't reset i
 Cleanup scans **every object** in the store across all teams. It deletes objects at least as old as the retention period and any object without a `lastModified` timestamp, including unrelated files.
 :::
 
-On [platforms with scheduled tasks](/deploy#feature-matrix), `cache:delete-expired` runs daily at 03:00 UTC and records the remaining storage totals for the dashboard. On Netlify and AWS Lambda, [set up a scheduler](#run-expiry-from-a-scheduler).
+The `cache:delete-expired` task records the remaining storage totals for the dashboard. Its schedule depends on the host.
+
+- Cloudflare Workers and Vercel use a daily schedule of 03:00 UTC.
+- Node.js, Bun, and Deno run cleanup at 03:00 in the server process's time zone.
+- On Netlify and AWS Lambda, [set up a scheduler](#run-expiry-from-a-scheduler).
 
 ## Change the retention window
 
@@ -27,7 +31,7 @@ On all other platforms, set `BUCKET_OBJECT_EXPIRATION_HOURS` in the server's env
 
 ## Change or disable the schedule
 
-Edit the cron expression in `scheduledTasks` in `apps/api/nitro.config.ts`, then rebuild and redeploy. The default schedule runs daily at 03:00 UTC.
+Edit the cron expression in `scheduledTasks` in `apps/api/nitro.config.ts`, then rebuild and redeploy. The default configuration uses this schedule.
 
 ```ts apps/api/nitro.config.ts
 scheduledTasks: {
@@ -39,7 +43,7 @@ Remove the schedule to disable automatic cleanup. Workers KV still expires keys 
 
 ## Run expiry on demand
 
-Send `{}` to use the configured retention period. This request deletes expired objects across all teams and updates the dashboard's storage totals. Set `TURBO_TOKEN` in your shell and replace the example URL with your server URL.
+Send `POST /internal/delete-expired-objects` with the JSON body `{}` to use the configured retention period. This request deletes expired objects across all teams and updates the dashboard's storage totals. Set `TURBO_TOKEN` in your shell and replace the example URL with your server URL.
 
 ```sh
 curl --fail-with-body -X POST https://cache.example.com/internal/delete-expired-objects \
@@ -54,7 +58,7 @@ The response reports how many objects the server deleted.
 { "deleted": 42 }
 ```
 
-To change the period for one run, send a number of hours in `expireInHours`. **Zero deletes the entire cache.** Negative values and missing or invalid JSON bodies return `400`.
+To apply a seven-day retention period to one cleanup run, send `{"expireInHours": 168}`. **Sending `{"expireInHours": 0}` deletes the entire cache.** Negative values and missing or invalid JSON bodies return `400`.
 
 ## Run expiry from a scheduler
 

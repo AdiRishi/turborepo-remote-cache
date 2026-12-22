@@ -3,7 +3,7 @@ title: Artifact signing
 description: Use a separate signing key to verify artifacts before Turborepo restores them.
 ---
 
-`TURBO_TOKEN` controls who can access the server. Anyone with that token can replace an artifact. With signing enabled, `turbo` only restores downloads signed with your team's `TURBO_REMOTE_CACHE_SIGNATURE_KEY`.
+`TURBO_TOKEN` controls who can access the server. Anyone with that token can replace an artifact. With signing enabled, `turbo` only restores remote artifacts signed with your team's `TURBO_REMOTE_CACHE_SIGNATURE_KEY`.
 
 [Signing and verification](https://turborepo.dev/docs/core-concepts/remote-caching#artifact-integrity-and-authenticity-verification) happen on the client. The server stores the HMAC-SHA256 signature in `x-artifact-tag` and returns it with the archive. It never needs the signing key.
 
@@ -28,7 +28,7 @@ description: Use a separate signing key to verify artifacts before Turborepo res
         This generates 32 random bytes, enough to meet Turborepo's [`longerSignatureKey`](https://turborepo.dev/docs/reference/configuration#longersignaturekey) requirement.
     </Step>
     <Step title="Distribute the key to clients and CI">
-        Set `TURBO_REMOTE_CACHE_SIGNATURE_KEY` on every developer machine and CI job that reads or writes the cache:
+        Set `TURBO_REMOTE_CACHE_SIGNATURE_KEY` on each trusted developer machine and CI job that uses the cache.
 
         ```sh
         export TURBO_REMOTE_CACHE_SIGNATURE_KEY='<your-signing-key>'
@@ -44,7 +44,7 @@ description: Use a separate signing key to verify artifacts before Turborepo res
             "remoteCache": {
                 "apiUrl": "https://cache.example.com",
                 "teamSlug": "my-team",
-                "signature": true // [!code ++]
+                "signature": true
             }
         }
         ```
@@ -59,7 +59,7 @@ description: Use a separate signing key to verify artifacts before Turborepo res
 
 `turbo` treats a missing or invalid signature as a cache miss. It runs the task locally and can replace the old artifact with a signed copy. Expect misses for artifacts cached before you enabled signing.
 
-If every run misses, check that the shell or CI job running `turbo` has the same signing key as the machine that uploaded the artifact.
+If the key is missing, `turbo` can't verify downloads or sign uploads. If every run misses, check that the shell or CI job has the same `TURBO_REMOTE_CACHE_SIGNATURE_KEY` as the machine that uploaded the artifact.
 
 ## Rotating the signing key
 

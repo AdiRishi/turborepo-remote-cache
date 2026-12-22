@@ -11,7 +11,7 @@ The browser check below sends your token to the server URL you enter. Verify the
 
 ## `turbo` cannot connect
 
-If `turbo` prints a warning instead of `Remote caching enabled`, check the message first:
+If `turbo` doesn't print `Remote caching enabled`, look for one of these warnings.
 
 | Turborepo message                                                                | Likely cause                                            |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -60,14 +60,14 @@ A successful `/ping` confirms that the server is running. The status endpoint ch
 1. [Run a task twice with only the remote cache enabled](/connect-turbo#check-that-hits-come-from-the-server). A local hit skips the upload, so other machines can still miss.
 2. Run `npm exec -- turbo run build --summarize` on both machines. Open the JSON files under `.turbo/runs/` and compare the task hashes and `cache.source` values. A hit shows `LOCAL` or `REMOTE`.
 3. If the hashes differ, compare the [task inputs](https://turborepo.dev/docs/crafting-your-repository/caching#troubleshooting), including environment variables and line endings.
-4. If the hashes match, compare the [server URL and team](/client-configuration) on both machines. With [signing](/sign-artifacts) enabled, both clients also need the same key.
+4. If the hashes match, compare the [server URL and team](/client-configuration) on both machines. If `remoteCache.signature` is enabled, verify that both clients use the same [`TURBO_REMOTE_CACHE_SIGNATURE_KEY`](/sign-artifacts).
 5. Check the [logs](/observability) for the artifact's `PUT` request. A successful upload returns `202`. If the request failed, [check the upload limits](#uploads-fail).
 
-Expect misses for [expired artifacts](/retention) or a switch to empty storage. On Workers KV, a new artifact can take a minute or more to reach another region. If a new S3 store always misses, check the endpoint, bucket, permissions, and [path-style addressing](/storage/s3#minio-and-self-hosted-stores).
+Expect misses when [artifacts expire](/retention) or you switch to an empty store. On Workers KV, a new artifact can take a minute or more to reach another region. If a new S3 store always misses, check the endpoint, bucket, permissions, and whether it needs [`S3_FORCE_PATH_STYLE=true`](/storage/s3#minio-and-self-hosted-stores).
 
 ## Uploads fail
 
-Find the failed `PUT` request in your [logs](/observability).
+Find the failed `PUT` request in your [logs](/observability). For [S3 storage](/storage/s3), check that the server can read and write objects. Cleanup also needs permission to list and delete objects.
 
 | Symptom                        | What to check                                                                                                             |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
@@ -100,7 +100,7 @@ The [cleanup task](/retention) records storage totals. To refresh the numbers no
 
 ## Expiry returns 400
 
-`POST /internal/delete-expired-objects` requires a JSON object, even when using the default retention period. Pass `-d '{}'` as shown in [Run expiry on demand](/retention#run-expiry-on-demand).
+`POST /internal/delete-expired-objects` requires a JSON object, even when using the default retention period. Send `Content-Type: application/json` and `-d '{}'` as shown in [Run expiry on demand](/retention#run-expiry-on-demand).
 
 ## Reporting a bug
 

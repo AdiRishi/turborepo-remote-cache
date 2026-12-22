@@ -46,4 +46,4 @@ Follow [Connect Turborepo](/connect-turbo) to verify remote hits. Because Vercel
 
 The build registers a Vercel Cron Job at `/_vercel/cron` with the schedule `0 3 * * *`. On the Hobby plan, expect it to run between 03:00 and 04:00 UTC.
 
-Set `CRON_SECRET` to restrict access to `/_vercel/cron`. Use a different value from `TURBO_TOKEN`.
+Set `CRON_SECRET` to a random value distinct from `TURBO_TOKEN`. Without it, the cron handler accepts unauthenticated requests.

@@ -3,7 +3,9 @@ title: Overview
 description: How Turborepo shares task results, what the server stores, and who can access the cache.
 ---
 
-<a id="why-teams-run-a-remote-cache" />
+Turborepo Remote Cache is a self-hosted server that implements the [Turborepo Remote Cache v8 API](https://turborepo.dev/docs/core-concepts/remote-caching#remote-cache-api). It lets developer machines, CI runners, and coding agents reuse each other's task results.
+
+## Why teams run a remote cache
 
 Suppose you build three packages on your laptop, then push a change to just one of them. On a fresh CI runner, the local cache is empty. With a remote cache, `turbo` can still reuse the other two builds if their inputs haven't changed.
 
@@ -21,7 +23,13 @@ For each cacheable task, `turbo` computes a hash of its inputs. The hash reflect
 
 ## What the server stores
 
-The server stores each archive under `<team>/<hash>`. It preserves metadata such as task duration and the optional signature. The [Remote Cache API](/api) uses `teamId` first, then `slug`, then `team_default_team` if both are absent.
+The server stores each archive under `<team>/<hash>` with its task duration (`x-artifact-duration`) and optional signature (`x-artifact-tag`). The [API](/api) uses the `teamId` query parameter if present, then `slug`, then `team_default_team` if both are absent.
+
+| Request                    | Purpose                                                   |
+| -------------------------- | --------------------------------------------------------- |
+| `HEAD /v8/artifacts/:hash` | Check whether the artifact exists without downloading it. |
+| `GET /v8/artifacts/:hash`  | Download the archive and its metadata.                    |
+| `PUT /v8/artifacts/:hash`  | Store the archive and its metadata.                       |
 
 By default, the [daily cleanup task](/retention) deletes artifacts after 30 days. Downloading an artifact doesn't extend its lifetime.
 
@@ -29,7 +37,9 @@ By default, the [daily cleanup task](/retention) deletes artifacts after 30 days
 
 ## Architecture
 
-[Nitro](https://nitro.build) builds the server for [Cloudflare Workers and six other platforms](/deploy). The default Worker stores artifacts in R2 and usage statistics in D1. You can [change the artifact store](/storage) through [Files SDK](https://files-sdk.dev) or [disable statistics](/stats-database#disable-stats) independently.
+[Nitro](https://nitro.build) builds the server for [Cloudflare Workers and six other platforms](/deploy). When choosing a host, check that its [upload limit](/deploy#artifact-size-limits) accommodates your largest task archive.
+
+The default Worker stores artifacts in R2 and [dashboard](/dashboard) statistics in D1. [Files SDK](https://files-sdk.dev) lets you [change the artifact store](/storage) independently of the stats database. You can also [disable statistics](/stats-database#disable-stats).
 
 ## Security model and trade-offs
 

@@ -5,7 +5,7 @@ sidebar:
     label: Upgrading from v4
 ---
 
-Version 5 uses [Nitro](https://nitro.build) and [Files SDK](https://files-sdk.dev). Keep your existing `TURBO_TOKEN`, retention setting, and storage binding. R2 artifacts and signatures remain valid. If you use KV, [review the metadata changes](#stored-artifacts) before the first cleanup.
+Version 5 uses [Nitro](https://nitro.build) and [Files SDK](https://files-sdk.dev). Keep your `TURBO_TOKEN` secret, `BUCKET_OBJECT_EXPIRATION_HOURS` setting, and `R2_STORE` or `KV_STORE` binding. R2 artifacts and signatures remain valid. If you use KV, [review the metadata changes](#stored-artifacts) before the first cleanup.
 
 For updates within v5, see [Updating your deployment](/update).
 
@@ -58,13 +58,13 @@ If you deploy via Workers Builds, update the build directory to the repository r
 
 No changes are required in `turbo`. If you call the API directly, check your scripts and health checks.
 
-| Request                                                                    | What changed in v5                                                                                                          |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Artifact requests                                                          | Invalid headers and nonhexadecimal hashes return `400`. Errors have JSON fields `code` and `message`.                       |
-| `GET /v8/artifacts/:hash`                                                  | Downloads stream from storage. The server no longer uses Cloudflare's five-minute Cache API entry or sends `Cache-Control`. |
-| `POST /v8/artifacts`                                                       | Clients can request metadata for several hashes at once.                                                                    |
-| `POST /internal/delete-expired-objects`                                    | Send `{}` for the configured retention period. Read the `deleted` count in the response instead of `success`.               |
-| `POST /internal/populate-random-objects` and `GET /internal/count-objects` | Both endpoints have been removed and return `404`.                                                                          |
+| Request                                                                    | What changed in v5                                                                                                                            |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Artifact requests                                                          | Invalid artifact headers or a nonhexadecimal hash in the URL return `400`. JSON errors include `code` and `message`.                          |
+| `GET /v8/artifacts/:hash`                                                  | Downloads stream from storage. The server no longer uses Cloudflare's five-minute Cache API entry or sends `Cache-Control`.                   |
+| `POST /v8/artifacts`                                                       | Clients can request metadata for several hashes at once. Missing and nonhexadecimal hashes map to `null`.                                     |
+| `POST /internal/delete-expired-objects`                                    | Send `{}` for the configured retention period. The response now includes a count, such as `{"deleted": 42}`, in place of `{"success": true}`. |
+| `POST /internal/populate-random-objects` and `GET /internal/count-objects` | Both endpoints have been removed and return `404`.                                                                                            |
 
 ## Stored artifacts
 

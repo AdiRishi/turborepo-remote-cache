@@ -27,7 +27,7 @@ For a terminal deployment, [use Wrangler](/deploy/cloudflare#deploy-with-wrangle
 
         Connect GitHub or GitLab. Keep the default build and deploy commands, `pnpm run build` and `pnpm run deploy`.
 
-        Cloudflare creates the Worker, an R2 bucket for artifacts, and a D1 database for the dashboard. Copy the Worker's `*.workers.dev` URL.
+        By default, Cloudflare creates the Worker, the `turborepo-cache` R2 bucket for artifacts, and the `turborepo-cache-stats` D1 database for the dashboard. Copy the Worker's `*.workers.dev` URL.
     </Step>
     <Step title="Set TURBO_TOKEN">
         Generate a token and save it in your password manager.

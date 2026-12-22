@@ -37,7 +37,7 @@ For most monorepos, [Cloudflare R2](/storage/r2) is a better fit.
 
 ## How entries expire
 
-Each write sets a time to live in seconds based on `BUCKET_OBJECT_EXPIRATION_HOURS`. KV enforces that expiration even if you disable scheduled cleanup.
+Each write sets `expirationTtl` to `BUCKET_OBJECT_EXPIRATION_HOURS` converted to seconds. KV enforces that expiration even if you disable scheduled cleanup.
 
 - Increasing retention only affects new writes. Existing keys still expire at their original deadline.
 - Decreasing retention lets the next [cleanup run](/retention) remove older keys before their original deadline.
