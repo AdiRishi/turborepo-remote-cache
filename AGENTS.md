@@ -4,9 +4,10 @@ This self-hosted cache runs on Cloudflare Workers by default. Nitro builds the s
 
 ## Where to make changes
 
-- `apps/api` contains the server and its tests. Keep server and Turborepo logic here so `packages/files-sdk-kv` can ship as a standalone Files SDK adapter.
+- `apps/api` contains the server and its tests.
 - `apps/dashboard` builds the dashboard served at `/`. Read [its instructions](apps/dashboard/AGENTS.md) before editing components or updating the README recording.
 - `apps/docs` uses Blume. Read the relevant pages in `apps/docs/node_modules/blume/docs` before editing the site. Preserve public URLs or add redirects in `apps/docs/blume.config.ts`.
+- `packages/files-sdk-kv` is a standalone Workers KV adapter for Files SDK. Keep server and Turborepo logic in `apps/api`.
 - `packages/spec` contains the upstream OpenAPI spec and generated types. Put documentation corrections in `apps/docs/openapi-overlay.yaml`. Use `pnpm spec:sync` to refresh the upstream spec.
 - [CI](.github/workflows/ci.yml) deploys the documentation Worker configured in `apps/docs/wrangler.jsonc` to `turborepo-remote-cache.dev`. Cloudflare zone rules redirect the `www` and `cloudflare` subdomains to the apex.
 

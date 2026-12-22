@@ -8,12 +8,12 @@ assignees: ''
 
 ## What are you trying to do?
 
-Describe the task and where you get stuck. Include your deployment platform or storage backend if it matters.
+<!-- Where do you get stuck? Mention your hosting platform or storage backend if it matters. -->
 
 ## What would help?
 
-Give an example of how you'd use the change and what you expect to happen.
+<!-- Give an example of how you'd use the proposed feature. -->
 
 ## What alternatives have you considered?
 
-If you've tried a workaround, explain where it falls short. Include examples or screenshots if they help illustrate the problem.
+<!-- If you've tried a workaround, what didn't work for you? -->

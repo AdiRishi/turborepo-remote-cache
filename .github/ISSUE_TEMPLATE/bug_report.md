@@ -6,29 +6,25 @@ labels: bug
 assignees: ''
 ---
 
-<!-- Report vulnerabilities privately at https://github.com/AdiRishi/turborepo-remote-cache/security/policy. Remove tokens, signing keys, and storage credentials from all examples and logs. -->
+<!-- Report vulnerabilities privately at https://github.com/AdiRishi/turborepo-remote-cache/security/policy. Remove secrets from logs, screenshots, and configuration files. -->
 
-## What went wrong?
+## What happened?
 
-Describe what happened. Include the exact error message or HTTP status if available.
+<!-- Include the exact error message or HTTP status, if any. -->
 
 ## What did you expect?
 
-What should the server, dashboard, or CLI have done instead?
-
 ## How can we reproduce it?
 
-List the steps and commands, starting with the smallest configuration that reproduces the problem. For unexpected cache misses, include the cache status and task hash from two runs with unchanged inputs.
+<!-- Include the commands and configuration we need to reproduce the problem. For unexpected cache misses, include the task hash and cache status from two runs with the same inputs. -->
 
 ## Environment
 
-Include the details that apply to your report.
-
-- Server version or commit
-- `turbo --version`
-- Hosting platform and storage backend
-- Where the problem occurs, such as a local checkout or a specific CI provider
+- Server version or commit:
+- Turborepo version (`turbo --version`):
+- Hosting platform and storage backend:
+- Local machine or CI provider:
 
 ## Additional context
 
-Attach relevant logs or screenshots. Remove secrets and private information first.
+<!-- Add any relevant logs or screenshots. -->
