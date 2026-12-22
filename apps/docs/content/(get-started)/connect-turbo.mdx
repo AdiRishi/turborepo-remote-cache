@@ -3,59 +3,58 @@ title: Connect Turborepo
 description: Configure your repository, developer machines, and CI pipelines to share a remote cache.
 ---
 
-Every laptop and CI runner that shares the same server URL, `TURBO_TOKEN`, and team slug shares one remote cache. Commit the non-secret URL and team in `turbo.json`, and distribute `TURBO_TOKEN` through environment variables or your secret manager.
+Use the same server URL and team slug on every machine that shares the cache. Commit both in your project's root `turbo.json`. Give each developer and trusted CI job the server's `TURBO_TOKEN` separately.
 
 ## Generate your config
 
-Enter your server origin and team slug below to generate ready-to-paste `turbo.json`, local shell, CI, and verification snippets:
+Enter your server URL, such as `https://cache.example.com`, without a trailing slash or `/v8`. Choose a team slug such as `my-team`. Machines with the same slug share artifacts. [One token gives access to every team](/introduction#one-token-opens-every-team).
 
 <ConfigBuilder />
 
-<Prompt description="Configure remote caching with your coding agent" actions={['copy', 'cursor']}>
-    Configure Turborepo remote caching in this repository: 1. Add `"remoteCache"` with `"apiUrl"`
-    and `"teamSlug"` to the root `turbo.json` (ask me for my deployment URL and team slug if not
-    provided). 2. Pass `TURBO_TOKEN` from CI secrets into every workflow job that runs `turbo`. 3.
-    Make sure `.turbo` is in `.gitignore` and never commit `TURBO_TOKEN` to Git.
-</Prompt>
-
 <a id="turbojson" />
 <a id="choose-where-to-set-them" />
+<a id="rules-and-client-options" />
 
-## Rules and client options
+1. Merge the `remoteCache` block from the **turbo.json** tab into your existing configuration. Keep your tasks and other settings.
+2. In **Local shell**, replace `<your-token>` with the server token before running the command. Generating a new token here doesn't update the server.
+3. If you enabled [artifact signing](/sign-artifacts), set the same signing key on all trusted clients.
 
-- **Use the bare HTTPS origin:** Set `remoteCache.apiUrl` without a trailing slash or `/v8` suffix (for example, `https://cache.example.com`).
-- **Agree on a team slug:** `teamSlug` can be any name shared by machines that should hit the same artifacts. Teams separate namespaces, not permissions (see [Security model and trade-offs](/introduction#one-token-opens-every-team)).
-- **Keep tokens out of Git:** Export `TURBO_TOKEN` in shell profiles, direnv, or your secret manager. Environment variables (`TURBO_API`, `TURBO_TEAM`) override `turbo.json`, so clear stale values if `turbo` targets the wrong server.
+If `turbo` connects to a different server or team, check for `TURBO_API` and `TURBO_TEAM` in your environment. They override `turbo.json`. See [Client configuration](/client-configuration) for the full order.
+
+<Prompt description="Configure remote caching with your coding agent" actions={['copy', 'cursor']}>
+    Configure remote caching in this project. Ask for the server URL and team slug if either is
+    missing. Merge `remoteCache.apiUrl` and `remoteCache.teamSlug` into the root `turbo.json` and
+    preserve other settings. Check that Git ignores `.turbo/`. Pass `TURBO_TOKEN` from the CI secret
+    store to trusted jobs that run `turbo`. Never request, print, or commit the token. Tell me where
+    to set it and how to verify a remote hit.
+</Prompt>
 
 <a id="turbo-login---manual" />
+<a id="alternative-turbo-login---manual" />
 
-### Alternative: `turbo login --manual`
+## Save the token locally
 
-If you prefer storing credentials in Turborepo's user config instead of exporting `TURBO_TOKEN` in your shell, run:
+To store the token in Turborepo's user configuration instead of exporting it in each shell, run the following command in your project.
 
 ```sh
 npm exec -- turbo login --manual
 ```
 
-When prompted:
-
-1. **Remote Cache URL:** Enter your server's origin (`https://cache.example.com`).
-2. **How do you want to specify your team?** Pick **slug** and enter your team name (use **id** only for IDs prefixed with `team_`).
-3. **Enter token:** Paste your `TURBO_TOKEN`.
-
-Turborepo validates the token against your server, writes it to your user config, and updates `turbo.json`. For every configuration source and precedence rule, see [Client configuration](/client-configuration).
+Enter the server URL, choose **slug**, and enter your team name. Choose **id** only if you use a team ID that starts with `team_`. Paste the token when prompted. Review any changes to `turbo.json` before committing.
 
 ## Configure CI
 
-Because `apiUrl` and `teamSlug` live in `turbo.json`, CI jobs only need `TURBO_TOKEN` (if you didn't commit `remoteCache`, pass `TURBO_API` and `TURBO_TEAM` too):
+With the URL and team in `turbo.json`, select your provider in the generator and copy the relevant settings into your existing build job.
 
-- **GitHub Actions:** Add a repository secret named `TURBO_TOKEN` under **Settings** > **Secrets and variables** > **Actions** and expose it in your job's `env:` block (select **GitHub Actions** in the generator above for the workflow snippet).
-- **GitLab CI:** Add a masked `TURBO_TOKEN` variable under **Settings** > **CI/CD** > **Variables**. GitLab injects project variables into jobs automatically.
-- **Other CI:** Export `TURBO_TOKEN` from your provider's secret store before calling `turbo`.
+- In **GitHub Actions**, add `TURBO_TOKEN` under **Settings** > **Secrets and variables** > **Actions**. Map the secret to the job's `env` as shown in **CI workflow**.
+- In **GitLab CI**, add a masked `TURBO_TOKEN` variable under **Settings** > **CI/CD** > **Variables**. GitLab makes it available to eligible jobs.
+- For **other providers**, load `TURBO_TOKEN` from your secret store before running `turbo`.
+
+Only expose secrets to jobs that run trusted code. If you keep the URL and team out of Git, [set them in the environment](/client-configuration#environment-only-setup) too.
 
 ## Check that hits come from the server
 
-Run a quick browser check against your live deployment, then verify an end-to-end `turbo` cache replay:
+This optional check tests authentication and reads artifact metadata. Check the destination before entering a token. Your browser sends it directly to that server.
 
 <ConnectionTester />
 
@@ -63,4 +62,4 @@ Run a quick browser check against your live deployment, then verify an end-to-en
 
 ## Enable artifact signing
 
-For any cache shared by multiple developers or CI runners, enable [Artifact signing](/sign-artifacts). It takes one flag in `turbo.json` and a shared signing key, ensuring `turbo` rejects any artifact that wasn't produced by your own machines even if `TURBO_TOKEN` leaks.
+[Set up artifact signing](/sign-artifacts) to verify downloads with a separate key before `turbo` restores them.

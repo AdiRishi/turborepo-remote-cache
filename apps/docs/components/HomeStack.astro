@@ -5,19 +5,19 @@ const platforms = [
     href: '/deploy/cloudflare',
     badge: 'Default · 100 MB+',
     accent: true,
-    detail: 'One-click deploy with R2 storage, cron expiry, and D1 analytics.',
+    detail: 'Includes R2 storage, daily cleanup, and a D1 database for stats.',
   },
   {
     name: 'Node.js, Bun, and Deno',
     href: '/deploy/node',
-    badge: 'No upload cap',
+    badge: 'No built-in cap',
     accent: false,
-    detail: 'Self-contained server binary for Docker, VMs, or Kubernetes.',
+    detail: 'Run the server as a process on a VM or in a container.',
   },
   {
     name: 'Vercel',
     href: '/deploy/vercel',
-    badge: '4.5 MB cap',
+    badge: '4.5 MB by default',
     accent: false,
     detail: 'Vercel Functions with S3 storage and built-in Vercel Cron Jobs.',
   },
@@ -31,9 +31,9 @@ const platforms = [
   {
     name: 'AWS Lambda',
     href: '/deploy/aws-lambda',
-    badge: '< 6 MB cap',
+    badge: '~4.5 MB or less',
     accent: false,
-    detail: 'Lambda handler with IAM execution role authentication for S3.',
+    detail: 'Give the Lambda execution role access to S3.',
   },
 ];
 
@@ -43,7 +43,7 @@ const backends = [
     href: '/storage/r2',
     badge: 'Default · $0 egress',
     accent: true,
-    detail: 'Native Worker binding with no credentials to rotate or egress bills.',
+    detail: 'Connect a Worker directly to a bucket without API keys.',
   },
   {
     name: 'S3-compatible buckets',
@@ -57,14 +57,14 @@ const backends = [
     href: '/storage/kv',
     badge: '25 MiB cap',
     accent: false,
-    detail: 'Native Worker KV binding with automatic write-time TTL expiration.',
+    detail: 'KV sets an expiration time on each write.',
   },
   {
     name: 'Custom Files SDK adapter',
     href: '/storage/custom-adapter',
     badge: 'Extensible',
     accent: false,
-    detail: 'Plug in Google Cloud Storage, local disk, or any Files SDK adapter.',
+    detail: 'Store artifacts on local disk or in Google Cloud Storage.',
   },
 ];
 ---

@@ -1,20 +1,16 @@
-`turbo` only uploads artifacts for tasks it executes; local cache hits stay local. Clear `.turbo/cache` and run a build to populate the remote cache:
+Run a cacheable task twice without changing its inputs. If your project has no `build` task, substitute one it does cache, such as `test`.
 
 ```sh
-rm -rf .turbo/cache
-npm exec -- turbo run build
+npm exec -- turbo run build --cache=remote:rw
+npm exec -- turbo run build --cache=remote:rw
 ```
 
-Run the exact same two lines a second time. Clearing `.turbo/cache` simulates a fresh machine, so every hit replays from your server:
+[`--cache=remote:rw`](https://turborepo.dev/docs/reference/run#--cache-options) tells `turbo` to read and write only the remote cache. Your local cache stays intact.
+
+On an empty cache, the first run executes the task and uploads the result. Look for `cache hit` on the second run. If someone has already built the same inputs, both runs can hit.
 
 ```text
-   • Remote caching enabled
-
-build: cache hit, replaying logs edf677b2880f0799
-
-  Tasks:    1 successful, 1 total
- Cached:    1 cached, 1 total
-   Time:    19ms >>> FULL TURBO
+build: cache hit, replaying logs cb1f8bcec33674a3
 ```
 
-If tasks still miss on the second run, check [Builds keep missing](/troubleshooting#builds-keep-missing).
+For everyday builds, omit the flag so `turbo` can use both caches. If the second run still misses, see [Builds keep missing](/troubleshooting#builds-keep-missing).

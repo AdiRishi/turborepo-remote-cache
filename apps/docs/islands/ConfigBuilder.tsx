@@ -76,7 +76,7 @@ function TextInputs({ apiUrl, teamSlug, onApiUrl, onTeamSlug }: TextInputsProps)
   return (
     <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <label className="block space-y-1">
-        <span className="text-xs font-medium text-muted-foreground">Server origin</span>
+        <span className="text-xs font-medium text-muted-foreground">Server URL</span>
         <input
           type="url"
           value={apiUrl}
@@ -206,7 +206,7 @@ function useCopyText() {
 function BuilderHeader({ hasSecrets, signing, onGenerate, onClear }: SecretActionsProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/60 px-4 py-2.5">
-      <span className="text-sm font-semibold text-foreground">Interactive setup generator</span>
+      <span className="text-sm font-semibold text-foreground">Connection settings</span>
       <SecretActions
         hasSecrets={hasSecrets}
         signing={signing}

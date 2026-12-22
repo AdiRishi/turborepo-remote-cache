@@ -1,11 +1,11 @@
 ---
 title: Quickstart
-description: Deploy Turborepo Remote Cache to Cloudflare Workers and verify your first remote hit in minutes.
+description: Deploy a Cloudflare Worker and verify a remote cache hit on your own machine.
 ---
 
-This guide takes you from zero to a working remote cache on Cloudflare Workers with R2 storage and D1 analytics. You'll need a Cloudflare account, a GitHub or GitLab account, and a Turborepo repository.
+Start with a project that already runs `turbo`, a Cloudflare account, and a GitHub or GitLab account. Cloudflare creates a separate repository for the cache server. Your project stays where it is.
 
-Prefer deploying via the Wrangler CLI? See [Cloudflare Workers](/deploy/cloudflare). Deploying elsewhere? Start with [Platforms](/deploy).
+For a terminal deployment, [use Wrangler](/deploy/cloudflare#deploy-with-wrangler-cli). For other hosts, [compare platforms](/deploy).
 
 <a id="deploy-with-wrangler" />
 <a id="deploy-on-every-push" />
@@ -14,9 +14,7 @@ Prefer deploying via the Wrangler CLI? See [Cloudflare Workers](/deploy/cloudfla
 
 <Steps>
     <Step title="Enable R2 and deploy the Worker">
-        If you haven't used R2 on your Cloudflare account yet, open **R2 Object Storage** in the [Cloudflare dashboard](https://dash.cloudflare.com/) and activate it first (10 GB/month is free).
-
-        Then deploy the server:
+        In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **R2 Object Storage** and enable it if needed.
 
         <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/AdiRishi/turborepo-remote-cache">
             <img
@@ -27,16 +25,18 @@ Prefer deploying via the Wrangler CLI? See [Cloudflare Workers](/deploy/cloudfla
             />
         </a>
 
-        Sign in, connect GitHub or GitLab, and keep the pre-filled build and deploy commands (`pnpm run build` and `pnpm run deploy`). The first deployment provisions the Worker, an R2 bucket (`turborepo-cache`), and a D1 database (`turborepo-cache-stats`) for the dashboard. Copy your `*.workers.dev` URL once the deploy finishes.
+        Connect GitHub or GitLab. Keep the default build and deploy commands, `pnpm run build` and `pnpm run deploy`.
+
+        Cloudflare creates the Worker, an R2 bucket for artifacts, and a D1 database for the dashboard. Copy the Worker's `*.workers.dev` URL.
     </Step>
     <Step title="Set TURBO_TOKEN">
-        Generate a random bearer token:
+        Generate a token and save it in your password manager.
 
         ```sh
         openssl rand -hex 32
         ```
 
-        In your Worker's **Settings** > **Variables and Secrets**, add a secret named `TURBO_TOKEN` with that value. Treat it like a password: anyone holding it can read and write artifacts across all teams on this deployment.
+        In your Worker's **Settings** > **Variables and Secrets**, add a secret named `TURBO_TOKEN` with that value. Anyone with this token can read and write every team's artifacts.
     </Step>
 
 </Steps>
@@ -48,18 +48,18 @@ Prefer deploying via the Wrangler CLI? See [Cloudflare Workers](/deploy/cloudfla
 
 <Steps>
     <Step title="Point Turborepo at your Worker">
-        Add your Worker's origin (no trailing slash, no `/v8`) and a team slug to your repository's root `turbo.json`:
+        Switch to the project you want to build. Add `remoteCache` to its root `turbo.json` and keep your existing tasks. Replace the example URL with your Worker's URL, without a trailing slash or `/v8`. Choose a team name to share across machines.
 
         ```json turbo.json
         {
             "remoteCache": {
-                "apiUrl": "https://<your-worker>.workers.dev",
+                "apiUrl": "https://turborepo-remote-cache.<your-subdomain>.workers.dev",
                 "teamSlug": "my-team"
             }
         }
         ```
 
-        Export the token in your shell:
+        In the same project, set the token you saved on the Worker.
 
         ```sh
         export TURBO_TOKEN='<your-token>'
@@ -71,20 +71,21 @@ Prefer deploying via the Wrangler CLI? See [Cloudflare Workers](/deploy/cloudfla
 
 </Steps>
 
+Open the Worker URL to see the [dashboard](/dashboard). Anyone with the URL can see team names and usage by default. To keep them private, [restrict access to both `/` and `/stats`](/dashboard#restrict-access).
+
 ## Next steps
 
 <CardGroup cols={2}>
     <Card title="Connect Turborepo" icon="plug" href="/connect-turbo">
-        Roll out the cache to teammates and wire `TURBO_TOKEN` into CI.
+        Share the cache with teammates and CI.
     </Card>
     <Card title="Artifact signing" icon="shield-check" href="/sign-artifacts">
         Enable HMAC-SHA256 verification for shared caches.
     </Card>
     <Card title="Dashboard" icon="chart-column" href="/dashboard">
-        Open your Worker's root URL to inspect hits and time saved, and restrict public access
-        before sharing it.
+        Compare local and remote hits and see how much task time you saved.
     </Card>
     <Card title="Retention and expiry" icon="clock" href="/retention">
-        Adjust the 30-day default TTL or trigger manual cache cleanup.
+        Change the 30-day retention period or run cleanup now.
     </Card>
 </CardGroup>
