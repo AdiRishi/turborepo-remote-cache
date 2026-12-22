@@ -1,6 +1,6 @@
 # @turborepo-remote-cache/files-sdk-kv
 
-Store files in a Cloudflare Workers KV namespace through [Files SDK](https://files-sdk.dev). Use a compatible `files-sdk` version from [`peerDependencies`](package.json).
+Store files in a Cloudflare Workers KV namespace through [Files SDK](https://files-sdk.dev). Install `files-sdk` as a peer dependency. See [package.json](package.json) for the supported version.
 
 This example uses a Worker binding named `KV`. The report expires one day after upload.
 
@@ -38,7 +38,7 @@ Each file occupies one KV entry. The value holds the file's bytes. The adapter s
 
 `lastModified` is the write time in milliseconds since the epoch. `metadata` holds the user metadata and is absent when the upload passed none. KV has no ETags, so `FileInfo.etag` is never set.
 
-KV has no metadata-only read. For entries in this format, `head` and `exists` request the value as a stream and cancel it before reading the bytes. KV bills each operation as one read. [Entries written by other code](#entries-the-adapter-did-not-write) can require a full read.
+KV has no metadata-only read. For entries in this format, `head` and `exists` request the value as a stream and cancel it before reading the bytes. KV bills each operation as one read. The adapter avoids `list` for individual lookups because listings can lag behind reads and cost more per operation. [Entries written by other code](#entries-the-adapter-did-not-write) can require a full read.
 
 ## Capabilities
 

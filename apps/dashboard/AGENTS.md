@@ -10,10 +10,10 @@ The dashboard uses [ui-sdk](https://ui-sdk.dev). Paths below are relative to `ap
 
 ## Update the README recording
 
-If you change how the dashboard looks, record the docs site's `LiveCache` demo again. Install ffmpeg and free port 4321 before running this command from the repository root.
+If you change how the dashboard looks, record the docs site's `LiveCache` demo again. The recording script needs ffmpeg on your PATH and starts its own server on port 4321. Run it from the repository root.
 
 ```sh
 pnpm --filter @turborepo-remote-cache/docs record
 ```
 
-Review and commit the updated `.github/assets/live-cache.gif` with the visual change.
+Review the recording at `.github/assets/live-cache.gif` in the repository root and commit it with the visual change.

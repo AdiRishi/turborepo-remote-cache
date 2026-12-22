@@ -1,7 +1,11 @@
 ## What changed and why?
 
-<!-- Describe the problem, the result, and any steps users need to take when upgrading. Link the issue if there is one. -->
+<!-- Describe the problem and how this change solves it. Mention any new dependencies or upgrade steps. -->
 
-## How to verify
+<!-- Replace the placeholder with the issue number, or remove this line if the PR doesn't close an issue. -->
 
-<!-- Give reviewers a command or a short sequence of steps and the expected result. Mention any checks you couldn't run. -->
+Fixes # (issue)
+
+## How did you verify it?
+
+<!-- List the checks you ran. Include the commands, relevant configuration, and expected results so a reviewer can reproduce them. -->

@@ -15,7 +15,7 @@ This self-hosted cache runs on Cloudflare Workers by default. Nitro builds the s
 Run commands from the repository root. The checked-in `turbo.json` points to the maintainer's cache. Keep credentials for other deployments out of the build environment.
 
 - For every change, run `pnpm check`. It runs lint, type checks, tests, and builds. Use `pnpm lint:fix` for automatic fixes.
-- If you change anything the built Worker runs, also run `pnpm test:e2e`. This includes API source, dashboard assets, Nitro and Vite configuration, Worker bindings, and runtime dependencies. Free port 8787 first. The suite runs the HTTP contract tests and the `turbo` CLI against a local Worker.
+- If you change anything the built Worker runs, also run `pnpm test:e2e`. This includes `apps/api/src/`, dashboard assets, `nitro.config.ts`, `vite.config.ts`, `wrangler.jsonc`, and runtime dependencies. The suite builds the Worker and runs the HTTP contract tests and real `turbo` builds against `wrangler dev` on port 8787. Stop your local preview first if it's using that port.
 - If you change `wrangler.jsonc` or the OpenAPI spec, run `pnpm codegen` and commit the generated changes. CI runs `pnpm codegen:check`.
 - If behavior or configuration changes, update the matching page in `apps/docs/content/` in the same change.
 

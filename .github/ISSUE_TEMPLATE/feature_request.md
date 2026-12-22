@@ -1,7 +1,7 @@
 ---
 name: Feature request
 about: Suggest a change to the cache server, dashboard, or documentation
-title: ''
+title: '[Feature]: <Describe Feature>'
 labels: enhancement
 assignees: ''
 ---
@@ -12,4 +12,8 @@ Describe the task and where you get stuck. Include your deployment platform or s
 
 ## What would help?
 
-Give an example of how you'd use the change and what you expect to happen. If you've tried a workaround, explain where it falls short.
+Give an example of how you'd use the change and what you expect to happen.
+
+## What alternatives have you considered?
+
+If you've tried a workaround, explain where it falls short. Include examples or screenshots if they help illustrate the problem.
