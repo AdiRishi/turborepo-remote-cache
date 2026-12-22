@@ -9,14 +9,12 @@ const specs = [
 
 <section class="home-specs not-prose" aria-label="Key platform specifications">
   <dl class="home-specs-grid">
-    {
-      specs.map((spec) => (
-        <div class="home-spec-item">
-          <dt class="home-spec-label">{spec.label}</dt>
-          <dd class="home-spec-value">{spec.value}</dd>
-        </div>
-      ))
-    }
+    {specs.map((spec) => (
+      <div class="home-spec-item">
+        <dt class="home-spec-label">{spec.label}</dt>
+        <dd class="home-spec-value">{spec.value}</dd>
+      </div>
+    ))}
   </dl>
 </section>
 
