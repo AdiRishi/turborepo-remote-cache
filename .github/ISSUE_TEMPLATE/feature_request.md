@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest a change to the cache server, dashboard, or documentation
+about: Tell us what you'd like to do and why.
 title: '[Feature]: <Describe Feature>'
 labels: enhancement
 assignees: ''

@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a problem with the cache server, dashboard, or documentation
+about: Tell us what went wrong and what you expected instead.
 title: '[Bug]: <Describe Bug>'
 labels: bug
 assignees: ''
