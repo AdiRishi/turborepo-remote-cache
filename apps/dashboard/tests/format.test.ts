@@ -75,6 +75,7 @@ describe('formatHourCount', () => {
 
 describe('formatChange', () => {
   test.each([
+    [0.003, '0%'],
     [0.56, '56%'],
     [-0.41, '41%'],
     [1, '2×'],

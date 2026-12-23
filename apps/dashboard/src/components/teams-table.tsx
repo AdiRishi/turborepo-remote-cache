@@ -44,7 +44,11 @@ export function TeamsTable({
     [teams, needle],
   );
   const columns = useMemo(
-    () => teamColumns(onTeamOpen, Math.max(0, ...teams.flatMap((team) => team.timeSavedSeries))),
+    () =>
+      teamColumns(
+        onTeamOpen,
+        Math.max(0, ...teams.map((team) => Math.max(...team.timeSavedSeries))),
+      ),
     [onTeamOpen, teams],
   );
   const table = useTable({

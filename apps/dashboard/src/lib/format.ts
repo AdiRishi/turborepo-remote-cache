@@ -78,7 +78,7 @@ const multiple = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 
 /** The size of a relative change. From double upwards it reads as a multiple, such as `3.4×`. */
 export const formatChange = (ratio: number) =>
-  ratio >= 1 ? `${multiple.format(1 + ratio)}×` : formatPercent(Math.abs(ratio));
+  ratio >= 1 ? `${multiple.format(1 + ratio)}×` : percent.format(Math.abs(ratio));
 
 const utcDay = new Intl.DateTimeFormat('en-US', {
   month: 'short',
