@@ -55,8 +55,12 @@ export const weekOfStats = (teams: TeamActivity[]): Stats => ({
   allTime: { timeSavedMs: 90 * DAY, since: TO - 60 * DAY },
   storage: {
     expirationHours: 720,
-    latest: { takenAt: TO - 3_600_000, artifacts: 900, bytes: 4_000_000_000 },
-    history: [{ takenAt: TO - 3_600_000, artifacts: 900, bytes: 4_000_000_000 }],
+    latest: { takenAt: TO - 3_600_000, artifacts: 900, bytes: 4_200_000_000 },
+    history: [
+      { takenAt: TO - 3 * DAY - 3_600_000, artifacts: 700, bytes: 2_100_000_000 },
+      { takenAt: TO - DAY - 3_600_000, artifacts: 1200, bytes: 5_300_000_000 },
+      { takenAt: TO - 3_600_000, artifacts: 900, bytes: 4_200_000_000 },
+    ],
   },
   teams,
   clients: {

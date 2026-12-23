@@ -47,6 +47,7 @@ test('an agent can name every control, pick a range and a day, and open a team',
     'web',
     'mobile',
     'web hit rate',
+    'Storage per day',
   ]) {
     expect(labels, `${label} is missing from the snapshot`).toContain(label);
   }
@@ -144,6 +145,28 @@ test('clients go by their product names, with agents as a share of all runs', ()
   expect(listItem(clients, 'GitHub Actions').textContent).toContain('60%');
   expect(listItem(clients, 'Not in CI').textContent).toContain('40%');
   expect(listItem(clients, 'Claude Code').textContent).toContain('20%');
+});
+
+test('picking a day in storage shows what was stored then, against the measurement before it', async () => {
+  renderDashboard();
+  const storage = screen.getByRole('region', { name: 'Storage' });
+  expect(within(storage).getByText('4.2 GB')).toBeTruthy();
+  expect(within(storage).getByText(/^900 artifacts, kept 30 days/u)).toBeTruthy();
+
+  focusSlider(storage, 'Storage per day');
+  expect(
+    within(storage).getByText('900 artifacts on Tue, Nov 3, 2026. 1.1 GB less than Nov 2.'),
+  ).toBeTruthy();
+
+  await userEvent.keyboard('{ArrowLeft}');
+  expect(within(storage).getByText('5.3 GB')).toBeTruthy();
+  // Nothing was measured on Nov 1, so the change is from Oct 31.
+  expect(
+    within(storage).getByText('1,200 artifacts on Mon, Nov 2, 2026. 3.2 GB more than Oct 31.'),
+  ).toBeTruthy();
+
+  await userEvent.keyboard('{Escape}');
+  expect(within(storage).getByText('4.2 GB')).toBeTruthy();
 });
 
 test('the open team shows its activity and closes back to no team', async () => {

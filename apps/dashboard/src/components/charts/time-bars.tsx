@@ -1,24 +1,16 @@
 import type { PointerEvent } from 'react';
 
-import { Slider, SliderControl, SliderThumb, SliderTrack } from '@ui-sdk/react/slider';
+import { SliderControl, SliderThumb, SliderTrack } from '@ui-sdk/react/slider';
 import { cn } from 'cn';
 
 import { formatBucket, formatDuration } from '@/lib/format';
 
 import type { Series } from './series';
 
-const DAY = 86_400_000;
+import { labelEvery } from './labels';
+import { PointSlider } from './point-slider';
 
-/** Buckets between date labels, counted back from the newest: six hours, a week, or two weeks. */
-const labelEvery = (count: number) => {
-  if (count <= 7) {
-    return 1;
-  }
-  if (count <= 24) {
-    return 6;
-  }
-  return count <= 31 ? 7 : 14;
-};
+const DAY = 86_400_000;
 
 /** Centres a label over its bucket, without running past either end of the chart. */
 const over = (index: number, count: number) => ({
@@ -121,35 +113,15 @@ export function TimeBars<Point extends { start: number }>({
           </span>
         ) : null}
       </div>
-      <Slider
-        value={Math.min(active ?? last, last)}
-        min={0}
-        max={last}
-        // With a thumb as wide as a bucket, each step puts it exactly over one.
-        thumbAlignment="edge"
-        format={() =>
+      <PointSlider
+        count={count}
+        active={active}
+        onActiveChange={onActiveChange}
+        valueText={
           activePoint
             ? `${formatBucket(activePoint.start, bucketMs, { long: true })}: ${describe(activePoint)}`
             : `All ${count} ${bucketMs < DAY ? 'hours' : 'days'}`
         }
-        onValueChange={onActiveChange}
-        // A slider always has a value, so the chart picks its newest bucket when keyboard focus arrives and
-        // drops back to the whole range on Escape and when focus leaves.
-        onFocus={(event) => {
-          if (active === null && event.target.matches(':focus-visible')) {
-            onActiveChange(last);
-          }
-        }}
-        onBlur={() => {
-          onActiveChange(null);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && active !== null) {
-            // Keeps a dialog around the chart open.
-            event.preventDefault();
-            onActiveChange(null);
-          }
-        }}
       >
         <SliderControl
           onPointerMove={hover}
@@ -158,7 +130,7 @@ export function TimeBars<Point extends { start: number }>({
           }}
           className={cn(
             // The page still scrolls when a swipe up or down starts on the chart.
-            'relative flex cursor-crosshair touch-pan-y! rounded-sm outline-offset-8 outline-transparent has-focus-visible:outline-2 has-focus-visible:outline-ring/60',
+            'relative flex cursor-crosshair touch-pan-y!',
             className,
           )}
         >
@@ -199,7 +171,7 @@ export function TimeBars<Point extends { start: number }>({
             </SliderTrack>
           </div>
         </SliderControl>
-      </Slider>
+      </PointSlider>
       <div className="relative mt-2 h-5" aria-hidden>
         {points.map((bucket, index) =>
           (last - index) % every === 0 ? (
