@@ -205,7 +205,7 @@ export function Hero({
         className="mt-10 text-[clamp(4.5rem,12vw,8.5rem)]"
       />
       <div className="mt-7 flex flex-wrap items-baseline justify-between gap-x-10 gap-y-3">
-        <p className="flex items-baseline gap-3 text-muted-foreground">
+        <div className="flex items-baseline gap-3 text-muted-foreground">
           {bucket ? (
             `saved ${formatDuring(bucket.start, range.bucketMs)}`
           ) : (
@@ -223,7 +223,7 @@ export function Hero({
               )}
             </>
           )}
-        </p>
+        </div>
         <TimeLegend activity={activity} />
       </div>
 
