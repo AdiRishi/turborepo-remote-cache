@@ -64,12 +64,21 @@ export const formatBytes = (bytes: number) => {
   return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: digits }).format(value)} ${BYTE_UNITS[exponent]}`;
 };
 
+const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 });
+
+/** A whole percentage. A share too small to round to 1% reads `<1%`, so it never looks like none. */
 export const formatPercent = (ratio: number) =>
-  new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 }).format(ratio);
+  ratio > 0 && ratio < 0.005 ? '<1%' : percent.format(ratio);
 
 /** The relative change from `previous` to `current`, or `null` when there is nothing to compare with. */
 export const relativeChange = (current: number, previous: number) =>
   previous > 0 ? (current - previous) / previous : null;
+
+const multiple = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+
+/** The size of a relative change. From double upwards it reads as a multiple, such as `3.4×`. */
+export const formatChange = (ratio: number) =>
+  ratio >= 1 ? `${multiple.format(1 + ratio)}×` : percent.format(Math.abs(ratio));
 
 const utcDay = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -97,6 +106,10 @@ export const formatBucket = (start: number, bucketMs: number, { long = false } =
   }
   return (long ? utcDayLong : utcDay).format(start);
 };
+
+/** Places something in a bucket, such as `on Wed, Dec 16, 2026` or `in the hour from Wed, 3:00 PM`. */
+export const formatDuring = (start: number, bucketMs: number) =>
+  `${bucketMs < DAY ? 'in the hour from' : 'on'} ${formatBucket(start, bucketMs, { long: true })}`;
 
 const relativeTime = new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' });
 

@@ -1,11 +1,23 @@
-/** Paints for the chart series. They resolve CSS variables, so a theme change needs no new definition. */
-export const SERIES = {
-  remote: { label: 'This server', color: 'var(--remote)' },
-  local: { label: 'Local caches', color: 'var(--local)' },
-  saved: {
-    label: 'Time saved',
-    color: 'color-mix(in oklab, var(--foreground) 62%, var(--background))',
-  },
-} as const;
+import type { Activity } from '../../../contract';
 
-export type SeriesName = keyof typeof SERIES;
+export interface Series<Point> {
+  label: string;
+  /** Resolves a CSS variable, so a theme change needs no new definition. */
+  color: string;
+  value: (point: Point) => number;
+}
+
+/** Where task time went. Blue is reserved for this server. */
+export const TIME = {
+  server: {
+    label: 'This server',
+    color: 'var(--remote)',
+    value: (activity) => activity.remoteTimeSavedMs,
+  },
+  local: {
+    label: 'Local caches',
+    color: 'var(--local)',
+    value: (activity) => activity.localTimeSavedMs,
+  },
+  ran: { label: 'Ran', color: 'var(--miss)', value: (activity) => activity.runTimeMs },
+} as const satisfies Record<string, Series<Activity>>;

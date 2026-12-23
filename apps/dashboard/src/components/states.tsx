@@ -119,11 +119,16 @@ export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => v
 
 export function Loading() {
   return (
-    <div className="pt-8 pb-14" aria-busy="true" aria-label="Loading stats">
-      <Skeleton className="ml-auto h-8 w-56 rounded-full" />
-      <Skeleton className="mt-12 h-32 w-[min(26rem,80%)]" />
-      <Skeleton className="mt-14 h-3 w-full rounded-full" />
-      <Skeleton className="mt-16 h-36 w-full" />
+    <div className="pt-6 pb-28" aria-busy="true" aria-label="Loading stats">
+      <Skeleton className="ml-auto h-8 w-50 rounded-full" />
+      <Skeleton className="mt-10 h-28 w-[min(20rem,80%)]" />
+      <Skeleton className="mt-7 h-6 w-48" />
+      <Skeleton className="mt-6 h-72 w-full" />
+      <div className="mt-10 grid grid-cols-2 gap-x-12 gap-y-7 sm:grid-cols-4">
+        {['cached', 'hits', 'per-run', 'runs'].map((figure) => (
+          <Skeleton key={figure} className="h-16" />
+        ))}
+      </div>
     </div>
   );
 }

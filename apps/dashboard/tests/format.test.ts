@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import {
   formatAge,
   formatBytes,
+  formatChange,
   formatCount,
   formatDuration,
   formatHourCount,
@@ -54,6 +55,8 @@ describe('formatCount', () => {
 
 describe('formatPercent', () => {
   test.each([
+    [0, '0%'],
+    [0.004, '<1%'],
     [0.256, '26%'],
     [1, '100%'],
   ])('prints %d as %s', (ratio, expected) => {
@@ -67,6 +70,18 @@ describe('formatHourCount', () => {
     [36, '36 hours'],
   ])('prints %i hours as %s', (count, expected) => {
     expect(formatHourCount(count)).toBe(expected);
+  });
+});
+
+describe('formatChange', () => {
+  test.each([
+    [0.003, '0%'],
+    [0.56, '56%'],
+    [-0.41, '41%'],
+    [1, '2×'],
+    [8.32, '9.3×'],
+  ])('prints a change of %d as %s', (ratio, expected) => {
+    expect(formatChange(ratio)).toBe(expected);
   });
 });
 

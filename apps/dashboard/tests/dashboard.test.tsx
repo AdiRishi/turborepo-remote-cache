@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/react/agent';
 import { expect, test, vi } from 'vitest';
@@ -28,7 +28,7 @@ const renderDashboard = ({
   return { onRangeChange, onTeamChange };
 };
 
-test('an agent can name every control, pick a range and open a team', async () => {
+test('an agent can name every control, pick a range and a day, and open a team', async () => {
   const { onRangeChange, onTeamChange } = renderDashboard();
 
   const components = agent
@@ -41,12 +41,12 @@ test('an agent can name every control, pick a range and open a team', async () =
   const labels = components.map((entry) => entry.label);
   for (const label of [
     'Time range',
+    'Time saved and spent per day',
     'Team',
     'Hit rate',
     'web',
     'mobile',
     'web hit rate',
-    'Clients',
   ]) {
     expect(labels, `${label} is missing from the snapshot`).toContain(label);
   }
@@ -54,20 +54,96 @@ test('an agent can name every control, pick a range and open a team', async () =
   const result = await agent.act({
     steps: [
       { ref: 'Time range', action: 'setValue', args: ['90d'] },
+      { ref: 'Time saved and spent per day', action: 'setValue', args: [0] },
       { ref: 'mobile', action: 'press' },
     ],
   });
   expect(result).toMatchObject({ ok: true });
   expect(onRangeChange).toHaveBeenCalledWith('90d');
+  expect(await screen.findByText('saved on Wed, Oct 28, 2026')).toBeTruthy();
   expect(onTeamChange).toHaveBeenCalledWith('mobile');
 });
 
-test('pressing a team name asks to open that team', async () => {
-  const { onTeamChange } = renderDashboard();
+const listItem = (region: HTMLElement, name: string) => {
+  const item = within(region)
+    .getAllByRole('listitem')
+    .find((candidate) => within(candidate).queryByText(name));
+  if (!item) {
+    throw new Error(`No list item shows ${name}`);
+  }
+  return item;
+};
 
-  await userEvent.click(screen.getByRole('button', { name: 'web' }));
+const focusSlider = (region: HTMLElement, name: string) => {
+  act(() => {
+    within(region).getByRole('slider', { name }).focus();
+  });
+};
 
-  expect(onTeamChange).toHaveBeenCalledWith('web');
+test('picking a day on the timeline shows the figures and tasks of that day', async () => {
+  renderDashboard();
+  const hero = screen.getByRole('region', { name: 'Time saved' });
+  expect(within(hero).getByText('8h 20m')).toBeTruthy();
+  expect(screen.getByText('2,000 tasks')).toBeTruthy();
+
+  focusSlider(hero, 'Time saved and spent per day');
+  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+
+  expect(within(hero).getByText('saved on Sun, Nov 1, 2026')).toBeTruthy();
+  expect(within(hero).getByText('1h 40m')).toBeTruthy();
+  expect(screen.getByText('400 tasks')).toBeTruthy();
+  expect(within(hero).getByRole('slider').getAttribute('aria-valuetext')).toBe(
+    'Sun, Nov 1, 2026: 1h 40m saved, 26m 40s spent running tasks',
+  );
+});
+
+test.each([
+  ['Escape', '{Escape}'],
+  ['moving on to the next control', '{Tab}'],
+])('%s returns from a picked day to the whole range', async (_, keys) => {
+  renderDashboard();
+  const hero = screen.getByRole('region', { name: 'Time saved' });
+  focusSlider(hero, 'Time saved and spent per day');
+  expect(within(hero).getByText('saved on Tue, Nov 3, 2026')).toBeTruthy();
+
+  await userEvent.keyboard(keys);
+
+  expect(within(hero).getByText('8h 20m')).toBeTruthy();
+  expect(screen.getByText('2,000 tasks')).toBeTruthy();
+});
+
+test('a picked day is not compared with the previous period', () => {
+  renderDashboard();
+  const hero = screen.getByRole('region', { name: 'Time saved' });
+  const changes = () => within(hero).queryAllByText(/^(?:up|down|unchanged),$/u);
+  expect(changes()).not.toHaveLength(0);
+
+  focusSlider(hero, 'Time saved and spent per day');
+
+  expect(changes()).toHaveLength(0);
+});
+
+test('task changes compare rates, so a busier week that ran a smaller share of its tasks went down', () => {
+  renderDashboard();
+  const taskSection = screen.getByRole('region', { name: 'Tasks' });
+
+  // 500 tasks ran, up from 400, but that is 25% of the week's tasks, down from 40%.
+  const ran = listItem(taskSection, 'Ran').textContent;
+  expect(ran).toContain('down, 15 pts');
+  expect(ran).toContain('25% of all tasks');
+
+  const server = listItem(taskSection, 'This server').textContent;
+  expect(server).toContain('up, 25 pts');
+  expect(server).toContain('58% of 1,200 lookups');
+});
+
+test('clients go by their product names, with agents as a share of all runs', () => {
+  renderDashboard();
+  const clients = screen.getByRole('region', { name: 'Clients' });
+
+  expect(listItem(clients, 'GitHub Actions').textContent).toContain('60%');
+  expect(listItem(clients, 'Not in CI').textContent).toContain('40%');
+  expect(listItem(clients, 'Claude Code').textContent).toContain('20%');
 });
 
 test('the open team shows its activity and closes back to no team', async () => {
@@ -75,12 +151,36 @@ test('the open team shows its activity and closes back to no team', async () => 
 
   const sheet = await screen.findByRole('dialog', { name: 'mobile' });
   expect(within(sheet).getByText('Last 7 days')).toBeTruthy();
-  expect(
-    within(sheet).getByRole('meter', { name: 'Cache hit rate' }).getAttribute('aria-valuetext'),
-  ).toBe('75%');
+  expect(within(sheet).getByText('75%')).toBeTruthy();
   expect(within(sheet).getByText('12 in CI, 4 by agents')).toBeTruthy();
 
   await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+
+  expect(onTeamChange).toHaveBeenCalledWith(null);
+});
+
+test("picking a day in a team's details shows what the team saved on it", async () => {
+  renderDashboard({ openTeam: 'mobile' });
+  const sheet = await screen.findByRole('dialog', { name: 'mobile' });
+  expect(within(sheet).getByText('50m 0s')).toBeTruthy();
+
+  focusSlider(sheet, 'Time saved by mobile per day');
+
+  expect(within(sheet).getByText('saved on Tue, Nov 3, 2026')).toBeTruthy();
+  expect(within(sheet).getByText('5m 0s')).toBeTruthy();
+});
+
+test("Escape clears the day picked in a team's details before it closes them", async () => {
+  const { onTeamChange } = renderDashboard({ openTeam: 'mobile' });
+  const sheet = await screen.findByRole('dialog', { name: 'mobile' });
+  focusSlider(sheet, 'Time saved by mobile per day');
+
+  await userEvent.keyboard('{Escape}');
+
+  expect(within(sheet).getByText('50m 0s')).toBeTruthy();
+  expect(onTeamChange).not.toHaveBeenCalled();
+
+  await userEvent.keyboard('{Escape}');
 
   expect(onTeamChange).toHaveBeenCalledWith(null);
 });
