@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { cn } from 'cn';
 
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   durationParts,
   formatCount,
@@ -210,9 +211,16 @@ export function Hero({
           ) : (
             <>
               saved in the {period}
-              <span title={`Compared with the ${period.replace('last', 'previous')}`}>
-                <Delta change={change === null ? null : { ratio: change }} better="up" />
-              </span>
+              {change === null ? null : (
+                <Tooltip toggleable>
+                  <TooltipTrigger className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
+                    <Delta change={{ ratio: change }} better="up" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Compared with the {period.replace('last', 'previous')}
+                  </TooltipContent>
+                </Tooltip>
+              )}
             </>
           )}
         </p>

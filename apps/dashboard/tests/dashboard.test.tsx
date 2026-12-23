@@ -39,18 +39,28 @@ test('an agent can name every control, pick a range and open a team', async () =
     expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
   }
   const labels = components.map((entry) => entry.label);
-  for (const label of ['Time range', 'Team', 'Hit rate', 'web', 'mobile', 'web hit rate']) {
+  for (const label of [
+    'Time range',
+    'Time saved and spent per day',
+    'Team',
+    'Hit rate',
+    'web',
+    'mobile',
+    'web hit rate',
+  ]) {
     expect(labels, `${label} is missing from the snapshot`).toContain(label);
   }
 
   const result = await agent.act({
     steps: [
       { ref: 'Time range', action: 'setValue', args: ['90d'] },
+      { ref: 'Time saved and spent per day', action: 'setValue', args: [0] },
       { ref: 'mobile', action: 'press' },
     ],
   });
   expect(result).toMatchObject({ ok: true });
   expect(onRangeChange).toHaveBeenCalledWith('90d');
+  expect(await screen.findByText('saved on Wed, Oct 28, 2026')).toBeTruthy();
   expect(onTeamChange).toHaveBeenCalledWith('mobile');
 });
 
@@ -73,7 +83,7 @@ test('picking a day on the timeline shows that day, and Escape returns to the wh
   act(() => {
     timeline.focus();
   });
-  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+  await userEvent.keyboard('{ArrowLeft}');
 
   expect(within(hero).getByText('saved on Mon, Nov 2, 2026')).toBeTruthy();
   expect(within(hero).getByText('15m 0s')).toBeTruthy();
@@ -106,6 +116,24 @@ test('the open team shows its activity and closes back to no team', async () => 
   expect(within(sheet).getByText('12 in CI, 4 by agents')).toBeTruthy();
 
   await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+
+  expect(onTeamChange).toHaveBeenCalledWith(null);
+});
+
+test("Escape clears the day picked in a team's details before it closes them", async () => {
+  const { onTeamChange } = renderDashboard({ openTeam: 'mobile' });
+  const sheet = await screen.findByRole('dialog', { name: 'mobile' });
+  act(() => {
+    within(sheet).getByRole('slider', { name: 'Time saved by mobile per day' }).focus();
+  });
+  expect(within(sheet).getByText('saved on Tue, Nov 3, 2026')).toBeTruthy();
+
+  await userEvent.keyboard('{Escape}');
+
+  expect(within(sheet).queryByText('saved on Tue, Nov 3, 2026')).toBeNull();
+  expect(onTeamChange).not.toHaveBeenCalled();
+
+  await userEvent.keyboard('{Escape}');
 
   expect(onTeamChange).toHaveBeenCalledWith(null);
 });

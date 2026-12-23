@@ -1,5 +1,6 @@
-import type { KeyboardEvent, PointerEvent } from 'react';
+import type { PointerEvent } from 'react';
 
+import { Slider, SliderControl, SliderThumb, SliderTrack } from '@ui-sdk/react/slider';
 import { cn } from 'cn';
 
 import { formatBucket, formatDuration } from '@/lib/format';
@@ -62,8 +63,8 @@ function Stack<Point>({
 
 /**
  * Time per bucket on one linear scale: `above` stacks up from the centre line and `below` hangs from it.
- * Pointing at a bucket, or moving to it with the arrow keys, makes it active. The chart draws no value axis
- * and no tooltip, so its owner shows the active bucket's values.
+ * The chart is a slider over its buckets, and pointing at one picks it too. It draws no value axis and no
+ * tooltip, so its owner shows the active bucket's values.
  */
 export function TimeBars<Point extends { start: number }>({
   points,
@@ -98,28 +99,10 @@ export function TimeBars<Point extends { start: number }>({
   const peak = heights.indexOf(maxAbove);
   const activePoint = active === null ? undefined : points[active];
 
-  const point = (event: PointerEvent<HTMLDivElement>) => {
+  const hover = (event: PointerEvent<HTMLDivElement>) => {
     const { left, width } = event.currentTarget.getBoundingClientRect();
     const index = Math.floor(((event.clientX - left) / width) * count);
     onActiveChange(Math.min(last, Math.max(0, index)));
-  };
-
-  const step = (event: KeyboardEvent<HTMLDivElement>) => {
-    const moves: Partial<Record<string, number | null>> = {
-      ArrowLeft: active === null ? last : Math.max(0, active - 1),
-      ArrowDown: active === null ? last : Math.max(0, active - 1),
-      ArrowRight: active === null ? last : Math.min(last, active + 1),
-      ArrowUp: active === null ? last : Math.min(last, active + 1),
-      Home: 0,
-      End: last,
-      ...(active === null ? {} : { Escape: null }),
-    };
-    const next = moves[event.key];
-    if (next !== undefined) {
-      event.preventDefault();
-      event.stopPropagation();
-      onActiveChange(next);
-    }
   };
 
   const every = labelEvery(count);
@@ -138,64 +121,85 @@ export function TimeBars<Point extends { start: number }>({
           </span>
         ) : null}
       </div>
-      <div
-        role="slider"
-        tabIndex={0}
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={last}
-        aria-valuenow={active ?? last}
-        aria-valuetext={
+      <Slider
+        value={Math.min(active ?? last, last)}
+        min={0}
+        max={last}
+        // With a thumb as wide as a bucket, each step puts it exactly over one.
+        thumbAlignment="edge"
+        format={() =>
           activePoint
             ? `${formatBucket(activePoint.start, bucketMs, { long: true })}: ${describe(activePoint)}`
             : `All ${count} ${bucketMs < DAY ? 'hours' : 'days'}`
         }
-        onPointerDown={point}
-        onPointerMove={point}
-        onPointerLeave={() => {
-          onActiveChange(null);
+        onValueChange={onActiveChange}
+        // A slider always has a value, so the chart picks its newest bucket when keyboard focus arrives and
+        // drops back to the whole range on Escape and when focus leaves.
+        onFocus={(event) => {
+          if (active === null && event.target.matches(':focus-visible')) {
+            onActiveChange(last);
+          }
         }}
         onBlur={() => {
           onActiveChange(null);
         }}
-        onKeyDown={step}
-        className={cn(
-          'flex cursor-crosshair touch-pan-y rounded-sm outline-offset-8 outline-transparent focus-visible:outline-2 focus-visible:outline-ring/60',
-          className,
-        )}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && active !== null) {
+            // Keeps a dialog around the chart open.
+            event.preventDefault();
+            onActiveChange(null);
+          }
+        }}
       >
-        {points.map((bucket, index) => {
-          const quiet = heights[index] === 0 && depths[index] === 0;
-          return (
-            <div
-              key={bucket.start}
-              className={cn(
-                'relative flex min-w-0 flex-1 flex-col items-center transition-opacity duration-150',
-                activePoint && index !== active && 'opacity-30',
-              )}
-            >
+        <SliderControl
+          onPointerMove={hover}
+          onPointerLeave={() => {
+            onActiveChange(null);
+          }}
+          className={cn(
+            // The page still scrolls when a swipe up or down starts on the chart.
+            'relative flex cursor-crosshair touch-pan-y! rounded-sm outline-offset-8 outline-transparent has-focus-visible:outline-2 has-focus-visible:outline-ring/60',
+            className,
+          )}
+        >
+          {points.map((bucket, index) => {
+            const quiet = heights[index] === 0 && depths[index] === 0;
+            return (
               <div
-                className="relative flex min-h-0 w-full basis-0 justify-center"
-                style={{ flexGrow: maxAbove + maxBelow === 0 ? 1 : maxAbove }}
-              >
-                <Stack point={bucket} series={above} max={maxAbove} direction="up" />
-              </div>
-              <span
+                key={bucket.start}
                 className={cn(
-                  'relative my-[3px] h-[2px] w-[76%] max-w-6 shrink-0 rounded-full transition-colors',
-                  index === active ? 'bg-foreground' : quiet ? 'bg-border' : 'bg-transparent',
+                  'relative flex min-w-0 flex-1 flex-col items-center transition-opacity duration-150',
+                  activePoint && index !== active && 'opacity-30',
                 )}
-              />
-              <div
-                className="relative flex min-h-0 w-full basis-0 justify-center"
-                style={{ flexGrow: maxBelow }}
               >
-                <Stack point={bucket} series={below} max={maxBelow} direction="down" />
+                <div
+                  className="relative flex min-h-0 w-full basis-0 justify-center"
+                  style={{ flexGrow: maxAbove + maxBelow === 0 ? 1 : maxAbove }}
+                >
+                  <Stack point={bucket} series={above} max={maxAbove} direction="up" />
+                </div>
+                <span
+                  className={cn(
+                    'relative my-[3px] h-[2px] w-[76%] max-w-6 shrink-0 rounded-full transition-colors',
+                    index === active ? 'bg-foreground' : quiet ? 'bg-border' : 'bg-transparent',
+                  )}
+                />
+                <div
+                  className="relative flex min-h-0 w-full basis-0 justify-center"
+                  style={{ flexGrow: maxBelow }}
+                >
+                  <Stack point={bucket} series={below} max={maxBelow} direction="down" />
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+          <div className="pointer-events-none absolute inset-0">
+            <SliderTrack className="size-full">
+              <SliderThumb aria-label={label} style={{ width: `${100 / count}%` }} />
+            </SliderTrack>
+          </div>
+        </SliderControl>
+      </Slider>
       <div className="relative mt-2 h-5" aria-hidden>
         {points.map((bucket, index) =>
           (last - index) % every === 0 ? (
