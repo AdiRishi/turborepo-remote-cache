@@ -8,13 +8,13 @@ import {
 } from '@tanstack/react-table';
 
 import { Button } from '@/components/ui/button';
-import { formatBytes, formatCount, formatDuration } from '@/lib/format';
-import { hitRate, tasks, timeSaved } from '@/lib/stats';
+import { Meter, MeterTrack, MeterValue } from '@/components/ui/meter';
+import { formatBytes, formatCount, formatDuration, formatPercent } from '@/lib/format';
+import { hitRate, timeSaved } from '@/lib/stats';
 
 import type { TeamActivity } from '../../contract';
 
 import { ActivityStrip } from './charts/activity-strip';
-import { HitRateMeter } from './hit-rate-meter';
 import { TeamName } from './team-name';
 
 export const features = tableFeatures({
@@ -73,11 +73,16 @@ export const teamColumns = (onTeamOpen: (team: string) => void, busiest: number)
         return rate === null ? (
           <span className="text-muted-foreground">–</span>
         ) : (
-          <HitRateMeter
-            rate={rate}
-            label={`${team.team} hit rate`}
-            title={`${formatCount(tasks(team))} tasks`}
-          />
+          <Meter
+            value={rate}
+            min={0}
+            max={1}
+            format={formatPercent}
+            aria-label={`${team.team} hit rate`}
+          >
+            <MeterTrack className="max-sm:hidden" />
+            <MeterValue />
+          </Meter>
         );
       },
     }),

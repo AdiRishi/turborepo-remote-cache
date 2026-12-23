@@ -16,7 +16,7 @@ import {
   formatDuring,
   formatPercent,
 } from '@/lib/format';
-import { hitRate, RANGE_LABELS, savedPerRun, timeSaved } from '@/lib/stats';
+import { hitRate, RANGE_LABELS, savedPerRun, tasks, timeSaved } from '@/lib/stats';
 
 import type { Stats, TeamActivity } from '../../contract';
 import type { Series } from './charts/series';
@@ -92,6 +92,7 @@ function TeamDetails({ team, stats }: { team: TeamActivity; stats: Stats }) {
       </section>
 
       <section aria-label="Tasks">
+        <h3 className="mb-4 text-sm text-muted-foreground">{formatCount(tasks(team))} tasks</h3>
         <TaskCascade current={team} previous={null} />
       </section>
 

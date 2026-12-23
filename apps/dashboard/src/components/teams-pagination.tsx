@@ -6,10 +6,7 @@ import {
   PaginationList,
   PaginationNext,
   PaginationPrevious,
-} from '@ui-sdk/react/pagination';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-
-import { buttonVariants } from '@/components/ui/button';
+} from '@/components/ui/pagination';
 
 /** Teams per page. A server with more teams also gets a filter. */
 export const TEAMS_PER_PAGE = 10;
@@ -23,7 +20,6 @@ export function TeamsPagination({
   total: number;
   onPageChange: (page: number) => void;
 }) {
-  const step = buttonVariants({ variant: 'ghost', size: 'icon-sm' });
   return (
     <Pagination
       aria-label="Teams pages"
@@ -31,38 +27,21 @@ export function TeamsPagination({
       total={total}
       pageSize={TEAMS_PER_PAGE}
       onPageChange={onPageChange}
-      className="mt-4 flex justify-end"
+      className="mt-4 justify-end"
     >
-      <PaginationList className="flex items-center gap-1">
+      <PaginationList>
         {({ items }) => (
           <>
             <PaginationItem>
-              <PaginationPrevious aria-label="Previous teams" className={step}>
-                <ChevronLeft />
-              </PaginationPrevious>
+              <PaginationPrevious aria-label="Previous teams" />
             </PaginationItem>
-            {items.map((item) =>
-              typeof item === 'number' ? (
-                <PaginationItem key={item}>
-                  <PaginationLink
-                    page={item}
-                    className={buttonVariants({
-                      variant: 'ghost',
-                      size: 'icon-sm',
-                      className: 'tabular-nums data-current:bg-muted data-current:text-foreground',
-                    })}
-                  />
-                </PaginationItem>
-              ) : (
-                <PaginationItem key={item}>
-                  <PaginationEllipsis className="px-1 text-muted-foreground" />
-                </PaginationItem>
-              ),
-            )}
+            {items.map((item) => (
+              <PaginationItem key={item}>
+                {typeof item === 'number' ? <PaginationLink page={item} /> : <PaginationEllipsis />}
+              </PaginationItem>
+            ))}
             <PaginationItem>
-              <PaginationNext aria-label="Next teams" className={step}>
-                <ChevronRight />
-              </PaginationNext>
+              <PaginationNext aria-label="Next teams" />
             </PaginationItem>
           </>
         )}
