@@ -20,7 +20,7 @@
 
 An open-source [Turborepo remote cache](https://turborepo.dev/docs/core-concepts/remote-caching) server you host yourself, built first for [Cloudflare Workers](https://developers.cloudflare.com/workers/) and [R2](https://turborepo-remote-cache.dev/storage/r2). Share build outputs and logs across laptops, CI runners, and coding agents through storage you own.
 
-![A laptop builds three packages. CI restores all three from the remote cache in 1.2 seconds and prints FULL TURBO. The dashboard shows 3 minutes and 53 seconds of task time saved.](.github/assets/live-cache.gif)
+![A laptop builds three packages. CI restores all three from the remote cache in 1.2 seconds and prints FULL TURBO. The dashboard shows 3 minutes and 54 seconds of task time saved.](.github/assets/live-cache.gif)
 
 ## 🤔 Why self-host?
 
