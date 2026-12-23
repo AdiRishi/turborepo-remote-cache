@@ -1,9 +1,8 @@
-import { cn } from 'cn';
-
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatCount, formatPercent } from '@/lib/format';
 
 import type { Share, Stats } from '../../contract';
+
+import { Section } from './section';
 
 const SHOWN = 5;
 
@@ -55,40 +54,36 @@ const topShares = (shares: readonly Share[]) => {
   return [...shares.slice(0, SHOWN - 1), { name: 'Other', count: rest }];
 };
 
-/** Darker for larger shares, so the bar reads in order without a legend of hues. */
-const shade = (rank: number) =>
-  `color-mix(in oklab, var(--foreground) ${[78, 50, 32, 20, 12][rank] ?? 12}%, var(--background))`;
-
-function ShareBar({
+function ShareList({
+  title,
   shares,
+  total,
   label,
-  mono = false,
 }: {
+  title: string;
   shares: readonly Share[];
+  total: number;
   label: (name: string) => string;
-  /** Sets real names, such as versions and platforms, in the monospace face. */
-  mono?: boolean;
 }) {
-  const total = shares.reduce((sum, { count }) => sum + count, 0);
-  const shown = topShares(shares);
   return (
     <div>
-      <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-        {shown.map(({ name, count }, rank) => (
-          <div key={name} style={{ flexGrow: count, background: shade(rank) }} />
-        ))}
-      </div>
-      <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        {shown.map(({ name, count }, rank) => (
-          <li key={name} className="flex items-center gap-2">
-            <span className="size-2 rounded-full" style={{ background: shade(rank) }} aria-hidden />
-            <span className={cn(mono && !GROUPS.has(name) && 'font-mono')}>
-              {GROUPS.get(name) ?? label(name)}
-            </span>
-            <span className="text-muted-foreground tabular-nums">
-              {formatPercent(count / total)}
-              <span className="sr-only">, {formatCount(count)}</span>
-            </span>
+      <h3 className="text-sm text-muted-foreground">{title}</h3>
+      <ul className="mt-3 space-y-3 text-sm tabular-nums">
+        {topShares(shares).map(({ name, count }) => (
+          <li key={name}>
+            <div className="flex justify-between gap-4">
+              <span className="truncate">{GROUPS.get(name) ?? label(name)}</span>
+              <span className="text-muted-foreground">
+                {formatPercent(count / total)}
+                <span className="sr-only">, {formatCount(count)}</span>
+              </span>
+            </div>
+            <div className="mt-1.5 h-1 rounded-full bg-grid" aria-hidden>
+              <div
+                className="h-full min-w-1 rounded-full bg-foreground/60"
+                style={{ width: `${(count / total) * 100}%` }}
+              />
+            </div>
           </li>
         ))}
       </ul>
@@ -96,53 +91,39 @@ function ShareBar({
   );
 }
 
+const sum = (shares: readonly Share[]) => shares.reduce((total, { count }) => total + count, 0);
+
+const itself = (name: string) => name;
+
 export function Clients({ stats }: { stats: Stats }) {
   const { ci, agents, versions, platforms } = stats.clients;
   const breakdowns = [
     {
-      id: 'ci',
-      title: 'CI',
+      title: 'Runs by CI',
       shares: ci,
+      total: sum(ci),
       label: (name: string) => CI_NAMES[name] ?? titleCase(name),
     },
     {
-      id: 'agents',
-      title: 'Agents',
+      // Most runs have no agent, so agents are measured against every run rather than each other.
+      title: 'Runs by agents',
       shares: agents,
+      total: stats.totals.current.runs,
       label: (name: string) => AGENT_NAMES[name] ?? name,
     },
-    { id: 'versions', title: 'turbo', shares: versions, label: (name: string) => name, mono: true },
-    {
-      id: 'platforms',
-      title: 'Platforms',
-      shares: platforms,
-      label: (name: string) => name,
-      mono: true,
-    },
-  ].filter(({ shares }) => shares.some(({ count }) => count > 0));
-  const [first] = breakdowns;
-  if (!first) {
+    { title: 'Requests by turbo version', shares: versions, total: sum(versions), label: itself },
+    { title: 'Requests by platform', shares: platforms, total: sum(platforms), label: itself },
+  ].filter(({ shares }) => sum(shares) > 0);
+  if (breakdowns.length === 0) {
     return null;
   }
   return (
-    <section aria-labelledby="clients-heading">
-      <h2 id="clients-heading" className="text-sm text-muted-foreground">
-        Clients
-      </h2>
-      <Tabs defaultValue={first.id} className="mt-2 gap-4">
-        <TabsList variant="line" aria-label="Clients" className="-ml-1.5">
-          {breakdowns.map(({ id, title }) => (
-            <TabsTrigger key={id} value={id}>
-              {title}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {breakdowns.map(({ id, shares, label, mono }) => (
-          <TabsContent key={id} value={id}>
-            <ShareBar shares={shares} label={label} mono={mono} />
-          </TabsContent>
+    <Section title="Clients">
+      <div className="grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        {breakdowns.map((breakdown) => (
+          <ShareList key={breakdown.title} {...breakdown} />
         ))}
-      </Tabs>
-    </section>
+      </div>
+    </Section>
   );
 }

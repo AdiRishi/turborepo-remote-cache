@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/react/agent';
 import { expect, test, vi } from 'vitest';
@@ -39,15 +39,7 @@ test('an agent can name every control, pick a range and open a team', async () =
     expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
   }
   const labels = components.map((entry) => entry.label);
-  for (const label of [
-    'Time range',
-    'Team',
-    'Hit rate',
-    'web',
-    'mobile',
-    'web hit rate',
-    'Clients',
-  ]) {
+  for (const label of ['Time range', 'Team', 'Hit rate', 'web', 'mobile', 'web hit rate']) {
     expect(labels, `${label} is missing from the snapshot`).toContain(label);
   }
 
@@ -70,14 +62,47 @@ test('pressing a team name asks to open that team', async () => {
   expect(onTeamChange).toHaveBeenCalledWith('web');
 });
 
+test('picking a day on the timeline shows that day, and Escape returns to the whole range', async () => {
+  renderDashboard();
+  const hero = screen.getByRole('region', { name: 'Time saved' });
+  const taskSection = screen.getByRole('region', { name: 'Tasks' });
+  const timeline = within(hero).getByRole('slider', { name: 'Time saved and spent per day' });
+  expect(within(hero).getByText('1h 45m')).toBeTruthy();
+  expect(within(taskSection).getByText('700 tasks')).toBeTruthy();
+
+  act(() => {
+    timeline.focus();
+  });
+  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+
+  expect(within(hero).getByText('saved on Mon, Nov 2, 2026')).toBeTruthy();
+  expect(within(hero).getByText('15m 0s')).toBeTruthy();
+  expect(within(taskSection).getByText('100 tasks')).toBeTruthy();
+  expect(timeline.getAttribute('aria-valuetext')).toBe(
+    'Mon, Nov 2, 2026: 25m 0s saved, 6m 40s spent running tasks',
+  );
+
+  await userEvent.keyboard('{Escape}');
+
+  expect(within(hero).getByText('1h 45m')).toBeTruthy();
+  expect(within(taskSection).getByText('700 tasks')).toBeTruthy();
+});
+
+test('agents are shown as a share of all runs', () => {
+  renderDashboard();
+
+  const clients = screen.getByRole('region', { name: 'Clients' });
+  const claude = within(clients).getByText('Claude Code').closest('li');
+
+  expect(claude?.textContent).toContain('20%');
+});
+
 test('the open team shows its activity and closes back to no team', async () => {
   const { onTeamChange } = renderDashboard({ openTeam: 'mobile' });
 
   const sheet = await screen.findByRole('dialog', { name: 'mobile' });
   expect(within(sheet).getByText('Last 7 days')).toBeTruthy();
-  expect(
-    within(sheet).getByRole('meter', { name: 'Cache hit rate' }).getAttribute('aria-valuetext'),
-  ).toBe('75%');
+  expect(within(sheet).getByText('75%')).toBeTruthy();
   expect(within(sheet).getByText('12 in CI, 4 by agents')).toBeTruthy();
 
   await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }));

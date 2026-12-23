@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 
-import { relativeChange } from '@/lib/format';
+import { formatChange, relativeChange } from '@/lib/format';
 
 export type Change = { ratio: number } | { points: number };
 
@@ -14,9 +14,9 @@ export const rateChange = (current: number | null, previous: number | null): Cha
   current === null || previous === null ? null : { points: current - previous };
 
 const TONES = {
-  good: 'bg-positive/12 text-positive',
-  bad: 'bg-negative/12 text-negative',
-  neutral: 'bg-muted text-muted-foreground',
+  good: 'text-positive',
+  bad: 'text-negative',
+  neutral: 'text-muted-foreground',
 } as const;
 
 /**
@@ -41,13 +41,13 @@ export function Delta({ change, better }: { change: Change | null; better: 'up' 
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums',
+        'inline-flex shrink-0 items-baseline gap-0.5 text-sm font-medium tabular-nums',
         TONES[tone],
       )}
     >
-      {direction ? <Arrow className="size-3" strokeWidth={2.5} aria-hidden /> : null}
+      {direction ? <Arrow className="size-3.5 self-center" strokeWidth={2.25} aria-hidden /> : null}
       <span className="sr-only">{direction ?? 'unchanged'}, </span>
-      {'ratio' in change ? `${percent}%` : `${percent} ${percent === 1 ? 'pt' : 'pts'}`}
+      {'ratio' in change ? formatChange(value) : `${percent} ${percent === 1 ? 'pt' : 'pts'}`}
     </span>
   );
 }

@@ -7,30 +7,36 @@ Open your server's root URL to see the dashboard. It refreshes every minute. Bot
 
 <LiveCache />
 
+## Read the timeline
+
+The large number is the task time that either cache saved in the selected period. In the chart below it, bars above the line show time saved, and bars below it show time spent running tasks.
+
+Point at a day or an hour to see its figures. On a touch screen, press and drag across the chart. With a keyboard, focus the chart and use the arrow keys, then press <kbd>Esc</kbd> to return to the whole period. The headline, the key figures, and the task breakdown all follow the bar you pick.
+
 ## Metrics
 
 Choose **24 hours**, **7 days**, **30 days**, or **90 days** with the range picker or keys <kbd>1</kbd> through <kbd>4</kbd>. Changes compare the selected period with the preceding period of the same length. The all-time total includes every recorded run.
 
-| Metric                    | How to read it                                                                                         |
-| ------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Time saved                | Sum of the original durations of tasks restored from either cache.                                     |
-| Cache hit rate            | Share of tasks that hit either cache.                                                                  |
-| Server hit rate           | Share of lookups that reached this server and found an artifact. Local hits don't count.               |
-| Task breakdown            | Number of local hits, remote hits, and misses. Each task counts once.                                  |
-| Share of task time cached | Time saved as a percentage of total task time. Tasks that ran without uploading add no execution time. |
-| Saved per run             | Time saved divided by the number of recorded `turbo` runs.                                             |
-| Storage                   | Artifact count and bytes stored at the [last cleanup](#when-storage-numbers-update).                   |
-| Clients                   | Runs by CI provider or coding agent, and transfers by CLI version or platform.                         |
+| Metric           | How to read it                                                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Time saved       | Sum of the original durations of tasks restored from either cache.                                                                           |
+| Cache hit rate   | Share of tasks that hit either cache.                                                                                                        |
+| Server hit rate  | Share of lookups that reached this server and found an artifact. Local hits don't count. The task breakdown shows it beside **This server**. |
+| Task breakdown   | Where tasks found their result: a local cache, this server, or neither. Each task counts once.                                               |
+| Task time cached | Time saved as a percentage of total task time. Tasks that ran without uploading add no execution time.                                       |
+| Saved per run    | Time saved divided by the number of recorded `turbo` runs.                                                                                   |
+| Storage          | Artifact count and bytes stored at the [last cleanup](#when-storage-numbers-update).                                                         |
+| Clients          | Share of runs by CI provider and coding agent, and of transfers by CLI version and platform.                                                 |
 
 If two one-minute tasks ran in parallel, restoring both saves two minutes of task time, even if the build finishes only one minute sooner.
 
-The two hit rates can also differ. Suppose eight of ten tasks hit the local cache. Of the two that reach the server, one hits and one misses. The cache hit rate is 90%, and the server hit rate is 50%.
+The two hit rates can also differ. In the task breakdown, each bar starts where the one above it stopped, because this server only sees tasks that missed locally. Suppose eight of ten tasks hit the local cache. Of the two that reach the server, one hits and one misses. The cache hit rate is 90%, and the server hit rate is 50%.
 
 ## Explore a team
 
-The teams table appears when more than one team reports activity. With more than ten teams, you can filter the list or page through ten rows at a time.
+The teams table appears when more than one team reports activity. Its activity bars show when each team saved time, and every team's bars share one scale. With more than ten teams, you can filter the list or page through ten rows at a time.
 
-Select a team to see its task breakdown, time saved, runs, downloads, and storage. Copy the URL to share the view. The `?team=<name>` parameter opens that team's details.
+Select a row to see the team's task breakdown, time saved, runs, downloads, and storage. Copy the URL to share the view. The `?team=<name>` parameter opens that team's details.
 
 ## Keyboard and settings
 

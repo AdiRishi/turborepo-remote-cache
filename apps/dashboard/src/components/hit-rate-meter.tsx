@@ -25,7 +25,7 @@ export function HitRateMeter({
       title={title}
       className={cn('inline-flex items-center gap-2.5', className)}
     >
-      <MeterTrack className="h-1.5 w-12 overflow-hidden rounded-full bg-grid">
+      <MeterTrack className="h-1.5 w-12 overflow-hidden rounded-full bg-grid max-sm:hidden">
         <MeterIndicator className="h-full rounded-full bg-foreground/55" />
       </MeterTrack>
       <MeterValue className="min-w-[3.25ch] text-right tabular-nums" />

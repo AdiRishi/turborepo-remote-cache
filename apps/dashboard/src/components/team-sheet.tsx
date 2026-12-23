@@ -9,14 +9,22 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { formatBytes, formatCount, formatDuration, formatPercent } from '@/lib/format';
-import { hitRate, RANGE_LABELS, savedPerRun, serverHitRate, tasks, timeSaved } from '@/lib/stats';
+import {
+  formatBytes,
+  formatCount,
+  formatDuration,
+  formatDuring,
+  formatPercent,
+} from '@/lib/format';
+import { hitRate, RANGE_LABELS, savedPerRun, timeSaved } from '@/lib/stats';
 
 import type { Stats, TeamActivity } from '../../contract';
+import type { Series } from './charts/series';
 
-import { StackedBars } from './charts/stacked-bars';
-import { HitRateMeter } from './hit-rate-meter';
-import { OUTCOMES } from './task-breakdown';
+import { TimeBars } from './charts/time-bars';
+import { Headline } from './hero';
+import { TaskCascade } from './task-cascade';
+import { TeamName } from './team-name';
 
 const HOUR = 3_600_000;
 
@@ -38,86 +46,68 @@ function Figure({
   );
 }
 
+interface SavedPoint {
+  start: number;
+  saved: number;
+}
+
+// The server reports each team's time saved per bucket as one number, without the split between caches.
+const SAVED: readonly Series<SavedPoint>[] = [
+  {
+    label: 'Time saved',
+    color: 'color-mix(in oklab, var(--foreground) 62%, var(--background))',
+    value: (point) => point.saved,
+  },
+];
+
 function TeamDetails({ team, stats }: { team: TeamActivity; stats: Stats }) {
+  const [active, setActive] = useState<number | null>(null);
+  const { bucketMs } = stats.range;
   const rate = hitRate(team);
-  const serverRate = serverHitRate(team);
   const perRun = savedPerRun(team);
-  const total = tasks(team);
   const points = stats.series.map((point, index) => ({
     start: point.start,
     saved: team.timeSavedSeries[index] ?? 0,
   }));
+  const bucket = active === null ? undefined : points[active];
   return (
-    <div className="flex flex-col gap-8 overflow-y-auto px-4 pb-8 tabular-nums">
+    <div className="flex flex-col gap-10 overflow-y-auto px-6 pt-4 pb-10 tabular-nums">
       <section aria-label="Time saved">
-        <p className="flex items-baseline gap-2.5">
-          <span className="text-4xl font-semibold tracking-[-0.04em]">
-            {formatDuration(timeSaved(team))}
-          </span>
-          <span className="text-muted-foreground">saved</span>
+        <Headline ms={bucket?.saved ?? timeSaved(team)} className="text-6xl" />
+        <p className="mt-3 text-muted-foreground">
+          saved{bucket ? ` ${formatDuring(bucket.start, bucketMs)}` : null}
         </p>
-        <h3 className="mt-5 mb-2 text-sm text-muted-foreground">
-          Time saved per {stats.range.bucketMs === HOUR ? 'hour' : 'day'}
-        </h3>
-        <StackedBars
-          points={points}
-          bucketMs={stats.range.bucketMs}
-          layers={[{ series: 'saved', value: (point) => point.saved }]}
-          height={110}
-          formatValue={formatDuration}
-          ariaLabel={`Time saved by ${team.team} per period`}
-        />
+        <div className="mt-4">
+          <TimeBars
+            points={points}
+            bucketMs={bucketMs}
+            above={SAVED}
+            active={active}
+            onActiveChange={setActive}
+            label={`Time saved by ${team.team} per ${bucketMs === HOUR ? 'hour' : 'day'}`}
+            describe={(point) => `${formatDuration(point.saved)} saved`}
+            className="h-28"
+          />
+        </div>
+      </section>
+
+      <section aria-label="Tasks">
+        <TaskCascade current={team} previous={null} />
       </section>
 
       <dl className="grid grid-cols-2 gap-x-8 gap-y-6">
-        <Figure label="Cache hit rate">
-          {rate === null ? '–' : <HitRateMeter rate={rate} label="Cache hit rate" />}
-        </Figure>
-        <Figure label="Server hit rate">
-          {serverRate === null ? '–' : formatPercent(serverRate)}
-        </Figure>
+        <Figure label="Cache hit rate">{rate === null ? '–' : formatPercent(rate)}</Figure>
+        <Figure label="Saved per run">{perRun === null ? '–' : formatDuration(perRun)}</Figure>
         <Figure
           label="Runs"
           detail={`${formatCount(team.ciRuns)} in CI, ${formatCount(team.agentRuns)} by agents`}
         >
           {formatCount(team.runs)}
         </Figure>
-        <Figure label="Saved per run">{perRun === null ? '–' : formatDuration(perRun)}</Figure>
         <Figure label="Stored" detail={`${formatCount(team.storedArtifacts)} artifacts`}>
           {formatBytes(team.storedBytes)}
         </Figure>
-        <Figure label="Downloaded" detail={`${formatCount(team.downloads)} downloads`}>
-          {formatBytes(team.downloadedBytes)}
-        </Figure>
       </dl>
-
-      <section aria-label="Tasks">
-        <h3 className="text-sm text-muted-foreground">{formatCount(total)} tasks</h3>
-        <ul className="mt-2 divide-y">
-          {OUTCOMES.map((outcome) => {
-            const count = outcome.count(team);
-            return (
-              <li key={outcome.name} className="grid grid-cols-[1fr_auto_3.5rem] gap-x-4 py-2.5">
-                <span className="flex items-center gap-2.5">
-                  <span
-                    className="size-2.5 rounded-[3px]"
-                    style={{ background: outcome.color }}
-                    aria-hidden
-                  />
-                  {outcome.name}
-                </span>
-                <span className="text-right font-medium">{formatCount(count)}</span>
-                <span className="text-right text-muted-foreground">
-                  {formatPercent(total === 0 ? 0 : count / total)}
-                </span>
-                <span className="col-span-3 pl-5 text-sm text-muted-foreground">
-                  {outcome.detail(team)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
     </div>
   );
 }
@@ -147,11 +137,16 @@ export function TeamSheet({
         }
       }}
     >
-      <SheetContent className="w-full gap-0 sm:max-w-md">
+      <SheetContent
+        initialFocus="content"
+        className="gap-0 outline-none data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+      >
         {shown ? (
           <>
-            <SheetHeader className="pr-12">
-              <SheetTitle className="font-mono text-lg">{shown.team}</SheetTitle>
+            <SheetHeader className="p-6 pr-14">
+              <SheetTitle className="flex text-lg">
+                <TeamName team={shown.team} />
+              </SheetTitle>
               <SheetDescription>{RANGE_LABELS[stats.range.name]}</SheetDescription>
             </SheetHeader>
             <TeamDetails team={shown} stats={stats} />

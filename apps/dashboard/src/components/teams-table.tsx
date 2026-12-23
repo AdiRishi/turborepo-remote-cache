@@ -15,8 +15,16 @@ import {
 
 import type { TeamActivity } from '../../contract';
 
+import { Section } from './section';
 import { features, teamColumns } from './team-columns';
 import { TEAMS_PER_PAGE, TeamsPagination } from './teams-pagination';
+
+/**
+ * The name and the activity strip read from the left, and the numbers line up on the right. Narrow screens
+ * drop the runs and storage, and phones the strip too. The team's details have them all.
+ */
+const CELL =
+  'px-0 py-2.5 [&:not(:first-child)]:pl-4 sm:[&:not(:first-child)]:pl-8 [&:nth-child(n+3)]:text-right max-sm:[&:nth-child(2)]:hidden max-lg:[&:nth-child(n+5)]:hidden';
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 
@@ -35,7 +43,10 @@ export function TeamsTable({
     () => (needle ? teams.filter((team) => team.team.toLowerCase().includes(needle)) : teams),
     [teams, needle],
   );
-  const columns = useMemo(() => teamColumns(onTeamOpen), [onTeamOpen]);
+  const columns = useMemo(
+    () => teamColumns(onTeamOpen, Math.max(0, ...teams.flatMap((team) => team.timeSavedSeries))),
+    [onTeamOpen, teams],
+  );
   const table = useTable({
     features,
     columns,
@@ -48,12 +59,10 @@ export function TeamsTable({
   const shown = rows.slice((shownPage - 1) * TEAMS_PER_PAGE, shownPage * TEAMS_PER_PAGE);
 
   return (
-    <section aria-labelledby="teams-heading">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h2 id="teams-heading" className="font-medium">
-          Teams
-        </h2>
-        {searchable ? (
+    <Section
+      title="Teams"
+      aside={
+        searchable ? (
           <Input
             type="search"
             aria-label="Filter teams"
@@ -65,9 +74,10 @@ export function TeamsTable({
             }}
             className="h-8 w-full sm:w-56"
           />
-        ) : null}
-      </div>
-      <Table className="min-w-[720px] tabular-nums">
+        ) : null
+      }
+    >
+      <Table className="tabular-nums">
         <TableHeader>
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id} className="hover:bg-transparent">
@@ -76,7 +86,7 @@ export function TeamsTable({
                 return (
                   <TableHead
                     key={header.id}
-                    className="px-0 first:pl-0 [&:not(:first-child)]:text-right"
+                    className={CELL}
                     aria-sort={
                       header.column.getCanSort() ? (sorted ? ARIA_SORT[sorted] : 'none') : undefined
                     }
@@ -105,14 +115,13 @@ export function TeamsTable({
           {shown.map((row) => (
             <TableRow
               key={row.id}
+              data-idle={row.original.runs === 0 || undefined}
+              className="group relative hover:bg-transparent data-idle:text-muted-foreground"
               // Rows glide to their new order when the range changes.
               style={{ viewTransitionName: CSS.escape(`team-${row.original.team}`) }}
             >
               {row.getAllCells().map((cell) => (
-                <TableCell
-                  key={cell.id}
-                  className="px-0 py-3 first:pl-0 [&:not(:first-child)]:pl-4 [&:not(:first-child)]:text-right"
-                >
+                <TableCell key={cell.id} className={CELL}>
                   <table.FlexRender cell={cell} />
                 </TableCell>
               ))}
@@ -126,6 +135,6 @@ export function TeamsTable({
       {rows.length > TEAMS_PER_PAGE ? (
         <TeamsPagination page={shownPage} total={rows.length} onPageChange={setPage} />
       ) : null}
-    </section>
+    </Section>
   );
 }

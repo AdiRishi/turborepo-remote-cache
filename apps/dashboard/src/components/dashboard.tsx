@@ -1,12 +1,12 @@
-import { RANGE_LABELS, tasks } from '@/lib/stats';
+import { useState } from 'react';
 
 import type { Stats, StatsRange } from '../../contract';
 
 import { Clients } from './clients';
-import { Hero, Timeline } from './hero';
+import { Hero } from './hero';
 import { RangeControl } from './range-control';
 import { Storage } from './storage';
-import { TaskBreakdown } from './task-breakdown';
+import { Tasks } from './task-cascade';
 import { TeamSheet } from './team-sheet';
 import { TeamsTable } from './teams-table';
 
@@ -22,34 +22,21 @@ export function Dashboard({
   team: string | null;
   onTeamChange: (team: string | null) => void;
 }) {
-  const { current } = stats.totals;
+  // The hour or day picked out on the timeline. Everything down to the tasks follows it.
+  const [active, setActive] = useState<number | null>(null);
+  const bucket = active === null ? undefined : stats.series[active];
   return (
-    <div className="pt-8 pb-24">
+    <div className="space-y-16 pt-6 sm:space-y-20 pb-28">
       <Hero
         stats={stats}
         control={<RangeControl range={stats.range.name} onChange={onRangeChange} />}
+        active={active}
+        onActiveChange={setActive}
       />
-      <div className="mt-16">
-        <Timeline stats={stats} />
-      </div>
-      <div className="mt-20">
-        {tasks(current) === 0 ? (
-          <p className="text-muted-foreground">
-            No tasks used the cache in the {RANGE_LABELS[stats.range.name].toLowerCase()}.
-          </p>
-        ) : (
-          <TaskBreakdown current={current} previous={stats.totals.previous} />
-        )}
-      </div>
-      {stats.teams.length > 1 ? (
-        <div className="mt-20">
-          <TeamsTable teams={stats.teams} onTeamOpen={onTeamChange} />
-        </div>
-      ) : null}
-      <div className="mt-20 grid gap-x-16 gap-y-12 border-t pt-10 lg:grid-cols-[1fr_2fr]">
-        <Storage stats={stats} />
-        <Clients stats={stats} />
-      </div>
+      <Tasks stats={stats} bucket={bucket} />
+      {stats.teams.length > 1 ? <TeamsTable teams={stats.teams} onTeamOpen={onTeamChange} /> : null}
+      <Clients stats={stats} />
+      <Storage stats={stats} />
       <TeamSheet stats={stats} team={team} onTeamChange={onTeamChange} />
     </div>
   );

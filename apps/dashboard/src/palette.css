@@ -51,3 +51,10 @@
 [data-theme='dark'] [data-dashboard] {
     color-scheme: dark;
 }
+
+/* Bars grow out of the timeline's centre line when a range first shows. */
+@keyframes time-bars-grow {
+    from {
+        transform: scaleY(0);
+    }
+}

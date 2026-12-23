@@ -7,15 +7,12 @@ import type { Activity } from '@turborepo-remote-cache/dashboard/contract';
 
 import { Delta } from '@turborepo-remote-cache/dashboard/components/delta';
 import {
+  Headline,
   KeyFigures,
-  TaskTimeMeter,
+  TimeLegend,
   Timeline,
 } from '@turborepo-remote-cache/dashboard/components/hero';
-import {
-  durationParts,
-  formatDuration,
-  relativeChange,
-} from '@turborepo-remote-cache/dashboard/lib/format';
+import { formatDuration, relativeChange } from '@turborepo-remote-cache/dashboard/lib/format';
 import { useTweened } from '@turborepo-remote-cache/dashboard/lib/motion';
 import { timeSaved } from '@turborepo-remote-cache/dashboard/lib/stats';
 import { useMemo } from 'react';
@@ -108,25 +105,17 @@ const LOOP = lastBeat(beats) + HOLD_MS;
 
 const savedAtStart = timeSaved(liveStats([]).totals.current);
 
+const ignoreActive = () => {};
+
 /** The dashboard's headline, with a chip for the time this morning's runs have saved so far. */
-function Headline({ saved, gained }: { saved: number; gained: number }) {
+function LiveHeadline({ saved, gained }: { saved: number; gained: number }) {
   const shown = useTweened(saved);
   const shownGain = useTweened(gained);
   return (
-    <div className="mt-7 flex flex-wrap items-end gap-x-4 gap-y-2">
-      <p className="text-[clamp(3.25rem,7vw,4.5rem)] leading-[0.85] font-semibold tracking-[-0.06em] tabular-nums">
-        <span className="sr-only">{formatDuration(saved)}</span>
-        {durationParts(shown).map(({ value, unit }) => (
-          <span key={unit} className="mr-[0.14em] inline-block last:mr-0" aria-hidden>
-            {value}
-            <span className="ml-[0.03em] text-[0.4em] font-medium tracking-normal text-muted-foreground">
-              {unit}
-            </span>
-          </span>
-        ))}
-      </p>
+    <div className="mt-6 flex flex-wrap items-end gap-x-4 gap-y-2">
+      <Headline ms={saved} shown={shown} className="text-[clamp(3.25rem,7vw,4.5rem)]" />
       <span
-        className={`mb-1 rounded-md bg-remote/15 px-2 py-0.5 text-sm font-medium text-remote tabular-nums transition-opacity duration-300 ${
+        className={`rounded-md bg-remote/15 px-2 py-0.5 text-sm font-medium text-remote tabular-nums transition-opacity duration-300 ${
           gained > 0 ? 'opacity-100' : 'opacity-0'
         }`}
       >
@@ -164,15 +153,17 @@ function LiveDashboard({ elapsed }: { elapsed: number }) {
             </span>
           </p>
         </div>
-        <Headline saved={saved} gained={saved - savedAtStart} />
+        <LiveHeadline saved={saved} gained={saved - savedAtStart} />
         <p className="mt-3 flex items-center gap-3 text-muted-foreground">
           saved in the last 24 hours
           <Delta change={change === null ? null : { ratio: change }} better="up" />
         </p>
       </div>
+      <div>
+        <TimeLegend activity={current} />
+        <Timeline stats={stats} active={null} onActiveChange={ignoreActive} className="h-72" />
+      </div>
       <KeyFigures current={current} previous={previous} />
-      <TaskTimeMeter current={current} previous={previous} />
-      <Timeline stats={stats} />
     </div>
   );
 }
@@ -202,7 +193,7 @@ export default function LiveCache() {
           A laptop runs turbo run build. Three tasks miss the cache, run, and upload their outputs,
           and the dashboard counts the work. A CI runner then runs the same command, replays all
           three tasks from the cache, and finishes in 1.2 seconds with FULL TURBO, while the
-          dashboard adds the 3 minutes 53 seconds it saved. Then the loop starts over.
+          dashboard adds the 3 minutes 54 seconds it saved. Then the loop starts over.
         </figcaption>
         <div aria-hidden="true" className="grid gap-y-5">
           {terminals.map((pane) => (
@@ -220,6 +211,7 @@ export default function LiveCache() {
         <Frame title="dashboard" detail="cache.acme.dev" active={active === 'dashboard'}>
           <div
             aria-hidden="true"
+            inert
             data-dashboard
             data-color-scheme="dark"
             className="h-full [--background:#0e1013] [--blume-font-body:'Geist_Variable',ui-sans-serif,system-ui,sans-serif] [--blume-font-mono:'Geist_Mono_Variable',ui-monospace,monospace] font-sans text-[15px] leading-normal text-foreground"
