@@ -1,5 +1,13 @@
 # turborepo-remote-cache-cf
 
+## 5.5.0
+
+### Minor Changes
+
+- [#1113](https://github.com/AdiRishi/turborepo-remote-cache/pull/1113) [`0a30f77`](https://github.com/AdiRishi/turborepo-remote-cache/commit/0a30f772815abf49c0666aa9b9b228a946e379d9) Thanks [@AdiRishi](https://github.com/AdiRishi)! - The dashboard has a new design built around its timeline. Bars above the line show time saved, and bars below it show time spent running tasks. Point at a day or an hour, or move to it with the arrow keys, and the headline, key figures and task breakdown show that period alone.
+  
+  The task breakdown now follows tasks from local caches to this server to a real run, and its changes compare rates instead of counts, so a busier month no longer looks like a worse one. Team activity bars share one scale, all client breakdowns are visible at once, and the teams table fits on phones.
+
 ## 5.4.0
 
 ### Minor Changes
