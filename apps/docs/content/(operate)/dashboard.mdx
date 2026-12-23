@@ -60,7 +60,7 @@ Leave `/v8/*` accessible to clients that send the bearer token. A browser login 
 
 ## When storage numbers update
 
-The [cleanup task](/retention) counts the remaining artifacts and their size. The dashboard shows no storage figures until the first cleanup runs.
+The [cleanup task](/retention) counts the remaining artifacts and their size. Point at the storage chart, or focus it and use the arrow keys, to see a measurement's size, its artifact count, and the change since the measurement before it. The dashboard shows no storage figures until the first cleanup runs.
 
 To refresh storage figures now, [run cleanup](/retention#run-expiry-on-demand). This also deletes expired objects. On Netlify and AWS Lambda, [schedule a daily cleanup](/retention#run-expiry-from-a-scheduler).
 
