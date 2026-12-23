@@ -3,6 +3,10 @@ import type { Activity, Stats, TeamActivity } from '../contract';
 const DAY = 86_400_000;
 const TO = Date.UTC(2026, 10, 4);
 
+// How busy each day is, against the rest. The days differ, so a test can tell which one it is looking at.
+const DAYS = [1, 0, 2, 3, 4, 8, 2];
+const WEEK = 20;
+
 const activity = (scale: number): Activity => ({
   localHits: 40 * scale,
   localMisses: 60 * scale,
@@ -25,16 +29,29 @@ export const team = (name: string, scale: number): TeamActivity => ({
   team: name,
   storedArtifacts: 100 * scale,
   storedBytes: 200_000_000 * scale,
-  timeSavedSeries: Array.from({ length: 7 }, (_, day) => 200_000 * scale * (day + 1)),
+  timeSavedSeries: DAYS.map((busyness) => (1_500_000 * scale * busyness) / WEEK),
 });
+
+/** The week before had half the runs, and the server answered fewer of its lookups. */
+const previousWeek: Activity = {
+  ...activity(10),
+  localHits: 400,
+  localMisses: 600,
+  remoteHits: 200,
+  remoteMisses: 400,
+  localTimeSavedMs: 4_000_000,
+  remoteTimeSavedMs: 6_000_000,
+};
 
 /** A week of stats on a server that the given teams share. */
 export const weekOfStats = (teams: TeamActivity[]): Stats => ({
   enabled: true,
   generatedAt: TO,
   range: { name: '7d', from: TO - 7 * DAY, to: TO, bucketMs: DAY },
-  totals: { current: activity(7), previous: activity(5) },
-  series: Array.from({ length: 7 }, (_, day) => ({ ...activity(1), start: TO - (7 - day) * DAY })),
+  totals: { current: activity(WEEK), previous: previousWeek },
+  series: DAYS.map((busyness, day) =>
+    Object.assign(activity(busyness), { start: TO - (7 - day) * DAY }),
+  ),
   allTime: { timeSavedMs: 90 * DAY, since: TO - 60 * DAY },
   storage: {
     expirationHours: 720,
@@ -44,11 +61,11 @@ export const weekOfStats = (teams: TeamActivity[]): Stats => ({
   teams,
   clients: {
     ci: [
-      { name: 'GitHub Actions', count: 40 },
-      { name: 'local', count: 30 },
+      { name: 'GITHUB_ACTIONS', count: 120 },
+      { name: 'local', count: 80 },
     ],
-    agents: [{ name: 'Claude Code', count: 14 }],
-    versions: [{ name: '2.9.0', count: 120 }],
-    platforms: [{ name: 'linux x64', count: 120 }],
+    agents: [{ name: 'claude-code', count: 40 }],
+    versions: [{ name: '2.9.0', count: 1200 }],
+    platforms: [{ name: 'linux x86_64', count: 1200 }],
   },
 });
