@@ -57,7 +57,8 @@ export function Invite({
       open={open}
       submit="Create a link"
       consequence={`Creates a link that gives someone access to ${organization.name}`}
-      ready={name.trim() !== '' && !invitation.isPending}
+      ready={name.trim() !== ''}
+      pending={invitation.isPending}
       onCancel={close}
       onSubmit={() => {
         invitation.mutate();

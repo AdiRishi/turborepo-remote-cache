@@ -80,7 +80,8 @@ export function NewKey({
       open={open}
       submit="Create key"
       consequence={`Creates a key that opens the cache of ${organization.name}`}
-      ready={name.trim() !== '' && !creation.isPending}
+      ready={name.trim() !== ''}
+      pending={creation.isPending}
       onCancel={close}
       onSubmit={() => {
         creation.mutate();

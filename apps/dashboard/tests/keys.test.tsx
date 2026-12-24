@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/react/agent';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { Role, Session } from '../contract';
 
@@ -75,6 +75,24 @@ describe('keys', () => {
         },
       ]);
     });
+  });
+
+  test('a key that is on its way cannot be cancelled, because nothing would show it', async () => {
+    startAccountsServer(as('reader'));
+    openPage('/keys');
+    await userEvent.click(await screen.findByRole('button', { name: 'New key' }));
+    const answer = window.fetch;
+    const arrival = Promise.withResolvers<undefined>();
+    vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+      await arrival.promise;
+      return answer(path, init);
+    });
+
+    await userEvent.type(screen.getByLabelText('Key name'), 'Desktop');
+    await userEvent.click(screen.getByRole('button', { name: 'Create key' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    arrival.resolve(undefined);
+    expect(await screen.findByLabelText('The key')).toBeTruthy();
   });
 
   test('an own key always ends, even after picking one for the organization', async () => {

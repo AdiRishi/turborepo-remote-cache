@@ -30,7 +30,8 @@ export function OrganizationComposer({
       open={open}
       submit={renaming ? 'Save the new name' : 'Create organization'}
       consequence={renaming ? `Renames ${renaming.name}` : 'Creates an organization'}
-      ready={title !== '' && title !== renaming?.name && !change.isPending}
+      ready={title !== '' && title !== renaming?.name}
+      pending={change.isPending}
       onCancel={onClose}
       onSubmit={() => {
         change.mutate(
