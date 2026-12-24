@@ -4,6 +4,7 @@ import type {
   ServerOverview,
 } from '@turborepo-remote-cache/dashboard/contract';
 
+import { useDatabase } from 'nitro/database';
 import { setTimeout } from 'node:timers/promises';
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -100,8 +101,7 @@ describe('signing in', () => {
     const phone = await signedIn(jane);
     expect(await idOf(phone)).toBe(await idOf(laptop));
 
-    const response = await laptop.write('POST', '/api/auth/sign-out');
-    expect(response.headers.get('location')).toBe('/sign-in');
+    expect((await laptop.write('POST', '/api/auth/sign-out')).status).toBe(204);
     expect(await laptop.viewer()).toBeNull();
     expect(await phone.viewer()).not.toBeNull();
   });
@@ -131,6 +131,27 @@ describe('signing in', () => {
 
     const end = await openBrowser(provider).signIn(jane);
     expect(end.searchParams.get('error')).toBe('domain_not_allowed');
+  });
+});
+
+describe('sign-ins that go wrong', () => {
+  test('a first sign-in that stops before the membership is stored is completed by the next', async () => {
+    const jane = someone();
+    const db = useDatabase();
+    await db.sql`ALTER TABLE members RENAME TO members_away`;
+    const failed = await openBrowser(provider).signIn(jane);
+    await db.sql`ALTER TABLE members_away RENAME TO members`;
+    expect(failed.href).toBe(`${ORIGIN}/sign-in?error=failed`);
+
+    expect(await rolesOf(await signedIn(jane))).toEqual([[expect.any(String), 'reader']]);
+  });
+
+  test('a provider that is down sends the browser back to the sign-in page', async () => {
+    vi.stubEnv('OIDC_ISSUER', 'http://127.0.0.1:9');
+    const start = await openBrowser(provider).write('POST', '/api/auth/sign-in');
+
+    expect(start.status).toBe(303);
+    expect(start.headers.get('location')).toBe('/sign-in?error=failed');
   });
 });
 
@@ -222,6 +243,8 @@ describe('managing people', () => {
     const browser = await signedIn(kofi);
     expect(await browser.viewer()).toMatchObject({ name: 'Kofi Mensah' });
     expect(await rolesOf(browser)).toEqual([['Acme Mobile', 'writer']]);
+    const people = async (): Promise<Person[]> => (await root.request(`${mobile}/people`)).json();
+    expect(await people()).toMatchObject([{ name: 'Kofi Mensah', signedIn: true }]);
   });
 
   test('only accepts addresses that could sign in', async () => {
@@ -285,6 +308,37 @@ describe('managing people', () => {
 
     await root.write('PATCH', path, { blocked: false });
     expect(await rolesOf(await signedIn(identity))).toEqual([[expect.any(String), 'reader']]);
+  });
+
+  test('a new address at the company keeps the person, and keeps them blocked', async () => {
+    const root = await signedIn(ROOT);
+    const jane = someone();
+    const before = await idOf(await signedIn(jane));
+    const renamed = { ...jane, email: `${crypto.randomUUID()}@acme.com` };
+    expect(await (await signedIn(renamed)).viewer()).toMatchObject({
+      id: before,
+      email: renamed.email,
+    });
+
+    // Someone who is given the old address is a different person.
+    const newcomer = await signedIn({ ...jane, sub: crypto.randomUUID() });
+    expect(await idOf(newcomer)).not.toBe(before);
+
+    await root.write('PATCH', `/api/server/people/${before}`, { blocked: true });
+    const renamedAgain = { ...jane, email: `${crypto.randomUUID()}@acme.com` };
+    const refused = await openBrowser(provider).signIn(renamedAgain);
+    expect(refused.searchParams.get('error')).toBe('blocked');
+  });
+
+  test('a server admin cannot be added, so no role outlives their place in ADMIN_EMAILS', async () => {
+    const root = await signedIn(ROOT);
+    const mobile = await createOrganization(root, 'Without Root');
+    const response = await root.write('POST', `${mobile}/people`, {
+      email: ROOT.email,
+      role: 'admin',
+    });
+    expect(response.status).toBe(409);
+    expect(await (await root.request(`${mobile}/people`)).json()).toEqual([]);
   });
 
   test('a server admin cannot be blocked', async () => {

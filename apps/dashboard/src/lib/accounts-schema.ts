@@ -30,6 +30,7 @@ export const PeopleSchema = v.array(
     name: v.string(),
     email: v.string(),
     role,
+    signedIn: v.boolean(),
     serverAdmin: v.boolean(),
   }),
 ) satisfies v.GenericSchema<unknown, Person[]>;

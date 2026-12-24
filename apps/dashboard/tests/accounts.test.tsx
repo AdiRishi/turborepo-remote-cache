@@ -185,6 +185,17 @@ describe('changes', () => {
   });
 });
 
+test('a sign-out that fails says so, and stays on the page', async () => {
+  startAccountsServer(as(JANE), { refusal: 'The server is busy' });
+  openPage('/people');
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Your account' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }));
+
+  expect(await screen.findByText("You're still signed in")).toBeTruthy();
+  expect(window.location.pathname).toBe('/people');
+});
+
 test('the log reads as sentences', async () => {
   startAccountsServer(as(JANE));
   openPage('/activity');

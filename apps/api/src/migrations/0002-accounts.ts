@@ -41,6 +41,8 @@ const createSignInTables: Migration = async (db) => {
     "updatedAt" TIMESTAMPTZ NOT NULL
   )`;
   await db.sql`CREATE INDEX IF NOT EXISTS "account_userId_idx" ON "account" ("userId")`;
+  // Better Auth refuses someone with two of these, which two first sign-ins at once would otherwise create.
+  await db.sql`CREATE UNIQUE INDEX IF NOT EXISTS "account_provider_idx" ON "account" ("providerId", "accountId")`;
   await db.sql`CREATE TABLE IF NOT EXISTS "verification" (
     "id" TEXT PRIMARY KEY,
     "identifier" TEXT NOT NULL,
@@ -67,6 +69,8 @@ const createOrganizationTables: Migration = async (db) => {
     PRIMARY KEY (organization_id, user_id)
   )`;
   await db.sql`CREATE INDEX IF NOT EXISTS members_user_id ON members (user_id)`;
+  // People whose first organization is settled, so that someone who is removed isn't added again.
+  await db.sql`CREATE TABLE IF NOT EXISTS placed_users (user_id TEXT PRIMARY KEY)`;
   await db.sql`CREATE TABLE IF NOT EXISTS blocked_users (
     user_id TEXT PRIMARY KEY,
     blocked_at BIGINT NOT NULL

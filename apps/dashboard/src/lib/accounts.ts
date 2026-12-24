@@ -100,8 +100,14 @@ export const useChange = () => {
 
 /** Ends the session, then loads the sign-in page afresh so nothing of this person's stays in memory. */
 export const signOut = async () => {
-  await fetch('/api/auth/sign-out', { method: 'POST', redirect: 'manual' });
-  window.location.assign('/sign-in');
+  try {
+    await request('/api/auth/sign-out', { method: 'POST' });
+    window.location.assign('/sign-in');
+  } catch (error) {
+    toast.error("You're still signed in", {
+      description: error instanceof Error ? error.message : undefined,
+    });
+  }
 };
 
 /** The signed-in person, or `null` when the server has no accounts. Sends everyone else to sign in. */

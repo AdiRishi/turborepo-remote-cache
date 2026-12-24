@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import { APIError } from 'better-auth/api';
 import { genericOAuth } from 'better-auth/plugins';
 import { kysely } from 'db0/integrations/kysely';
 
@@ -6,13 +7,13 @@ import type { AccountsConfig } from '../utils/config';
 import type { Database } from '../utils/stats';
 
 import { isAllowedEmail } from './email';
-import { isBlocked, joinDefaultOrganization } from './people';
+import { isBlocked, placeNewPerson } from './people';
 import { PROVIDER } from './provider';
 
-/** Runs on every sign-in, with the address the provider gave this time. The sign-in page explains each error. */
-const refuseSignIn =
-  (config: AccountsConfig, db: Database) =>
-  async ({
+/** Checks the address the provider gives at every sign-in. The sign-in page explains each error. */
+const refuseAddress =
+  (config: AccountsConfig) =>
+  ({
     user,
     source,
   }: {
@@ -23,11 +24,25 @@ const refuseSignIn =
     if (source.oauth?.profile?.email_verified === false) {
       return { error: 'email_not_verified', errorDescription: email };
     }
-    if (!isAllowedEmail(config, email)) {
-      return { error: 'domain_not_allowed', errorDescription: email };
-    }
-    return (await isBlocked(db, email)) ? { error: 'blocked', errorDescription: email } : undefined;
+    return isAllowedEmail(config, email)
+      ? undefined
+      : { error: 'domain_not_allowed', errorDescription: email };
   };
+
+/** Runs before each sign-in gets its session, once the provider's account is matched to a person. */
+const admit = async (db: Database, id: string) => {
+  const { rows } = await db.sql<{ rows: { name: string; email: string }[] }>`
+    SELECT "name", "email" FROM "user" WHERE "id" = ${id}`;
+  const [person] = rows;
+  if (!person) {
+    throw new Error('A session was created for someone who does not exist');
+  }
+  // By person, not by address, which a company can change.
+  if (await isBlocked(db, id)) {
+    throw new APIError('FORBIDDEN', { code: 'blocked', message: person.email });
+  }
+  await placeNewPerson(db, { id, name: person.name });
+};
 
 const companySignIn = ({ issuer, clientId, clientSecret }: AccountsConfig) =>
   genericOAuth({
@@ -40,7 +55,10 @@ const companySignIn = ({ issuer, clientId, clientSecret }: AccountsConfig) =>
         scopes: ['openid', 'email', 'profile'],
         pkce: true,
         requireIdTokenVerification: true,
-        // `refuseSignIn` turns away an email that the provider says is unverified. Some providers, such as
+        // Keeps the stored name and address current. Someone who later gets a former address of this person
+        // must not be matched to them.
+        overrideUserInfo: true,
+        // `refuseAddress` turns away an email that the provider says is unverified. Some providers, such as
         // Entra ID, leave the claim out.
         mapProfileToUser: ({ email, name }) => ({
           name: typeof name === 'string' && name !== '' ? name : String(email),
@@ -67,10 +85,10 @@ export const authOptions = (config: AccountsConfig, db: Database) => ({
   account: {
     updateAccountOnSignIn: false,
     // Links a person an admin added, or one whose first sign-in stopped halfway, by their email.
-    accountLinking: { trustedProviders: [PROVIDER], updateUserInfoOnLink: true },
+    accountLinking: { trustedProviders: [PROVIDER] },
   },
   user: {
-    validateUserInfo: refuseSignIn(config, db),
+    validateUserInfo: refuseAddress(config),
   },
   databaseHooks: {
     account: {
@@ -82,10 +100,8 @@ export const authOptions = (config: AccountsConfig, db: Database) => ({
           }),
       },
     },
-    user: {
-      create: {
-        after: (user: { id: string; name: string }) => joinDefaultOrganization(db, user),
-      },
+    session: {
+      create: { before: ({ userId }: { userId: string }) => admit(db, userId) },
     },
   },
   plugins: [companySignIn(config)],

@@ -1,5 +1,5 @@
 import { ROLES } from '@turborepo-remote-cache/dashboard/contract';
-import { defineHandler } from 'nitro';
+import { defineHandler, HTTPError } from 'nitro';
 import * as v from 'valibot';
 
 import { recordActivity, setRole } from '../../../../../accounts/people';
@@ -18,7 +18,9 @@ export default defineHandler(async (event) => {
   const person = await readOtherPerson(event);
   const { db } = accountsOf(event);
   const organization = organizationOf(event).id;
-  await setRole(db, organization, person.id, role);
+  if (!(await setRole(db, organization, person.id, role))) {
+    throw new HTTPError({ status: 404, message: 'This person is not in the organization' });
+  }
   await recordActivity(db, {
     organization,
     actor: viewerOf(event).name,

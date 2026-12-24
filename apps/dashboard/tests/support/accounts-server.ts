@@ -9,6 +9,7 @@ const person = (id: string, name: string, role: Person['role']): Person => ({
   name,
   email: `${id}@acme.com`,
   role,
+  signedIn: id !== 'sam',
   serverAdmin: id === 'jane',
 });
 

@@ -16,6 +16,12 @@ export const viewerOf = (event: H3Event) => guarded(event.context.viewer, 'viewe
 export const organizationOf = (event: H3Event) =>
   guarded(event.context.organization, 'organization');
 
+/** Sends a browser back to the sign-in page, which says that something went wrong on the way. */
+export const signInFailed = (error: unknown) => {
+  console.error('[accounts] A sign-in failed', error);
+  return new Response(null, { status: 303, headers: { location: '/sign-in?error=failed' } });
+};
+
 /** The person in the path. Nobody can change their own access, or a server admin's. */
 export const readOtherPerson = async (event: H3Event) => {
   const { config, db } = accountsOf(event);

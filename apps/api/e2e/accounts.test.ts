@@ -14,6 +14,12 @@ afterAll(() => provider.close());
 const newBrowser = () =>
   openBrowser(provider, { origin, transport: (path, init) => fetch(new URL(path, origin), init) });
 
+// First, while nothing has started Better Auth in the Worker yet.
+test('requests that arrive together on a cold server are all answered', async () => {
+  const viewers = await Promise.all(Array.from({ length: 12 }, () => newBrowser().viewer()));
+  expect(viewers).toEqual(viewers.map(() => null));
+});
+
 test('the built server signs people in, and an admin decides what they can do', async () => {
   const id = crypto.randomUUID();
   const jane = { sub: id, email: `${id}@acme.com`, name: 'Jane Okafor' };
@@ -34,14 +40,6 @@ test('the built server signs people in, and an admin decides what they can do', 
   await root.write('PATCH', `/api/server/people/${viewer?.id}`, { blocked: true });
   expect(await browser.viewer()).toBeNull();
   expect((await browser.signIn(jane)).searchParams.get('error')).toBe('blocked');
-});
-
-test('requests that arrive together on a cold server all find their session', async () => {
-  const browser = newBrowser();
-  await browser.signIn({ sub: 'root', email: 'root@acme.com', name: 'Root Admin' });
-
-  const viewers = await Promise.all(Array.from({ length: 12 }, () => browser.viewer()));
-  expect(viewers.map((viewer) => viewer?.email)).toEqual(viewers.map(() => 'root@acme.com'));
 });
 
 test.each(['/stats', '/stats/', '//stats', '/%73tats'])(

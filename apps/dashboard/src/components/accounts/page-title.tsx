@@ -17,7 +17,7 @@ export function PageTitle({
   return (
     <div className="pt-14 sm:pt-20">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-7">
-        <h1 className="-ml-[0.03em] text-[clamp(4rem,10vw,7rem)] leading-[0.85] font-semibold tracking-[-0.055em] tabular-nums">
+        <h1 className="-ml-[0.03em] text-[clamp(4rem,10vw,7rem)] leading-[0.85] font-semibold tracking-[-0.055em]">
           {count}
           <span className="ml-[0.3em] text-[0.42em] font-light tracking-[-0.02em] text-muted-foreground">
             {unit}

@@ -31,6 +31,8 @@ export interface Person {
   name: string;
   email: string;
   role: Role;
+  /** Whether they have ever signed in. An admin can add someone before they do. */
+  signedIn: boolean;
   /** Server admins are admins everywhere, so their role can't change here. */
   serverAdmin: boolean;
 }
