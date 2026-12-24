@@ -1,12 +1,10 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useCallback } from 'react';
 
 import { CommandPalette, RangeShortcuts } from '@/components/command-palette';
 import { Dashboard } from '@/components/dashboard';
 import { NoActivity, StatsDisabled } from '@/components/states';
-import { useRefreshFailureToast } from '@/hooks/use-refresh-failure-toast';
-import { statsQuery } from '@/lib/stats';
+import { useStats } from '@/hooks/use-stats';
 
 import type { StatsRange, Viewer } from '../../contract';
 
@@ -18,8 +16,7 @@ const Route = getRouteApi('/');
 export function UsageDashboard({ viewer }: { viewer: Viewer | null }) {
   const { range, team } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { data, isRefetchError, errorUpdatedAt, refetch } = useSuspenseQuery(statsQuery(range));
-  useRefreshFailureToast({ failed: isRefetchError, failedAt: errorUpdatedAt, retry: refetch });
+  const data = useStats(range);
   const changeRange = useCallback(
     (next: StatsRange) => {
       void navigate({

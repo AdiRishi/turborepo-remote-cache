@@ -34,19 +34,20 @@ export function ServerPersonRow({ person }: { person: ServerOverview['people'][n
         {person.organizations.join(', ')}
       </p>
       <div className="-mr-2.5 flex w-28 justify-end">
-        {person.serverAdmin ? (
-          <span className="mr-2.5 text-sm text-muted-foreground">Server admin</span>
-        ) : person.blocked ? (
+        {person.blocked ? (
           <Button
             variant="ghost"
             size="sm"
             aria-label={`Unblock ${person.name}`}
+            data-agent-confirm={`Lets ${person.name} use the server again`}
             onClick={() => {
               setBlocked(false);
             }}
           >
             Unblock
           </Button>
+        ) : person.serverAdmin ? (
+          <span className="mr-2.5 text-sm text-muted-foreground">Server admin</span>
         ) : (
           <Confirm
             trigger={

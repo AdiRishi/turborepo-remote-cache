@@ -32,13 +32,21 @@ export const DashboardSearch = v.object({
   ),
 });
 
+/** The server has accounts, and the person looking can't read its stats, or can't any more. */
+export class StatsDeniedError extends Error {
+  override name = 'StatsDeniedError';
+}
+
 export const statsQuery = (range: StatsRange) =>
   queryOptions({
     queryKey: ['stats', range],
     queryFn: async ({ signal }): Promise<StatsResponse> => {
       const response = await fetch(`/stats?range=${range}`, { signal });
       if (!response.ok) {
-        throw new Error(`The server answered ${response.status} ${response.statusText}`.trim());
+        const message = `The server answered ${response.status} ${response.statusText}`.trim();
+        throw response.status === 401 || response.status === 403
+          ? new StatsDeniedError(message)
+          : new Error(message);
       }
       return v.parse(StatsResponseSchema, await response.json());
     },

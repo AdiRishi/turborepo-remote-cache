@@ -74,7 +74,10 @@ const OVERVIEW: ServerOverview = {
 };
 
 /** Stands in for the server at the network. `changes` lists the writes the page sent. */
-export const startAccountsServer = (session: Session, { refusal }: { refusal?: string } = {}) => {
+export const startAccountsServer = (
+  session: Session,
+  { refusal, stats = 200 }: { refusal?: string; stats?: number } = {},
+) => {
   const changes: { method: string; path: string; body: unknown }[] = [];
   const reads = new Map<string, unknown>([
     ['/api/session', session],
@@ -85,6 +88,9 @@ export const startAccountsServer = (session: Session, { refusal }: { refusal?: s
     ['/stats?range=30d', weekOfStats([team('web', 3)])],
   ]);
   vi.stubGlobal('fetch', (path: string, { method = 'GET', body }: RequestInit = {}) => {
+    if (path.startsWith('/stats') && stats !== 200) {
+      return Promise.resolve(Response.json({ message: 'Sign in first' }, { status: stats }));
+    }
     if (method === 'GET') {
       return Promise.resolve(
         reads.has(path)

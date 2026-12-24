@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { redirect, useRouter } from '@tanstack/react-router';
+import { useCallback } from 'react';
 import * as v from 'valibot';
 
 import { toast } from '@/components/ui/toast';
@@ -75,10 +76,20 @@ interface Change {
   done: string;
 }
 
-/** Sends a change, then refreshes everything it could have altered. A refusal shows the server's reason. */
-export const useChange = () => {
+/** Asks the server again who is looking and what they can see, and moves them if they can't see this page. */
+export const useReloadAccounts = () => {
   const queryClient = useQueryClient();
   const router = useRouter();
+  return useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: ['accounts'] });
+    // The header shows the person and their organizations from the page's loader.
+    await router.invalidate();
+  }, [queryClient, router]);
+};
+
+/** Sends a change, then refreshes everything it could have altered. A refusal shows the server's reason. */
+export const useChange = () => {
+  const reloadAccounts = useReloadAccounts();
   return useMutation({
     mutationFn: ({ method, path, body }: Change) =>
       request(path, {
@@ -88,9 +99,7 @@ export const useChange = () => {
       }),
     onSuccess: async (_response, { done }) => {
       toast.success(done);
-      await queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      // The header shows the person and their organizations from the page's loader.
-      await router.invalidate();
+      await reloadAccounts();
     },
     onError: (error) => {
       toast.error("That didn't work", { description: error.message });

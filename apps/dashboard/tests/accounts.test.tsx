@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/react/agent';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 
 import type { Session, Viewer } from '../contract';
 
@@ -211,6 +211,35 @@ test('the log reads as sentences', async () => {
   ]);
 });
 
+test('usage makes way for the sign-in page when the session ends while it is open', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  startAccountsServer(as(READER));
+  openPage('/');
+  await screen.findByRole('radiogroup', { name: 'Time range' });
+  startAccountsServer(as(null), { stats: 401 });
+  await vi.advanceTimersByTimeAsync(60_000);
+
+  expect(await screen.findByRole('button', { name: 'Continue with Okta' })).toBeTruthy();
+});
+
+test('without accounts, a proxy that refuses the stats leaves them up with a notice', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  startAccountsServer({ accounts: false });
+  openPage('/');
+  await screen.findByRole('radiogroup', { name: 'Time range' });
+  startAccountsServer({ accounts: false }, { stats: 401 });
+  await vi.advanceTimersByTimeAsync(60_000);
+
+  expect(await screen.findByText("The stats didn't refresh")).toBeTruthy();
+  expect(screen.getByRole('radiogroup', { name: 'Time range' })).toBeTruthy();
+});
+
 describe('browser agents', () => {
   test.each([
     ['/people', 'Add someone'],
@@ -247,6 +276,10 @@ describe('browser agents', () => {
     for (const steps of attempts) {
       expect((await agent.act({ steps })).ok).toBe(false);
     }
+    openPage('/server');
+    await screen.findByRole('button', { name: 'Unblock Sam Whitlock' });
+    const unblock = { ref: 'Unblock Sam Whitlock', action: 'press' };
+    expect((await agent.act({ steps: [unblock] })).ok).toBe(false);
     expect(changes).toEqual([]);
   });
 });
