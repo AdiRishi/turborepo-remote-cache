@@ -184,7 +184,8 @@ export const createWorkspace = async () => {
         TURBO_REMOTE_CACHE_SIGNATURE_KEY: SIGNATURE_KEY,
         TURBO_TELEMETRY_DISABLED: '1',
         // Where `turbo login` keeps its token, apart from the one of whoever runs the tests.
-        XDG_CONFIG_HOME: `${dir}-config`,
+        TURBO_CONFIG_DIR_PATH: `${dir}-config`,
+        VERCEL_CONFIG_DIR_PATH: `${dir}-config`,
         E2E_MACHINE: name,
         ...env,
       },
@@ -213,11 +214,16 @@ export const createWorkspace = async () => {
         });
         let output = '';
         let approval: Promise<void> | undefined;
+        let refusal: unknown;
         const read = (chunk: Buffer) => {
           output += chunk.toString();
           const address = /Opening browser to (?<address>\S+)\s/u.exec(output)?.groups?.address;
           if (address !== undefined) {
-            approval ??= approve(address);
+            // `turbo` waits for the browser, which won't come back now.
+            approval ??= approve(address).catch((error: unknown) => {
+              refusal = error;
+              child.kill();
+            });
           }
         };
         child.stdout.on('data', read);
@@ -225,7 +231,7 @@ export const createWorkspace = async () => {
         await once(child, 'close');
         await approval;
         if (child.exitCode !== 0) {
-          throw new Error(`turbo login failed:\n${output}`);
+          throw new Error(`turbo login failed:\n${output}`, { cause: refusal });
         }
         return output;
       },
