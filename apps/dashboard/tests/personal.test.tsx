@@ -103,6 +103,15 @@ describe('joining', () => {
     expect(await headline()).toBe("This link doesn't work any more");
   });
 
+  test('text that could never be a code leads back to the field', async () => {
+    startAccountsServer(as(null, { setup: true }), { ticketStatus: 400 });
+    openPage('/join');
+
+    await userEvent.type(await screen.findByLabelText('Setup code'), 'pasted by mistake{Enter}');
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(screen.getByLabelText('Setup code')).toBeTruthy();
+  });
+
   test('the owner types the setup code, and can correct it', async () => {
     startAccountsServer(as(null, { setup: true }), { tickets });
     openPage('/sign-in');
@@ -116,6 +125,18 @@ describe('joining', () => {
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Create a passkey' }).disabled,
     ).toBe(true);
+  });
+
+  test('a code the server could not check can be tried again', async () => {
+    startAccountsServer(as(null, { setup: true }), { tickets, ticketStatus: 503 });
+    openPage('/join');
+    await userEvent.type(await screen.findByLabelText('Setup code'), 'the-setup-code{Enter}');
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    expect(await headline()).toBe("The server didn't answer");
+    startAccountsServer(as(null, { setup: true }), { tickets });
+    await userEvent.click(again);
+
+    expect(await screen.findByText(/You will be a server admin/u)).toBeTruthy();
   });
 
   test('someone who is signed in joins with one press', async () => {

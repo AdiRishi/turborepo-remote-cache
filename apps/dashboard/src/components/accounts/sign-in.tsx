@@ -10,7 +10,7 @@ import { Door } from './door';
 import { DoorButton, ProviderForm } from './door-buttons';
 
 const waysToJoin = ({ github, passkeys }: Extract<SignInMethods, { kind: 'personal' }>) =>
-  [github && 'use GitHub', passkeys && 'create a new passkey'].filter(Boolean).join(' or ');
+  [github && 'use GitHub', passkeys && 'use a passkey'].filter(Boolean).join(' or ');
 
 const refusal = (error: string, account: string | undefined, methods: SignInMethods) => {
   const provider = methods.kind === 'company' ? methods.provider : 'GitHub';
@@ -82,7 +82,7 @@ function PersonalChoices({
         <DoorButton
           disabled={signIn.isPending}
           onClick={() => {
-            signIn.mutate();
+            signIn.mutate(undefined);
           }}
         >
           Use a passkey

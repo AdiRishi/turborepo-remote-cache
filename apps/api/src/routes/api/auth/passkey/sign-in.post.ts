@@ -2,9 +2,11 @@ import { defineHandler } from 'nitro';
 import * as v from 'valibot';
 
 import { passkeysOf } from '../../../../accounts/request';
+import { TicketBody, withTicket } from '../../../../accounts/tickets';
 import { readJsonBody } from '../../../../utils/http';
 
 const Answer = v.object({
+  ticket: v.optional(TicketBody.entries.ticket),
   response: v.looseObject({
     id: v.string(),
     rawId: v.string(),
@@ -18,12 +20,12 @@ const Answer = v.object({
   }),
 });
 
-/** Signs in whoever the passkey belongs to. */
+/** Signs in whoever the passkey belongs to. Someone an admin invited back brings a ticket. */
 export default defineHandler(async (event) => {
   const { auth } = await passkeysOf(event);
-  const { response } = await readJsonBody(event, Answer);
+  const { response, ticket } = await readJsonBody(event, Answer);
   return auth.api.verifyPasskeyAuthentication({
-    headers: event.req.headers,
+    headers: ticket === undefined ? event.req.headers : withTicket(event.req.headers, ticket),
     body: { response },
     asResponse: true,
   });

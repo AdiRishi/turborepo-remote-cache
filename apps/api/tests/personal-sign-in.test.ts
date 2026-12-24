@@ -311,6 +311,12 @@ describe('people on a personal server', () => {
 
     await owner.write('DELETE', `${DEFAULT}/people/${before?.id}`);
     expect((await sam.usePasskey()).status).toBe(403);
+    expect((await sam.usePasskey('a-guess-that-is-long-enough')).status).toBe(403);
+    expect((await sam.usePasskey(await invite(owner, 'reader'))).status).toBe(200);
+    expect(await sam.viewer()).toMatchObject({
+      id: before?.id,
+      organizations: [{ role: 'reader' }],
+    });
   });
 
   test('are known by their GitHub ID, not by a username that can pass to someone else', async () => {
@@ -383,6 +389,11 @@ describe('company and personal sign-in', () => {
     ['both kinds at once', company, 'OIDC_ISSUER or PERSONAL_SIGN_IN, not both'],
     ['GitHub without its app', { GITHUB_CLIENT_ID: undefined }, 'needs GITHUB_CLIENT_ID'],
     ['a setup code that is easy to guess', { SETUP_CODE: '123456' }, 'SETUP_CODE'],
+    [
+      'passkeys at an address where browsers refuse them',
+      { SERVER_URL: 'http://cache.lan' },
+      'needs an https:// SERVER_URL',
+    ],
     ['a method that does not exist', { PERSONAL_SIGN_IN: 'password' }, 'PERSONAL_SIGN_IN'],
   ])('refuses to run with %s', async (_case, settings, reason) => {
     for (const [name, value] of Object.entries(settings)) {

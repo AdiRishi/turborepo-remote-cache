@@ -92,13 +92,22 @@ const PersonalSettings = v.pipe(
       });
       return NEVER;
     }
+    const { protocol, hostname, origin } = new URL(config.SERVER_URL);
+    const passkeys = config.PERSONAL_SIGN_IN.includes('passkey');
+    if (passkeys && protocol !== 'https:' && hostname !== 'localhost') {
+      addIssue({
+        message:
+          'PERSONAL_SIGN_IN with passkey needs an https:// SERVER_URL, or browsers refuse passkeys',
+      });
+      return NEVER;
+    }
     return {
       kind: 'personal' as const,
       github: usesGitHub && clientId && clientSecret ? { clientId, clientSecret } : undefined,
-      passkeys: config.PERSONAL_SIGN_IN.includes('passkey'),
+      passkeys,
       setupCode: config.SETUP_CODE,
       secret: config.AUTH_SECRET,
-      origin: new URL(config.SERVER_URL).origin,
+      origin,
     };
   }),
 );

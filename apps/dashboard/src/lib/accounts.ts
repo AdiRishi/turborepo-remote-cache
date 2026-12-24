@@ -35,10 +35,12 @@ export const OrganizationSearch = v.object({
 /** A request the server refused, with its reason and the code that names it. */
 export class RefusedError extends Error {
   override name = 'RefusedError';
+  readonly status: number;
   readonly code: string | undefined;
 
-  constructor(message: string, code?: string) {
+  constructor(status: number, message: string, code?: string) {
     super(message);
+    this.status = status;
     this.code = code;
   }
 }
@@ -46,8 +48,11 @@ export class RefusedError extends Error {
 const readProblem = async (response: Response) => {
   const body: unknown = await response.json().catch(() => undefined);
   return v.is(v.object({ message: v.string(), code: v.optional(v.string()) }), body)
-    ? new RefusedError(body.message, body.code)
-    : new RefusedError(`The server answered ${response.status} ${response.statusText}`.trim());
+    ? new RefusedError(response.status, body.message, body.code)
+    : new RefusedError(
+        response.status,
+        `The server answered ${response.status} ${response.statusText}`.trim(),
+      );
 };
 
 export const request = async (path: string, init?: RequestInit) => {
@@ -98,12 +103,15 @@ export const invitationsQuery = (id: string) =>
   readQuery(`${organizationPath(id)}/invitations`, PendingInvitationsSchema);
 export const passkeysQuery = readQuery('/api/passkeys', PasskeysSchema);
 
-/** What an invitation link or the setup code is for, or `undefined` when it no longer works. */
-export const readTicket = async (ticket: string): Promise<Invitation | undefined> => {
+/** What an invitation link or the setup code is for, or `null` when it doesn't work. */
+export const readTicket = async (ticket: string): Promise<Invitation | null> => {
   try {
     return v.parse(InvitationSchema, await (await postJson('/api/auth/ticket', { ticket })).json());
-  } catch {
-    return undefined;
+  } catch (error) {
+    if (error instanceof RefusedError && (error.status === 404 || error.status === 400)) {
+      return null;
+    }
+    throw error;
   }
 };
 

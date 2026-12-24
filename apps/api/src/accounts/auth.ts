@@ -34,7 +34,7 @@ const admit = async (db: Database, id: string) => {
 export const commonOptions = (
   config: AccountsConfig,
   db: Database,
-  welcome: (person: SignedInPerson) => Promise<void>,
+  welcome: (person: SignedInPerson, headers: Headers | undefined) => Promise<void>,
 ) => ({
   baseURL: config.origin,
   basePath: '/api/auth',
@@ -62,8 +62,11 @@ export const commonOptions = (
     },
     session: {
       create: {
-        before: async ({ userId }: { userId: string }) => {
-          await welcome(await admit(db, userId));
+        before: async (
+          { userId }: { userId: string },
+          context: { headers?: Headers | undefined } | null,
+        ) => {
+          await welcome(await admit(db, userId), context?.headers);
         },
       },
     },

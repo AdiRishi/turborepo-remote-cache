@@ -103,12 +103,15 @@ export const startAccountsServer = (
     tickets = {},
     overview = OVERVIEW,
     passkeyRefusal,
+    ticketStatus = 404,
   }: {
     refusal?: string;
     stats?: number;
     tickets?: Record<string, Invitation>;
     overview?: ServerOverview;
     passkeyRefusal?: { code: string; message: string };
+    /** 404 for tickets that don't work, or an error for all of them. */
+    ticketStatus?: number;
   } = {},
 ) => {
   const changes: { method: string; path: string; body: unknown }[] = [];
@@ -140,9 +143,9 @@ export const startAccountsServer = (
     if (path === '/api/auth/ticket') {
       const { ticket } = v.parse(v.object({ ticket: v.string() }), sent);
       return Promise.resolve(
-        tickets[ticket]
+        tickets[ticket] && ticketStatus === 404
           ? Response.json(tickets[ticket])
-          : Response.json({ message: 'Used' }, { status: 404 }),
+          : Response.json({ message: 'Used' }, { status: ticketStatus }),
       );
     }
     if (path === '/api/auth/passkey/sign-in-options') {

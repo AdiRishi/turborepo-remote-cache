@@ -24,9 +24,8 @@ export const stubGitHub = () => {
           ? Response.json({ name: null, email: null, avatar_url: 'x', ...account })
           : new Response(null, { status: 401 });
       }
-      // The server doesn't ask for this permission.
       case 'https://api.github.com/user/emails': {
-        return new Response(null, { status: 404 });
+        throw new Error("The server read someone's email addresses");
       }
       default: {
         return network(input, init);

@@ -27,14 +27,14 @@ const showProblem = (title: string) => (error: Error) => {
   }
 };
 
-/** Signs in with a passkey this device has. */
-const signInWithPasskey = async () => {
+/** Signs in with a passkey this device has. Someone an admin invited back brings a ticket. */
+const signInWithPasskey = async (ticket: string | undefined) => {
   const optionsJSON = v.parse(
     SignInOptions,
     await (await postJson('/api/auth/passkey/sign-in-options', {})).json(),
   );
   const response = await startAuthentication({ optionsJSON });
-  await postJson('/api/auth/passkey/sign-in', { response });
+  await postJson('/api/auth/passkey/sign-in', { response, ticket });
 };
 
 /** Creates a passkey for someone who joins with a ticket, or another one for whoever is signed in. */
@@ -47,12 +47,22 @@ const createPasskey = async (joining: { ticket: string; name: string } | undefin
   await postJson('/api/auth/passkey/register', { response });
 };
 
+/** Opens the dashboard for someone who just got in. */
+const useEnter = () => {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  return async () => {
+    await queryClient.invalidateQueries({ queryKey: ['accounts'] });
+    await navigate({ to: '/' });
+  };
+};
+
 export const usePasskeySignIn = () => {
-  const reloadAccounts = useReloadAccounts();
+  const enter = useEnter();
   const navigate = useNavigate();
   return useMutation({
     mutationFn: signInWithPasskey,
-    onSuccess: reloadAccounts,
+    onSuccess: enter,
     onError: async (error) => {
       // The passkey is fine, but its person isn't welcome. The sign-in page explains each reason.
       if (
@@ -68,19 +78,11 @@ export const usePasskeySignIn = () => {
 };
 
 export const usePasskeyCreation = () => {
-  const queryClient = useQueryClient();
+  const enter = useEnter();
   const reloadAccounts = useReloadAccounts();
-  const navigate = useNavigate();
   return useMutation({
     mutationFn: createPasskey,
-    onSuccess: async (_result, joining) => {
-      if (!joining) {
-        await reloadAccounts();
-        return;
-      }
-      await queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      await navigate({ to: '/' });
-    },
+    onSuccess: (_result, joining) => (joining ? enter() : reloadAccounts()),
     onError: showProblem("The passkey wasn't created"),
   });
 };

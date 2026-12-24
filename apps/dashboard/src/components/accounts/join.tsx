@@ -48,17 +48,34 @@ export function Join({
 }) {
   const [code, setCode] = useState('');
   const ticket = linked === '' ? code : linked;
-  const { data: invitation, isPending } = useQuery({
+  const {
+    data: invitation,
+    isPending,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['ticket', ticket],
-    queryFn: async () => (await readTicket(ticket)) ?? null,
+    queryFn: () => readTicket(ticket),
     enabled: ticket !== '',
     staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
   });
   if (ticket === '') {
     return <SetupCode host={host} onSubmit={setCode} />;
   }
   if (isPending) {
     return null;
+  }
+  if (isError) {
+    return (
+      <Door
+        long
+        title="The server didn't answer"
+        advice="Nothing was used up. Try again in a moment."
+      >
+        <DoorButton onClick={() => void refetch()}>Try again</DoorButton>
+      </Door>
+    );
   }
   if (!invitation) {
     return (

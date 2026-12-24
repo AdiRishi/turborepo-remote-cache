@@ -9,11 +9,16 @@ import { listMemberships } from './people';
 import { githubSignIn, notInvited, refuseUninvited, ticketFromGitHub } from './personal-github';
 import { passkeySignIn } from './personal-passkeys';
 import { readServerAdmins } from './server-admins';
-import { redeemTicket } from './tickets';
+import { readTicketHeader, redeemTicket } from './tickets';
 
 /** Uses the ticket someone brought, then refuses them unless they belong somewhere. */
-const admitToPersonal = async (config: PersonalConfig, db: Database, person: SignedInPerson) => {
-  const ticket = await ticketFromGitHub();
+const admitToPersonal = async (
+  config: PersonalConfig,
+  db: Database,
+  person: SignedInPerson,
+  headers: Headers | undefined,
+) => {
+  const ticket = (await ticketFromGitHub()) ?? readTicketHeader(headers);
   if (ticket !== undefined) {
     await redeemTicket(config, db, ticket, person);
   }
@@ -24,7 +29,7 @@ const admitToPersonal = async (config: PersonalConfig, db: Database, person: Sig
 };
 
 export const personalOptions = (config: PersonalConfig, db: Database) => ({
-  ...commonOptions(config, db, (person) => admitToPersonal(config, db, person)),
+  ...commonOptions(config, db, (person, headers) => admitToPersonal(config, db, person, headers)),
   account: { updateAccountOnSignIn: false, accountLinking: { enabled: false } },
   user: { validateUserInfo: refuseUninvited(config, db) },
   socialProviders: githubSignIn(config),

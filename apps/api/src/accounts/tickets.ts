@@ -21,6 +21,20 @@ const INVITATION_LASTS = 7 * 24 * 60 * 60 * 1000;
 export const hashTicket = (ticket: string) =>
   createHash('sha256').update(ticket).digest('base64url');
 
+const TICKET_HEADER = 'x-remote-cache-ticket';
+
+/** Carries the ticket of someone who signs in with a passkey through Better Auth, to where they are let in. */
+export const withTicket = (source: HeadersInit, ticket: string) => {
+  const headers = new Headers(source);
+  headers.set(TICKET_HEADER, encodeURIComponent(ticket));
+  return headers;
+};
+
+export const readTicketHeader = (headers: Headers | undefined) => {
+  const ticket = headers?.get(TICKET_HEADER);
+  return ticket ? hashTicket(decodeURIComponent(ticket)) : undefined;
+};
+
 const isSetupCode = ({ setupCode }: PersonalConfig, hash: string) =>
   setupCode !== undefined && hashTicket(setupCode) === hash;
 

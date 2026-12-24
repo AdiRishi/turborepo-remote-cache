@@ -17,13 +17,17 @@ export const openDevice = ({
 } = {}) => {
   const tab = opened ?? openTab({ origin, ...options });
 
-  const ceremony = async (path: string, answer: 'create' | 'get', body: object = {}) => {
+  const ceremony = async (
+    path: string,
+    answer: 'create' | 'get',
+    { body = {}, ...rest }: { body?: object | undefined; ticket?: string | undefined } = {},
+  ) => {
     const started = await tab.write('POST', `/api/auth/passkey/${path}-options`, body);
     if (!started.ok) {
       return started;
     }
     const response = authenticator[answer](await started.json());
-    return tab.write('POST', `/api/auth/passkey/${path}`, { response });
+    return tab.write('POST', `/api/auth/passkey/${path}`, { response, ...rest });
   };
 
   return {
@@ -31,8 +35,9 @@ export const openDevice = ({
     authenticator,
     /** Creates a passkey: a first one with a ticket, or another one for whoever is signed in. */
     createPasskey: (join?: { ticket: string; name: string }) =>
-      ceremony('register', 'create', join),
-    usePasskey: () => ceremony('sign-in', 'get'),
+      ceremony('register', 'create', { body: join }),
+    /** Signs in, and joins with a ticket on the way when there is one. */
+    usePasskey: (ticket?: string) => ceremony('sign-in', 'get', { ticket }),
     describe: async (ticket: string): Promise<Invitation | undefined> => {
       const response = await tab.write('POST', '/api/auth/ticket', { ticket });
       return response.ok ? response.json() : undefined;
