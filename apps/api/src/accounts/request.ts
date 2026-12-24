@@ -69,6 +69,21 @@ export const signInFailed = (error: unknown) => {
   return new Response(null, { status: 303, headers: { location: '/sign-in?error=failed' } });
 };
 
+/** The approval page of `turbo login`, which is the only one that people come back to after they sign in. */
+const LOGIN_PAGE = '/turborepo/token';
+
+/** Where a sign-in form asks to end. Anywhere else would let a link send people away from this server. */
+export const readDestination = (origin: string, form: Record<string, unknown>) => {
+  const next = typeof form.next === 'string' ? URL.parse(form.next, origin) : null;
+  return next?.origin === origin && next.pathname === LOGIN_PAGE ? next.href : origin;
+};
+
+/** The fields of a form, or none when the request has no form. */
+export const readForm = async (event: H3Event): Promise<Record<string, unknown>> => {
+  const type = event.req.headers.get('content-type') ?? '';
+  return type.includes('form') ? Object.fromEntries(await event.req.formData()) : {};
+};
+
 /** Sends the browser to the address where a provider signs people in. */
 export const leaveForProvider = async (
   start: () => Promise<{ headers: Headers; response: { url?: string | undefined } }>,

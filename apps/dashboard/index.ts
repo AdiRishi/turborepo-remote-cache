@@ -12,4 +12,7 @@ export const DASHBOARD_PAGES = [
   '/activity',
   '/passkeys',
   '/server',
+  // Where `turbo login` sends the browser, and where it sends it back to.
+  '/turborepo/token',
+  '/turborepo/success',
 ] as const;

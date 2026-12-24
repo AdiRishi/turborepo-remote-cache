@@ -2,7 +2,7 @@ import { defineHandler, HTTPError } from 'nitro';
 import * as v from 'valibot';
 
 import { usePersonalAuth } from '../../../accounts/instances';
-import { leaveForProvider, personalOf } from '../../../accounts/request';
+import { leaveForProvider, personalOf, readDestination, readForm } from '../../../accounts/request';
 import { hashTicket } from '../../../accounts/tickets';
 import { parseInput } from '../../../utils/http';
 
@@ -14,13 +14,14 @@ export default defineHandler(async (event) => {
   if (!config.github) {
     throw new HTTPError({ status: 404, message: 'GitHub sign-in is not turned on' });
   }
-  const { ticket } = parseInput(Form, Object.fromEntries(await event.req.formData()));
+  const form = await readForm(event);
+  const { ticket } = parseInput(Form, form);
   return leaveForProvider(async () => {
     const auth = await usePersonalAuth(config, db);
     return auth.api.signInSocial({
       body: {
         provider: 'github',
-        callbackURL: config.origin,
+        callbackURL: readDestination(config.origin, form),
         additionalData: ticket === '' ? {} : { ticket: hashTicket(ticket) },
       },
       headers: event.req.headers,
