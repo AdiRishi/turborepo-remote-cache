@@ -10,7 +10,7 @@ import { parseInput } from '../../utils/http';
 
 const Query = v.object({ organization: v.optional(v.pipe(v.string(), v.nonEmpty())) });
 
-/** Swaps the statement GitHub signed for a running workflow for a key that lasts as long as its job. */
+/** Swaps the statement GitHub signed for a running workflow for a key that outlasts its job. */
 export default defineHandler(async (event) => {
   forbidCaching(event);
   const accounts = await useAccounts(event);

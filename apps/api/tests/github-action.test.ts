@@ -56,11 +56,11 @@ test('the action hands the job’s key to the steps after it, and hides it from 
   expect(output).toContain(`turbo uses the cache of Mobile at ${server}`);
 });
 
-test('the action leaves the job to run without the cache when the server refuses it', async () => {
+test('the action lets the job go on when the server refuses it', async () => {
   const server = await listen(() => ({ status: 403, body: { message: 'No rule lets it in' } }));
   const { output, variables } = await runGitHubAction({ url: server }, await startJob());
   expect(variables).toEqual({});
-  expect(output).toMatch(/^::warning .*without the cache.*answered 403: No rule lets it in$/mu);
+  expect(output).toMatch(/^::warning .*got no key.*answered 403: No rule lets it in$/mu);
 });
 
 test('the action says which permission is missing', async () => {
