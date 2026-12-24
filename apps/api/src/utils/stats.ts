@@ -5,7 +5,8 @@ import { useDatabase } from 'nitro/database';
 
 import type { Inventory } from './inventory';
 
-import { migrate } from './migrate';
+import { STATS_SCHEMA } from '../migrations';
+import { migrateOnce } from './migrate';
 
 export type Database = ReturnType<typeof useDatabase>;
 
@@ -18,7 +19,7 @@ const TURBO_USER_AGENT = /^turbo (?<version>\S+) \S+ (?<os>\S+) (?<arch>\S+)/u;
 type CacheEvent = Omit<components['schemas']['CacheEvent'], 'sessionId'> &
   Partial<Pick<components['schemas']['CacheEvent'], 'sessionId'>>;
 
-let migrated: Promise<void> | undefined;
+const migrateStats = migrateOnce(STATS_SCHEMA);
 
 /** Returns the migrated stats database, or `undefined` when none is configured. */
 export const useStatsDatabase = async () => {
@@ -30,13 +31,7 @@ export const useStatsDatabase = async () => {
   } catch {
     return undefined;
   }
-  // Migrate once per isolate. Requests that arrive meanwhile wait for the same run, and a failed run is
-  // retried by the next request.
-  migrated ??= migrate(db).catch((error: unknown) => {
-    migrated = undefined;
-    throw error;
-  });
-  await migrated;
+  await migrateStats(db);
   return db;
 };
 

@@ -29,7 +29,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function Root() {
-  // Browser agents that support WebMCP can read and operate the page's controls. Nothing on it changes data.
+  // Browser agents that support WebMCP can read and operate the page's controls. The bridge refuses the ones
+  // marked `data-agent-confirm`, which change who has access, because nothing here can ask the person.
   useEffect(() => registerTools(createAgent(), { allow: () => true }), []);
   return (
     <>

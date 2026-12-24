@@ -21,9 +21,10 @@ export const RANGE_SHORTCUTS = {
   '90d': '4',
 } as const satisfies Record<StatsRange, string>;
 
-/** The dashboard's search parameters: the range it shows, and the team whose details are open. */
+/** The dashboard's search parameters: the range and organization it shows, and the team whose details are open. */
 export const DashboardSearch = v.object({
   range: v.optional(v.fallback(v.picklist(STATS_RANGES), '30d'), '30d'),
+  org: v.fallback(v.optional(v.string()), undefined),
   // The router parses `?team=123` as a number, and team names can be numeric.
   team: v.fallback(
     v.optional(v.pipe(v.union([v.string(), v.number()]), v.transform(String))),
@@ -31,13 +32,21 @@ export const DashboardSearch = v.object({
   ),
 });
 
+/** The server has accounts, and the person looking can't read its stats, or can't any more. */
+export class StatsDeniedError extends Error {
+  override name = 'StatsDeniedError';
+}
+
 export const statsQuery = (range: StatsRange) =>
   queryOptions({
     queryKey: ['stats', range],
     queryFn: async ({ signal }): Promise<StatsResponse> => {
       const response = await fetch(`/stats?range=${range}`, { signal });
       if (!response.ok) {
-        throw new Error(`The server answered ${response.status} ${response.statusText}`.trim());
+        const message = `The server answered ${response.status} ${response.statusText}`.trim();
+        throw response.status === 401 || response.status === 403
+          ? new StatsDeniedError(message)
+          : new Error(message);
       }
       return v.parse(StatsResponseSchema, await response.json());
     },

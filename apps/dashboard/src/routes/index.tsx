@@ -1,114 +1,36 @@
 import type { ErrorComponentProps } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
 
-import { useQueryErrorResetBoundary, useSuspenseQuery } from '@tanstack/react-query';
+import { useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 
-import { CommandPalette, RangeShortcuts } from '@/components/command-palette';
-import { Dashboard } from '@/components/dashboard';
-import { SiteHeader } from '@/components/site-header';
-import { LoadError, Loading, NoActivity, StatsDisabled } from '@/components/states';
-import { useRefreshFailureToast } from '@/hooks/use-refresh-failure-toast';
+import { PendingPage } from '@/components/pending-page';
+import { LoadError } from '@/components/states';
+import { UsageFrame } from '@/components/usage-frame';
+import { UsagePage } from '@/components/usage-page';
+import { currentOrganization, loadViewer } from '@/lib/accounts';
 import { DashboardSearch, statsQuery } from '@/lib/stats';
 
-import type { StatsRange } from '../../contract';
+import { DEFAULT_ORGANIZATION } from '../../contract';
 
 export const Route = createFileRoute('/')({
   validateSearch: DashboardSearch,
-  loaderDeps: ({ search }) => ({ range: search.range }),
-  loader: ({ context, deps }) =>
-    context.queryClient.query({ ...statsQuery(deps.range), staleTime: 'static' }),
-  component: DashboardPage,
+  loaderDeps: ({ search }) => ({ range: search.range, org: search.org }),
+  loader: async ({ context, deps }) => {
+    const stats = context.queryClient.query({ ...statsQuery(deps.range), staleTime: 'static' });
+    // Someone who isn't signed in can't read stats, and loadViewer sends them to sign in.
+    stats.catch(() => undefined);
+    const viewer = await loadViewer(context.queryClient);
+    if (!viewer || currentOrganization(viewer, deps.org)?.id === DEFAULT_ORGANIZATION) {
+      await stats;
+    }
+    return { viewer };
+  },
+  component: UsagePage,
   // The prerendered shell shows this until the first stats arrive, so it must not depend on them.
   pendingComponent: PendingPage,
   errorComponent: ErrorPage,
 });
-
-function PageFrame({
-  updatedAt,
-  actions,
-  children,
-}: {
-  updatedAt?: number;
-  actions?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="min-h-dvh">
-      <SiteHeader updatedAt={updatedAt} actions={actions} />
-      <main className="mx-auto max-w-6xl px-5 sm:px-8">{children}</main>
-    </div>
-  );
-}
-
-function DashboardPage() {
-  const { range, team } = Route.useSearch();
-  const navigate = Route.useNavigate();
-  const { data, isRefetchError, errorUpdatedAt, refetch } = useSuspenseQuery(statsQuery(range));
-  useRefreshFailureToast({ failed: isRefetchError, failedAt: errorUpdatedAt, retry: refetch });
-  const changeRange = useCallback(
-    (next: StatsRange) => {
-      void navigate({
-        search: (search) => ({ ...search, range: next }),
-        resetScroll: false,
-        viewTransition: true,
-      });
-    },
-    [navigate],
-  );
-  const changeTeam = useCallback(
-    (next: string | null) => {
-      void navigate({
-        search: (search) => ({ ...search, team: next ?? undefined }),
-        resetScroll: false,
-      });
-    },
-    [navigate],
-  );
-  if (!data.enabled) {
-    return (
-      <PageFrame>
-        <StatsDisabled />
-      </PageFrame>
-    );
-  }
-  if (data.allTime.since === null) {
-    return (
-      <PageFrame updatedAt={data.generatedAt}>
-        <NoActivity />
-      </PageFrame>
-    );
-  }
-  return (
-    <PageFrame
-      updatedAt={data.generatedAt}
-      actions={
-        <CommandPalette
-          teams={data.teams.map((activity) => activity.team)}
-          onRangeChange={changeRange}
-          onTeamOpen={changeTeam}
-        />
-      }
-    >
-      <RangeShortcuts onPick={changeRange} />
-      <Dashboard
-        stats={data}
-        onRangeChange={changeRange}
-        team={team ?? null}
-        onTeamChange={changeTeam}
-      />
-    </PageFrame>
-  );
-}
-
-function PendingPage() {
-  return (
-    <PageFrame>
-      <Loading />
-    </PageFrame>
-  );
-}
 
 function ErrorPage({ error }: ErrorComponentProps) {
   const router = useRouter();
@@ -118,13 +40,13 @@ function ErrorPage({ error }: ErrorComponentProps) {
     queryErrorResetBoundary.reset();
   }, [queryErrorResetBoundary]);
   return (
-    <PageFrame>
+    <UsageFrame>
       <LoadError
         error={error}
         onRetry={() => {
           void router.invalidate();
         }}
       />
-    </PageFrame>
+    </UsageFrame>
   );
 }

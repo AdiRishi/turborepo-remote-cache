@@ -28,6 +28,7 @@ catalog:
   '@ui-sdk/react': 0.1.0-beta.26
   '@vitejs/plugin-react': '^6.3.1'
   '@vitest/coverage-istanbul': '^5.1.2'
+  better-auth: '1.7.31'
   blume: '^2.3.2'
   class-variance-authority: '^0.7.1'
   cn: '^0.5.2'
@@ -35,6 +36,7 @@ catalog:
   dotenv-cli: '^11.1.0'
   files-sdk: 3.2.3
   jsdom: ^31.3.0
+  kysely: '^0.29.10'
   lucide-react: '^1.94.0'
   miniflare: 5.20261216.0
   nitro: 3.0.261211-rc

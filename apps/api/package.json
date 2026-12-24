@@ -20,7 +20,9 @@
   },
   "dependencies": {
     "@turborepo-remote-cache/files-sdk-kv": "workspace:*",
+    "better-auth": "catalog:",
     "files-sdk": "catalog:",
+    "kysely": "catalog:",
     "nitro": "catalog:",
     "valibot": "catalog:"
   },

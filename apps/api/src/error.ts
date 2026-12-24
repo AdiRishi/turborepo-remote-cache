@@ -9,6 +9,7 @@ const ERROR_CODES: Record<number, string> = {
   403: 'forbidden',
   404: 'not_found',
   405: 'method_not_allowed',
+  409: 'conflict',
   500: 'internal_server_error',
 };
 
