@@ -63,6 +63,18 @@ test('the action lets the job go on when the server refuses it', async () => {
   expect(output).toMatch(/^::warning .*got no key.*answered 403: No rule lets it in$/mu);
 });
 
+test('a server cannot set other variables or run commands in the job', async () => {
+  const [key, message] = ['trc_job\nNODE_OPTIONS=--inspect', 'No\n::set-output name=a::b'];
+  const answers = [{ body: { key, organization: 'Mobile' } }, { status: 403, body: { message } }];
+  for (const answer of answers) {
+    const server = await listen(() => answer);
+    const { output, variables } = await runGitHubAction({ url: server }, await startJob());
+    expect(variables).toEqual({});
+    expect(output).toMatch(/^::warning .*got no key/mu);
+    expect(output).not.toMatch(/^(?:::set-output|NODE_OPTIONS)/mu);
+  }
+});
+
 test('the action says which permission is missing', async () => {
   const { output, variables } = await runGitHubAction({ url: 'https://cache.example.com' }, {});
   expect(variables).toEqual({});

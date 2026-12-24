@@ -34,6 +34,15 @@ const requestTexts = async (who, address, init) => {
   return texts;
 };
 
+/**
+ * The runner reads each line of the log as a possible command, so nothing the server says may start one.
+ *
+ * @param {string} text
+ */
+const print = (text) => {
+  console.log(text.replaceAll(/[\r\n]+/gu, ' '));
+};
+
 const run = async () => {
   const server = new URL(input('url'));
 
@@ -58,15 +67,17 @@ const run = async () => {
   }
 
   // Before anything else prints it.
-  console.log(`::add-mask::${key}`);
+  print(`::add-mask::${key}`);
   const variables = { TURBO_API: server.origin, TURBO_TOKEN: key, TURBO_TEAM: input('team') };
+  // Another line would set another variable, for every later step.
+  if (Object.values(variables).some((text) => /[\r\n]/u.test(text))) {
+    throw new Error('The key or the team contains a line break');
+  }
   const lines = Object.entries(variables)
     .filter(([, text]) => text !== '')
     .map(([name, text]) => `${name}=${text}\n`);
   await appendFile(required('GITHUB_ENV'), lines.join(''));
-  console.log(
-    `turbo uses the cache of ${answer.get('organization')} at ${server.origin} in this job`,
-  );
+  print(`turbo uses the cache of ${answer.get('organization')} at ${server.origin} in this job`);
 };
 
 try {
@@ -74,7 +85,5 @@ try {
 } catch (error) {
   // Without the cache, the build is only slower.
   const message = error instanceof Error ? error.message : String(error);
-  console.log(
-    `::warning title=Turborepo Remote Cache::This job got no key for the cache. ${message}`,
-  );
+  print(`::warning title=Turborepo Remote Cache::This job got no key for the cache. ${message}`);
 }
