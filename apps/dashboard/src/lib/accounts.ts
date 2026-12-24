@@ -1,0 +1,134 @@
+import type { QueryClient } from '@tanstack/react-query';
+
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { redirect, useRouter } from '@tanstack/react-router';
+import * as v from 'valibot';
+
+import { toast } from '@/components/ui/toast';
+
+import type { Membership, Role, Session, Viewer } from '../../contract';
+
+import { ActivitySchema, PeopleSchema, ServerSchema, SessionSchema } from './accounts-schema';
+
+export const ROLE_OPTIONS = [
+  { value: 'reader', label: 'reader', description: 'Downloads cached results' },
+  { value: 'writer', label: 'writer', description: 'Downloads and uploads cached results' },
+  { value: 'admin', label: 'admin', description: 'Also manages people' },
+] as const satisfies readonly { value: Role; label: string; description: string }[];
+
+export const articleFor = (role: Role) => (role === 'admin' ? 'an' : 'a');
+
+/** The search parameter that every signed-in page keeps, so a link opens the organization it shows. */
+export const OrganizationSearch = v.object({
+  org: v.fallback(v.optional(v.string()), undefined),
+});
+
+const readProblem = async (response: Response) => {
+  const body: unknown = await response.json().catch(() => undefined);
+  return v.is(v.object({ message: v.string() }), body)
+    ? body.message
+    : `The server answered ${response.status} ${response.statusText}`.trim();
+};
+
+const request = async (path: string, init?: RequestInit) => {
+  const response = await fetch(path, init);
+  if (!response.ok) {
+    throw new Error(await readProblem(response));
+  }
+  return response;
+};
+
+const readQuery = <TSchema extends v.GenericSchema>(path: string, schema: TSchema) =>
+  queryOptions({
+    queryKey: ['accounts', path],
+    queryFn: async ({ signal }): Promise<v.InferOutput<TSchema>> =>
+      v.parse(schema, await (await request(path, { signal })).json()),
+  });
+
+export const sessionQuery = queryOptions({
+  queryKey: ['accounts', '/api/session'],
+  queryFn: async ({ signal }): Promise<Session> => {
+    const response = await fetch('/api/session', { signal });
+    // A host that serves these pages apart from the server may not forward `/api/` to it, and answers itself.
+    const json = response.headers.get('content-type')?.includes('application/json') ?? false;
+    if (response.status === 404 || !json) {
+      return { accounts: false };
+    }
+    if (!response.ok) {
+      throw new Error(await readProblem(response));
+    }
+    return v.parse(SessionSchema, await response.json());
+  },
+});
+export const serverQuery = readQuery('/api/server', ServerSchema);
+export const organizationPath = (id: string) => `/api/organizations/${encodeURIComponent(id)}`;
+export const peopleQuery = (id: string) =>
+  readQuery(`${organizationPath(id)}/people`, PeopleSchema);
+export const activityQuery = (id: string) =>
+  readQuery(`${organizationPath(id)}/activity`, ActivitySchema);
+
+interface Change {
+  method: 'POST' | 'PATCH' | 'DELETE';
+  path: string;
+  body?: object;
+  /** What the notice says once the server has made the change. */
+  done: string;
+}
+
+/** Sends a change, then refreshes everything it could have altered. A refusal shows the server's reason. */
+export const useChange = () => {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  return useMutation({
+    mutationFn: ({ method, path, body }: Change) =>
+      request(path, {
+        method,
+        body: body && JSON.stringify(body),
+        headers: { 'content-type': 'application/json' },
+      }),
+    onSuccess: async (_response, { done }) => {
+      toast.success(done);
+      await queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      // The header shows the person and their organizations from the page's loader.
+      await router.invalidate();
+    },
+    onError: (error) => {
+      toast.error("That didn't work", { description: error.message });
+    },
+  });
+};
+
+/** Ends the session, then loads the sign-in page afresh so nothing of this person's stays in memory. */
+export const signOut = async () => {
+  await fetch('/api/auth/sign-out', { method: 'POST', redirect: 'manual' });
+  window.location.assign('/sign-in');
+};
+
+/** The signed-in person, or `null` when the server has no accounts. Sends everyone else to sign in. */
+export const loadViewer = async (queryClient: QueryClient): Promise<Viewer | null> => {
+  const session = await queryClient.query({ ...sessionQuery, staleTime: 30_000 });
+  if (!session.accounts) {
+    return null;
+  }
+  if (!session.viewer) {
+    throw redirect({ to: '/sign-in' });
+  }
+  return session.viewer;
+};
+
+/** The organization in the address, or the person's first one. */
+export const currentOrganization = (viewer: Viewer, org: string | undefined) =>
+  viewer.organizations.find(({ id }) => id === org) ?? viewer.organizations[0];
+
+/** Loads a page that only an organization's admins can open, and sends everyone else to the dashboard. */
+export const loadAdminOrganization = async (
+  queryClient: QueryClient,
+  org: string | undefined,
+): Promise<{ viewer: Viewer; organization: Membership }> => {
+  const viewer = await loadViewer(queryClient);
+  const organization = viewer && currentOrganization(viewer, org);
+  if (!viewer || organization?.role !== 'admin') {
+    throw redirect({ to: '/', search: { org } });
+  }
+  return { viewer, organization };
+};

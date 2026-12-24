@@ -21,7 +21,7 @@ import { BrandMark, Lockup } from './brand';
 const DOCS_URL = 'https://turborepo-remote-cache.dev';
 
 /** A dot that pings once each time fresh stats arrive. */
-function LiveDot({ updatedAt }: { updatedAt: number }) {
+export function LiveDot({ updatedAt }: { updatedAt: number }) {
   return (
     <Tooltip type="label" toggleable>
       <TooltipTrigger className="relative flex size-7 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/60">

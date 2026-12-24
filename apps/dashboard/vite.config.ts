@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     port: 3001,
     // `pnpm dev` at the root also starts the API on port 3000.
-    proxy: { '/stats': 'http://localhost:3000' },
+    proxy: { '/stats': 'http://localhost:3000', '/api': 'http://localhost:3000' },
   },
   resolve: { tsconfigPaths: true },
   plugins: [

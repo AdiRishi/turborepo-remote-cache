@@ -23,6 +23,11 @@ export default defineConfig({
     'typescript/consistent-type-imports': ['error', { disallowTypeAnnotations: false }],
     'typescript/no-explicit-any': 'error',
     'typescript/no-import-type-side-effects': 'error',
+    // TanStack Router's loaders throw redirects.
+    'typescript/only-throw-error': [
+      'error',
+      { allow: [{ from: 'package', package: '@tanstack/router-core', name: 'Redirect' }] },
+    ],
     'typescript/prefer-readonly-parameter-types': 'off',
     'typescript/strict-boolean-expressions': 'off',
     'unicorn/no-useless-undefined': 'off',
@@ -43,7 +48,7 @@ export default defineConfig({
       },
     },
     {
-      files: ['**/tests/**/*.ts', 'apps/api/e2e/**/*.ts'],
+      files: ['**/tests/**/*.{ts,tsx}', 'apps/api/e2e/**/*.ts'],
       rules: {
         'eslint/max-lines': 'off',
         'eslint/max-lines-per-function': 'off',

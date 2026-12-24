@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { DatabaseZap, Radio, TriangleAlert } from 'lucide-react';
+import { DatabaseZap, Radio, TriangleAlert, UserRoundX } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -103,6 +103,37 @@ turbo run build`}
   );
 }
 
+export function NoOrganization({ email }: { email: string }) {
+  return (
+    <Notice
+      icon={UserRoundX}
+      title="You're not in an organization"
+      description={
+        <>
+          Ask an admin of this server to add <Code>{email}</Code>. This page shows their cache as
+          soon as they do.
+        </>
+      }
+    >
+      {null}
+    </Notice>
+  );
+}
+
+export function PageError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  return (
+    <Notice
+      icon={TriangleAlert}
+      title="This page didn't load"
+      description={error instanceof Error ? error.message : 'The request failed.'}
+    >
+      <Button variant="outline" onClick={onRetry}>
+        Load it again
+      </Button>
+    </Notice>
+  );
+}
+
 export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <Notice
@@ -119,7 +150,7 @@ export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => v
 
 export function Loading() {
   return (
-    <div className="pt-6 pb-28" aria-busy="true" aria-label="Loading stats">
+    <div className="pt-6 pb-28" aria-busy="true" aria-label="Loading">
       <Skeleton className="ml-auto h-8 w-50 rounded-full" />
       <Skeleton className="mt-10 h-28 w-[min(20rem,80%)]" />
       <Skeleton className="mt-7 h-6 w-48" />
