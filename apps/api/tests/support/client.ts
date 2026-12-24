@@ -5,17 +5,18 @@ import * as v from 'valibot';
 const baseUrl = process.env.CONTRACT_BASE_URL;
 
 export const TOKEN = 'test-token';
+export const READ_TOKEN = 'test-read-token';
 
 type Send = (path: string, init?: RequestInit) => Promise<Response>;
 
 export const send: Send = (path, init) =>
   baseUrl === undefined ? serverFetch(path, init) : fetch(new URL(path, baseUrl), init);
 
-/** Requests that carry the bearer token, sent through `transport`. */
-export const clientFor = (transport: Send) => {
+/** Requests that carry `token` as the bearer token, sent through `transport`. */
+export const clientFor = (transport: Send, token = TOKEN) => {
   const authorized = (path: string, init: RequestInit = {}) => {
     const headers = new Headers(init.headers);
-    headers.set('authorization', `Bearer ${TOKEN}`);
+    headers.set('authorization', `Bearer ${token}`);
     return transport(path, { ...init, headers });
   };
 

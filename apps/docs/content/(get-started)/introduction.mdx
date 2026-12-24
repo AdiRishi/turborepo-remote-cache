@@ -47,7 +47,7 @@ The default Worker stores artifacts in R2 and [dashboard](/dashboard) statistics
 
 <a id="one-token-opens-every-team" />
 
-**One token covers every team.** The server [checks the bearer token](/configuration#core-variables) on every request to `/v8/*` and `/internal/*`. Anyone with `TURBO_TOKEN` can download logs and outputs, upload artifacts, and [run cleanup](/retention#run-expiry-on-demand) across all teams. Use separate deployments with distinct tokens and storage for groups that need separate permissions.
+**One token covers every team.** The server [checks the bearer token](/configuration#core-variables) on every request to `/v8/*` and `/internal/*`. Anyone with `TURBO_TOKEN` can download logs and outputs, upload artifacts, and [run cleanup](/retention#run-expiry-on-demand) across all teams. An optional [read-only token](/connect-turbo#give-developers-read-only-access) can't store artifacts or run cleanup. Use separate deployments with distinct tokens and storage for groups that need separate permissions.
 
 **Clients can verify downloads.** With [artifact signing](/sign-artifacts), a token alone isn't enough to produce an artifact that other clients will accept. Keep the signing key on trusted machines.
 

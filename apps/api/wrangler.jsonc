@@ -12,7 +12,8 @@
       "enabled": true
     }
   },
-  // Set the bearer token with `wrangler secret put TURBO_TOKEN`.
+  // Set the bearer token with `wrangler secret put TURBO_TOKEN`, and optionally a read-only one with
+  // `wrangler secret put TURBO_READ_TOKEN`.
   "vars": {
     "BUCKET_OBJECT_EXPIRATION_HOURS": 720
   },

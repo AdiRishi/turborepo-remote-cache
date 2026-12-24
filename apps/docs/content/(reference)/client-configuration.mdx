@@ -13,8 +13,9 @@ Set these values on machines that run `turbo`. For settings on the cache server 
 </ResponseField>
 
 <ResponseField name="TURBO_TOKEN" type="string" required>
-    Bearer token that matches the server's `TURBO_TOKEN` secret. Set it in the environment or [save
-    it locally](/connect-turbo#save-the-token-locally). Never commit it to Git.
+    Bearer token that matches the server's `TURBO_TOKEN` secret, or its `TURBO_READ_TOKEN` for
+    [read-only access](/connect-turbo#give-developers-read-only-access). Set it in the environment
+    or [save it locally](/connect-turbo#save-the-token-locally). Never commit it to Git.
 </ResponseField>
 
 <ResponseField name="TURBO_TEAM" type="string">

@@ -17,6 +17,13 @@ The server validates each setting when it needs it. A missing or invalid require
     SHA-256 hashes of the supplied and configured tokens in constant time.
 </ResponseField>
 
+<ResponseField name="TURBO_READ_TOKEN" type="string">
+    Optional [read-only token](/connect-turbo#give-developers-read-only-access) for `/v8/*`. It
+    downloads artifacts from all teams. The server accepts its uploads without storing them, and
+    answers `403` on `/internal/*`. If it's empty or equals `TURBO_TOKEN`, every request to these
+    paths returns `500`.
+</ResponseField>
+
 <ResponseField name="BUCKET_OBJECT_EXPIRATION_HOURS" type="integer (>= 1)" default="720">
     Artifact retention window in whole hours. Also sets the write-time TTL for Workers KV. See
     [Retention and expiry](/retention).
@@ -96,12 +103,12 @@ A [custom storage adapter](/storage/custom-adapter) can read any additional vari
 
 ## HTTP endpoints
 
-| Endpoint                                | Auth         | Description                                                                                                                |
-| --------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `GET /`                                 | None         | Serves the [dashboard](/dashboard). [Lambda](/deploy/aws-lambda#verify-and-enable-stats) requires separate static hosting. |
-| `GET /stats`                            | None         | Returns dashboard analytics as JSON ([`/stats` details](/dashboard#read-the-stats-as-json)).                               |
-| `GET /ping`                             | None         | Returns `pong` for uptime and load-balancer health checks.                                                                 |
-| `/v8/artifacts` and its subpaths        | Bearer token | Official Turborepo Remote Cache v8 API. See the [API reference](/api).                                                     |
-| `POST /internal/delete-expired-objects` | Bearer token | [Deletes expired artifacts](/retention#run-expiry-on-demand) across all teams.                                             |
+| Endpoint                                | Auth          | Description                                                                                                                |
+| --------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `GET /`                                 | None          | Serves the [dashboard](/dashboard). [Lambda](/deploy/aws-lambda#verify-and-enable-stats) requires separate static hosting. |
+| `GET /stats`                            | None          | Returns dashboard analytics as JSON ([`/stats` details](/dashboard#read-the-stats-as-json)).                               |
+| `GET /ping`                             | None          | Returns `pong` for uptime and load-balancer health checks.                                                                 |
+| `/v8/artifacts` and its subpaths        | Bearer token  | Official Turborepo Remote Cache v8 API. See the [API reference](/api).                                                     |
+| `POST /internal/delete-expired-objects` | `TURBO_TOKEN` | [Deletes expired artifacts](/retention#run-expiry-on-demand) across all teams.                                             |
 
 CORS headers on `/v8/*` allow browser requests from any origin. Error responses return JSON in the form `{"code":"unauthorized","message":"Missing or invalid bearer token"}`.

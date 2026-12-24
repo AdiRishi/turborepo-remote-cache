@@ -6,6 +6,7 @@ import { isEvent } from 'nitro/h3';
 const ERROR_CODES: Record<number, string> = {
   400: 'bad_request',
   401: 'unauthorized',
+  403: 'forbidden',
   404: 'not_found',
   405: 'method_not_allowed',
   500: 'internal_server_error',
