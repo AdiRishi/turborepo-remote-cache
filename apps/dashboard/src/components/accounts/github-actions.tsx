@@ -100,7 +100,9 @@ export function GitHubActions({ organization }: { organization: Membership }) {
 steps:
   - uses: AdiRishi/turborepo-remote-cache/github-action@action-v1
     with:
-      url: ${window.location.origin}`}
+      url: ${window.location.origin}
+      organization: ${organization.id}
+      # team: my-team # if your turbo.json sets none`}
             </pre>
           </>
         )}

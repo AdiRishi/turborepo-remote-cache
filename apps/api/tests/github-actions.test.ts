@@ -33,7 +33,7 @@ type Browser = Awaited<ReturnType<typeof signedIn>>;
 
 const newRepository = () => {
   const id = crypto.randomUUID();
-  return { repository: `acme/${id}`, repository_id: id };
+  return { repository: `acme/${id}`, repository_id: id, repository_owner_id: 'acme' };
 };
 
 /** What GitHub says about a push to `main`, apart from what a test changes. */
@@ -187,12 +187,13 @@ describe('a job on GitHub', () => {
     }
   });
 
-  test('is recognized by its repository’s ID, so nobody can take over the name', async () => {
+  test('is recognized by its repository and owner, so nobody can take over the name', async () => {
     const root = await signedIn('root');
     const repository = newRepository();
     await allow(root, { repository: repository.repository.toUpperCase() });
     expect(await statusOf(repository)).toBe(201);
     expect(await statusOf({ ...repository, repository_id: 'another' })).toBe(403);
+    expect(await statusOf({ ...repository, repository_owner_id: 'buyer' })).toBe(403);
     expect(await statusOf({ ...repository, repository: 'acme/renamed' })).toBe(201);
   });
 
@@ -232,9 +233,10 @@ describe('a job on GitHub', () => {
 describe('the rules', () => {
   test('are for admins, who see them and what changed, and not the keys of each job', async () => {
     const root = await signedIn('root');
-    const { repository, repository_id } = newRepository();
+    const claims = newRepository();
+    const { repository } = claims;
     await allow(root, { repository, branch: 'main' });
-    await keyFor({ repository, repository_id });
+    await keyFor(claims);
     expect(await rulesOf(root, repository)).toMatchObject([{ branch: 'main', role: 'writer' }]);
     const keys: Key[] = await (await root.request('/api/organizations/default/keys')).json();
     expect(keys.map(({ name }) => name)).not.toContain(repository);

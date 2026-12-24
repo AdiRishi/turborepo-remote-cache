@@ -35,12 +35,13 @@ const requestTexts = async (who, address, init) => {
 };
 
 /**
- * The runner reads each line of the log as a possible command, so nothing the server says may start one.
+ * The runner takes `::` at the start of a line for a command, and `##[` anywhere, so nothing the server says may
+ * contain them there.
  *
  * @param {string} text
  */
 const print = (text) => {
-  console.log(text.replaceAll(/[\r\n]+/gu, ' '));
+  console.log(text.replaceAll(/[\r\n]+/gu, ' ').replaceAll('##[', '['));
 };
 
 const run = async () => {

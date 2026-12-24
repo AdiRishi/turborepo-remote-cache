@@ -110,6 +110,9 @@ test.skipIf(process.env.ACTIONS_ID_TOKEN_REQUEST_URL === undefined)(
     const rule = { repository: process.env.GITHUB_REPOSITORY, branch: null, role: 'writer' };
     expect((await owner.write('POST', rules, rule)).status).toBe(204);
     const { variables } = await runGitHubAction({ url: origin, team: 'team_ci' }, process.env);
+    // Without them, the build would use the other server of these tests, and pass.
+    expect(variables.TURBO_API).toBe(origin);
+    expect(variables.TURBO_TOKEN).toMatch(/^trc_/u);
 
     const workspace = await createWorkspace();
     onTestFinished(() => workspace.remove());

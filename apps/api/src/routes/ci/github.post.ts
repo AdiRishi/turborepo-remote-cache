@@ -10,7 +10,7 @@ import { parseInput } from '../../utils/http';
 
 const Query = v.object({ organization: v.optional(v.pipe(v.string(), v.nonEmpty())) });
 
-/** Swaps the statement GitHub signed for a running workflow for a key that outlasts its job. */
+/** Swaps the statement GitHub signed for a running workflow for a key that lasts six hours. */
 export default defineHandler(async (event) => {
   forbidCaching(event);
   const accounts = await useAccounts(event);
@@ -38,7 +38,7 @@ export default defineHandler(async (event) => {
   if (result.kind === 'refused') {
     throw new HTTPError({
       status: 403,
-      message: `No rule lets ${workflow.repository} in from ${workflow.ref} (${workflow.event_name})`,
+      message: `No rule lets ${workflow.repository} in from ${workflow.ref} (${workflow.event})`,
     });
   }
   return Response.json(

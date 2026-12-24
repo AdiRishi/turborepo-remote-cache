@@ -52,7 +52,7 @@ interface StoredRule extends CiRule {
 
 /** Every rule for a workflow's repository, in all organizations or only in one. */
 const findRules = async (db: Database, workflow: Workflow, organization = '') => {
-  const { repository, repository_id: id } = workflow;
+  const { repository, repositoryId: id } = workflow;
   // An admin only knows the name. The first workflow that uses it settles which repository that is, so that
   // nobody can take over the name later.
   await db.sql`UPDATE ci_rules SET repository_id = ${id}
