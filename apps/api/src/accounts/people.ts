@@ -9,7 +9,9 @@ import { DEFAULT_ORGANIZATION } from '@turborepo-remote-cache/dashboard/contract
 
 import type { Database } from '../utils/stats';
 
-type Member = Omit<Person, 'serverAdmin'>;
+import { passkeyAddress } from './personal-address';
+
+type Member = Omit<Person, 'serverAdmin' | 'account'> & { email: string };
 
 /** Adds a change to an organization's activity log, unless it already has an entry with this `id`. */
 export const recordActivity = (
@@ -69,20 +71,21 @@ export const listMemberships = async (db: Database, user: string) => {
 
 export const listPeople = async (db: Database, organization: string): Promise<Member[]> => {
   const { rows } = await db.sql<{
-    rows: (Omit<Member, 'signedIn'> & { account: string | null })[];
+    rows: (Omit<Member, 'signedIn'> & { account: string | null; passkey: string | null })[];
   }>`SELECT "user"."id" AS id, "user"."name" AS name, "user"."email" AS email, members.role AS role,
-      MIN("account"."id") AS account FROM members
+      MIN("account"."id") AS account, MIN("passkey"."id") AS passkey FROM members
     JOIN "user" ON "user"."id" = members.user_id
     LEFT JOIN "account" ON "account"."userId" = "user"."id"
+    LEFT JOIN "passkey" ON "passkey"."userId" = "user"."id"
     WHERE members.organization_id = ${organization}
     GROUP BY "user"."id", "user"."name", "user"."email", members.role
     ORDER BY "user"."name", "user"."id"`;
-  return rows.map(({ id, name, email, role, account }) => ({
+  return rows.map(({ id, name, email, role, account, passkey }) => ({
     id,
     name,
     email,
     role,
-    signedIn: account !== null,
+    signedIn: account !== null || passkey !== null,
   }));
 };
 
@@ -95,14 +98,33 @@ const findByEmail = async (db: Database, email: string) => {
   return rows[0];
 };
 
+const insertPerson = (
+  db: Database,
+  { id, name, email }: { id: string; name: string; email: string },
+) => {
+  const now = new Date().toISOString();
+  return db.sql`INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt")
+    VALUES (${id}, ${name}, ${email}, TRUE, ${now}, ${now}) ON CONFLICT ("email") DO NOTHING`;
+};
+
+/** Creates someone who is about to store their first passkey. */
+export const createPasskeyPerson = (db: Database, { id, name }: { id: string; name: string }) =>
+  insertPerson(db, { id, name, email: passkeyAddress(id) });
+
+/** Makes someone a member of an organization, and leaves the role they have if they already are one. */
+export const addMember = (
+  db: Database,
+  { organization, user, role }: { organization: string; user: string; role: Role },
+) =>
+  db.sql`INSERT INTO members (organization_id, user_id, role) VALUES (${organization}, ${user}, ${role})
+    ON CONFLICT (organization_id, user_id) DO NOTHING`;
+
 /** Creates someone who hasn't signed in. Their first sign-in finds them by email, and brings their name. */
 const createPerson = async (db: Database, email: string) => {
   const id = crypto.randomUUID();
-  const now = new Date().toISOString();
   // Placed first, so that they never join the first organization if the rest of this fails.
   await markPlaced(db, id);
-  await db.sql`INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt")
-    VALUES (${id}, ${email}, ${email}, TRUE, ${now}, ${now}) ON CONFLICT ("email") DO NOTHING`;
+  await insertPerson(db, { id, name: email, email });
 };
 
 /** Adds someone by email, and returns their name, or `undefined` when they are already in the organization. */

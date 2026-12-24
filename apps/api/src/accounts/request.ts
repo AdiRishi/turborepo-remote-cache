@@ -2,7 +2,11 @@ import type { H3Event } from 'nitro';
 
 import { HTTPError } from 'nitro';
 
+import type { CompanyConfig, PersonalConfig } from '../utils/config';
+
+import { usePersonalAuth } from './instances';
 import { findPerson } from './people';
+import { readServerAdmins } from './server-admins';
 
 const guarded = <T>(value: T | undefined, name: string): T => {
   if (value === undefined) {
@@ -16,6 +20,34 @@ export const viewerOf = (event: H3Event) => guarded(event.context.viewer, 'viewe
 export const organizationOf = (event: H3Event) =>
   guarded(event.context.organization, 'organization');
 
+const configOf = <TConfig>(event: H3Event, config: TConfig | undefined) => {
+  if (!config) {
+    throw new HTTPError({ status: 404, message: 'This server uses another way to sign in' });
+  }
+  return { config, db: accountsOf(event).db };
+};
+
+/** The settings of a server whose people sign in through their company. Others don't have the route. */
+export const companyOf = (event: H3Event) => {
+  const { config } = accountsOf(event);
+  return configOf<CompanyConfig>(event, config.kind === 'company' ? config : undefined);
+};
+
+/** The settings of a server whose people sign in with GitHub or a passkey. Others don't have the route. */
+export const personalOf = (event: H3Event) => {
+  const { config } = accountsOf(event);
+  return configOf<PersonalConfig>(event, config.kind === 'personal' ? config : undefined);
+};
+
+/** What the passkey routes need. A server without passkeys doesn't have them. */
+export const passkeysOf = async (event: H3Event) => {
+  const { config, db } = personalOf(event);
+  if (!config.passkeys) {
+    throw new HTTPError({ status: 404, message: 'Passkeys are not turned on' });
+  }
+  return { config, db, auth: await usePersonalAuth(config, db) };
+};
+
 /** The answer depends on the session cookie, which a cache between the server and the browser ignores. */
 export const forbidCaching = (event: H3Event) => {
   event.res.headers.set('cache-control', 'no-store');
@@ -28,18 +60,38 @@ export const signInFailed = (error: unknown) => {
   return new Response(null, { status: 303, headers: { location: '/sign-in?error=failed' } });
 };
 
+/** Sends the browser to the address where a provider signs people in. */
+export const leaveForProvider = async (
+  start: () => Promise<{ headers: Headers; response: { url?: string | undefined } }>,
+) => {
+  try {
+    const { headers, response } = await start();
+    if (response.url === undefined) {
+      throw new Error('The sign-in provider returned no address');
+    }
+    headers.set('location', response.url);
+    return new Response(null, { status: 303, headers });
+  } catch (error) {
+    return signInFailed(error);
+  }
+};
+
 /** The person in the path. Nobody can change their own access, or a server admin's. */
 export const readOtherPerson = async (event: H3Event) => {
-  const { config, db } = accountsOf(event);
-  const person = await findPerson(db, organizationOf(event).id, event.context.params?.person ?? '');
+  const accounts = accountsOf(event);
+  const person = await findPerson(
+    accounts.db,
+    organizationOf(event).id,
+    event.context.params?.person ?? '',
+  );
   if (!person) {
     throw new HTTPError({ status: 404, message: 'This person is not in the organization' });
   }
   if (person.id === viewerOf(event).id) {
     throw new HTTPError({ status: 400, message: "You can't change your own access" });
   }
-  if (config.adminEmails.includes(person.email)) {
-    throw new HTTPError({ status: 400, message: 'Server admins are set in ADMIN_EMAILS' });
+  if ((await readServerAdmins(accounts))(person)) {
+    throw new HTTPError({ status: 400, message: 'Server admins are admins of every organization' });
   }
   return person;
 };

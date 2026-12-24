@@ -1,7 +1,7 @@
 import { defineHandler } from 'nitro';
 
+import { useAuth } from '../../../../accounts/instances';
 import { accountsOf, signInFailed } from '../../../../accounts/request';
-import { useAuth } from '../../../../accounts/session';
 
 /** Where the company's sign-in page sends the browser back to. */
 export default defineHandler(async (event) => {

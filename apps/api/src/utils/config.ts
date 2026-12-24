@@ -46,18 +46,23 @@ const webAddress = v.pipe(
   v.regex(/^https?:/iu, 'Expected an address that starts with https:// or http://'),
 );
 
-const AccountsSettings = v.pipe(
+const HostedSettings = v.object({
+  AUTH_SECRET: v.pipe(v.string(), v.minLength(32)),
+  SERVER_URL: webAddress,
+});
+
+const CompanySettings = v.pipe(
   v.object({
+    ...HostedSettings.entries,
     OIDC_ISSUER: webAddress,
     OIDC_CLIENT_ID: nonEmptyString,
     OIDC_CLIENT_SECRET: nonEmptyString,
     OIDC_NAME: v.optional(nonEmptyString, 'your company account'),
-    AUTH_SECRET: v.pipe(v.string(), v.minLength(32)),
-    SERVER_URL: webAddress,
     ADMIN_EMAILS: commaSeparated,
     ALLOWED_EMAIL_DOMAINS: v.optional(commaSeparated),
   }),
   v.transform((config) => ({
+    kind: 'company' as const,
     issuer: config.OIDC_ISSUER.replace(/\/+$/u, ''),
     clientId: config.OIDC_CLIENT_ID,
     clientSecret: config.OIDC_CLIENT_SECRET,
@@ -69,7 +74,42 @@ const AccountsSettings = v.pipe(
   })),
 );
 
-export type AccountsConfig = v.InferOutput<typeof AccountsSettings>;
+const PersonalSettings = v.pipe(
+  v.object({
+    ...HostedSettings.entries,
+    PERSONAL_SIGN_IN: v.pipe(commaSeparated, v.array(v.picklist(['github', 'passkey']))),
+    GITHUB_CLIENT_ID: v.optional(nonEmptyString),
+    GITHUB_CLIENT_SECRET: v.optional(nonEmptyString),
+    // Whoever knows it can become a server admin, and nothing limits how often someone may guess.
+    SETUP_CODE: v.optional(v.pipe(v.string(), v.trim(), v.minLength(16), v.maxLength(200))),
+  }),
+  v.rawTransform(({ dataset: { value: config }, addIssue, NEVER }) => {
+    const { GITHUB_CLIENT_ID: clientId, GITHUB_CLIENT_SECRET: clientSecret } = config;
+    const usesGitHub = config.PERSONAL_SIGN_IN.includes('github');
+    if (usesGitHub && (clientId === undefined || clientSecret === undefined)) {
+      addIssue({
+        message: 'PERSONAL_SIGN_IN with github needs GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET',
+      });
+      return NEVER;
+    }
+    return {
+      kind: 'personal' as const,
+      github: usesGitHub && clientId && clientSecret ? { clientId, clientSecret } : undefined,
+      passkeys: config.PERSONAL_SIGN_IN.includes('passkey'),
+      setupCode: config.SETUP_CODE,
+      secret: config.AUTH_SECRET,
+      origin: new URL(config.SERVER_URL).origin,
+    };
+  }),
+);
+
+/** People sign in through their company's provider, which decides who still works there. */
+export type CompanyConfig = v.InferOutput<typeof CompanySettings>;
+
+/** People sign in with GitHub or a passkey, and join with an invitation link. */
+export type PersonalConfig = v.InferOutput<typeof PersonalSettings>;
+
+export type AccountsConfig = CompanyConfig | PersonalConfig;
 
 const ExpirationConfig = v.object({
   BUCKET_OBJECT_EXPIRATION_HOURS: v.optional(positiveInteger, 720),
@@ -113,8 +153,16 @@ const parseConfig = <TSchema extends v.GenericSchema>(
 export const readTokens = (env: PlatformEnv) => parseConfig(TokenConfig, env);
 
 /** The settings for accounts, or `undefined` when the server only uses tokens. */
-export const readAccountsConfig = (env: PlatformEnv): AccountsConfig | undefined =>
-  env.OIDC_ISSUER === undefined ? undefined : parseConfig(AccountsSettings, env);
+export const readAccountsConfig = (env: PlatformEnv): AccountsConfig | undefined => {
+  if (env.PERSONAL_SIGN_IN === undefined) {
+    return env.OIDC_ISSUER === undefined ? undefined : parseConfig(CompanySettings, env);
+  }
+  if (env.OIDC_ISSUER !== undefined) {
+    // Someone who leaves the company would keep their passkey or GitHub account.
+    throw configError('use OIDC_ISSUER or PERSONAL_SIGN_IN, not both');
+  }
+  return parseConfig(PersonalSettings, env);
+};
 
 export const readExpirationHours = (env: PlatformEnv) =>
   parseConfig(ExpirationConfig, env).BUCKET_OBJECT_EXPIRATION_HOURS;

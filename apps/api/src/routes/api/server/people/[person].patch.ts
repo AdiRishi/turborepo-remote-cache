@@ -15,7 +15,10 @@ export default defineHandler(async (event) => {
   if (!person) {
     throw new HTTPError({ status: 404, message: 'This person is not on the server' });
   }
-  if (blocked && person.serverAdmin) {
+  if (blocked && person.id === viewerOf(event).id) {
+    throw new HTTPError({ status: 400, message: "You can't block yourself" });
+  }
+  if (blocked && person.serverAdmin && accounts.config.kind === 'company') {
     throw new HTTPError({
       status: 400,
       message: 'Remove this person from ADMIN_EMAILS before you block them',

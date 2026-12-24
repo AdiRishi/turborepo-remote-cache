@@ -15,26 +15,65 @@ export interface Membership {
 export interface Viewer {
   id: string;
   name: string;
-  email: string;
+  /** What tells them apart from someone with the same name: an email address, `@username` or `Passkey`. */
+  account: string;
+  /** Whether they can sign in with passkeys, and so manage theirs. */
+  passkeys: boolean;
   serverAdmin: boolean;
   organizations: Membership[];
 }
 
-/**
- * The body of `GET /api/session`. `provider` names the account people sign in with. When the server is
- * `inviteOnly`, an admin has to add people before they can.
- */
+/** How people sign in. A server uses their company's provider, or GitHub and passkeys, but never both. */
+export type SignInMethods =
+  | {
+      kind: 'company';
+      /** Names the account people sign in with. */
+      provider: string;
+      /** Whether an admin has to add people before they can sign in. */
+      inviteOnly: boolean;
+    }
+  | {
+      kind: 'personal';
+      github: boolean;
+      passkeys: boolean;
+      /** Whether the setup code can still make someone a server admin. */
+      setup: boolean;
+    };
+
+/** The body of `GET /api/session`. */
 export type Session =
   | { accounts: false }
-  | { accounts: true; provider: string; inviteOnly: boolean; viewer: Viewer | null };
+  | { accounts: true; signIn: SignInMethods; viewer: Viewer | null };
+
+/** What someone can join with an invitation link or the setup code, from `POST /api/auth/ticket`. */
+export type Invitation =
+  | { kind: 'setup' }
+  | { kind: 'invitation'; name: string; role: Role; organization: string; invitedBy: string };
+
+/** An invitation link that nobody has used yet. The server can't show the link itself again. */
+export interface PendingInvitation {
+  id: string;
+  name: string;
+  role: Role;
+  expiresAt: number;
+}
+
+/** One of the viewer's own passkeys. */
+export interface Passkey {
+  id: string;
+  /** The password manager or device that keeps it, when the server recognizes it. */
+  name: string | null;
+  addedAt: number;
+}
 
 /** Someone in an organization. */
 export interface Person {
   id: string;
   name: string;
-  email: string;
+  /** An email address, `@username` or `Passkey`, as in `Viewer`. */
+  account: string;
   role: Role;
-  /** Whether they have ever signed in. An admin can add someone before they do. */
+  /** Whether they have ever signed in. An admin of a company's server can add someone before they do. */
   signedIn: boolean;
   /** Server admins are admins everywhere, so their role can't change here. */
   serverAdmin: boolean;
@@ -50,6 +89,9 @@ export const ActivityChangeSchema = v.variant('kind', [
   v.object({ kind: v.literal('organization-created'), subject }),
   v.object({ kind: v.literal('organization-renamed'), subject, name: v.string() }),
   v.object({ kind: v.literal('person-joined'), subject, role: v.picklist(ROLES) }),
+  v.object({ kind: v.literal('server-admin-joined'), subject }),
+  v.object({ kind: v.literal('person-invited'), subject, role: v.picklist(ROLES) }),
+  v.object({ kind: v.literal('invitation-cancelled'), subject }),
   v.object({ kind: v.literal('person-added'), subject, role: v.picklist(ROLES) }),
   v.object({ kind: v.literal('person-role-changed'), subject, role: v.picklist(ROLES) }),
   v.object({ kind: v.literal('person-removed'), subject }),
@@ -73,18 +115,21 @@ export interface ServerOverview {
   people: {
     id: string;
     name: string;
-    email: string;
+    account: string;
     organizations: string[];
     serverAdmin: boolean;
     blocked: boolean;
   }[];
-  signIn: {
-    provider: string;
-    issuer: string;
-    /** The domains whose addresses can sign in, or `null` when only people an admin has added can. */
-    domains: string[] | null;
-    admins: string[];
-  };
+  signIn:
+    | {
+        kind: 'company';
+        provider: string;
+        issuer: string;
+        /** The domains whose addresses can sign in, or `null` when only people an admin has added can. */
+        domains: string[] | null;
+        admins: string[];
+      }
+    | { kind: 'personal'; github: boolean; passkeys: boolean };
 }
 
 /** The organization that existing artifacts and stats belong to. */

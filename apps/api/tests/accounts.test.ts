@@ -94,8 +94,7 @@ describe('signing in', () => {
   test('the page can name the provider before anyone signs in', async () => {
     expect(await (await send('/api/session')).json()).toEqual({
       accounts: true,
-      provider: 'Okta',
-      inviteOnly: false,
+      signIn: { kind: 'company', provider: 'Okta', inviteOnly: false },
       viewer: null,
     });
   });
@@ -106,7 +105,7 @@ describe('signing in', () => {
 
     expect(await browser.viewer()).toMatchObject({
       name: 'Jane Okafor',
-      email: jane.email,
+      account: jane.email,
       serverAdmin: false,
       organizations: [{ id: 'default', role: 'reader' }],
     });
@@ -250,7 +249,7 @@ describe('without ALLOWED_EMAIL_DOMAINS', () => {
     await invite(stranger.email);
     expect(await rolesOf(await signedIn(stranger))).toEqual([[expect.any(String), 'writer']]);
     const session = await (await send('/api/session')).json();
-    expect(session).toMatchObject({ inviteOnly: true });
+    expect(session).toMatchObject({ signIn: { inviteOnly: true } });
   });
 
   test('someone an admin removes cannot sign in again until they are added back', async () => {
@@ -261,7 +260,7 @@ describe('without ALLOWED_EMAIL_DOMAINS', () => {
     await signedIn(member);
     const people: Person[] = await (await root.request(PEOPLE)).json();
     for (const { email } of [invited, member]) {
-      const id = people.find((person) => person.email === email)?.id;
+      const id = people.find((person) => person.account === email)?.id;
       expect((await root.write('DELETE', `${PEOPLE}/${id}`)).status).toBe(204);
     }
 
@@ -431,7 +430,7 @@ describe('managing people', () => {
       expect((await browser.write('DELETE', path)).status).toBe(400);
     }
     const people: Person[] = await (await jane.request(PEOPLE)).json();
-    expect(people.find(({ email }) => email === ROOT.email)).toMatchObject({
+    expect(people.find(({ account }) => account === ROOT.email)).toMatchObject({
       role: 'admin',
       serverAdmin: true,
     });
@@ -459,7 +458,7 @@ describe('managing people', () => {
     const renamed = { ...jane, email: `${crypto.randomUUID()}@acme.com` };
     expect(await (await signedIn(renamed)).viewer()).toMatchObject({
       id: before,
-      email: renamed.email,
+      account: renamed.email,
     });
 
     await root.write('PATCH', `/api/server/people/${before}`, { blocked: true });
@@ -510,7 +509,7 @@ describe('managing people', () => {
     const email = `${crypto.randomUUID()}@acme.com`;
     await root.write('POST', PEOPLE, { email, role: 'writer' });
     const people: Person[] = await (await root.request(PEOPLE)).json();
-    const invitation = people.find((person) => person.email === email);
+    const invitation = people.find((person) => person.account === email);
     const janeId = await idOf(laptop);
     await root.write('PATCH', `/api/server/people/${invitation?.id}`, { blocked: true });
 
@@ -625,13 +624,14 @@ test('server admins see every organization, person and sign-in setting', async (
 
   const overview: ServerOverview = await (await root.request('/api/server')).json();
   expect(overview.organizations[0]).toMatchObject({ id: 'default' });
-  expect(overview.people.find(({ email }) => email === jane.email)).toMatchObject({
+  expect(overview.people.find(({ account }) => account === jane.email)).toMatchObject({
     name: 'Jane Okafor',
     organizations: [overview.organizations[0]?.name],
     serverAdmin: false,
     blocked: false,
   });
   expect(overview.signIn).toEqual({
+    kind: 'company',
     provider: 'Okta',
     issuer: provider.issuer,
     domains: ['acme.com', 'acme.dev'],

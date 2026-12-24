@@ -4,7 +4,7 @@ import * as v from 'valibot';
 
 import { isAllowedEmail } from '../../../../../accounts/address';
 import { addPerson, recordActivity } from '../../../../../accounts/people';
-import { accountsOf, organizationOf, viewerOf } from '../../../../../accounts/request';
+import { companyOf, organizationOf, viewerOf } from '../../../../../accounts/request';
 import { readJsonBody } from '../../../../../utils/http';
 
 const NewPerson = v.object({
@@ -13,7 +13,7 @@ const NewPerson = v.object({
 });
 
 export default defineHandler(async (event) => {
-  const { config, db } = accountsOf(event);
+  const { config, db } = companyOf(event);
   const organization = organizationOf(event).id;
   const { email, role } = await readJsonBody(event, NewPerson);
   if (!isAllowedEmail(config, email)) {

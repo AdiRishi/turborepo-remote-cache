@@ -1,25 +1,18 @@
 import { defineHandler } from 'nitro';
 
+import { useCompanyAuth } from '../../../accounts/instances';
 import { PROVIDER } from '../../../accounts/provider';
-import { accountsOf, signInFailed } from '../../../accounts/request';
-import { useAuth } from '../../../accounts/session';
+import { companyOf, leaveForProvider } from '../../../accounts/request';
 
 /** Sends the browser to the company's sign-in page. */
-export default defineHandler(async (event) => {
-  const accounts = accountsOf(event);
-  try {
-    const auth = await useAuth(accounts);
-    const { headers, response } = await auth.api.signInSocial({
-      body: { provider: PROVIDER, callbackURL: accounts.config.origin },
+export default defineHandler((event) => {
+  const { config, db } = companyOf(event);
+  return leaveForProvider(async () => {
+    const auth = await useCompanyAuth(config, db);
+    return auth.api.signInSocial({
+      body: { provider: PROVIDER, callbackURL: config.origin },
       headers: event.req.headers,
       returnHeaders: true,
     });
-    if (response.url === undefined) {
-      throw new Error('The sign-in provider returned no address');
-    }
-    headers.set('location', response.url);
-    return new Response(null, { status: 303, headers });
-  } catch (error) {
-    return signInFailed(error);
-  }
+  });
 });

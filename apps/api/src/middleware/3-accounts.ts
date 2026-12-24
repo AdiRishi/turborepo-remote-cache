@@ -2,10 +2,11 @@ import type { Membership, Viewer } from '@turborepo-remote-cache/dashboard/contr
 
 import { defineHandler, HTTPError } from 'nitro';
 
-import type { Accounts } from '../accounts/session';
+import type { Accounts } from '../accounts/accounts';
 
+import { useAccounts } from '../accounts/accounts';
 import { forbidCaching } from '../accounts/request';
-import { readViewer, useAccounts } from '../accounts/session';
+import { readViewer } from '../accounts/session';
 
 declare module 'nitro/h3' {
   interface H3EventContext {
@@ -24,6 +25,10 @@ const forbidden = (message: string) => new HTTPError({ status: 403, message });
 
 /** Refuses a person who may not use this path, and returns the organization it is about, if any. */
 const authorize = (viewer: Viewer, pathname: string): Membership | undefined => {
+  // Everyone manages their own passkeys, and the handlers only read theirs.
+  if (/^\/api\/passkeys(?:\/|$)/u.test(pathname)) {
+    return undefined;
+  }
   const id = ORGANIZATION_PATH.exec(pathname)?.groups?.id;
   if (id === undefined) {
     if (viewer.serverAdmin) {
@@ -40,8 +45,8 @@ const authorize = (viewer: Viewer, pathname: string): Membership | undefined => 
 
 /**
  * Guards the dashboard's API. People sign in with a cookie, which never works on `/v8/` or `/internal/`.
- * Every path under `/api/organizations/<id>` needs an admin of that organization, and the rest need a server
- * admin. `/stats` checks for itself, because it is public until accounts are on.
+ * Every path under `/api/organizations/<id>` needs an admin of that organization, `/api/passkeys` needs anyone
+ * who is signed in, and the rest need a server admin. `/stats` checks for itself, because it is public until accounts are on.
  */
 export default defineHandler(async (event) => {
   const { pathname } = event.url;

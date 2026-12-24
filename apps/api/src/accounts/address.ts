@@ -1,14 +1,14 @@
-import type { AccountsConfig } from '../utils/config';
+import type { CompanyConfig } from '../utils/config';
 import type { Database } from '../utils/stats';
 
 import { PROVIDER } from './provider';
 
 /** Whether the server's settings accept this address. Without a list of domains, they accept any. */
-export const isAllowedEmail = ({ allowedDomains }: AccountsConfig, email: string) =>
+export const isAllowedEmail = ({ allowedDomains }: CompanyConfig, email: string) =>
   allowedDomains?.includes(email.slice(email.lastIndexOf('@') + 1).toLowerCase()) ?? true;
 
 /** Whether someone nobody has added may join. Without a list of domains, only server admins may. */
-export const mayJoin = ({ allowedDomains, adminEmails }: AccountsConfig, email: string) =>
+export const mayJoin = ({ allowedDomains, adminEmails }: CompanyConfig, email: string) =>
   allowedDomains !== undefined || adminEmails.includes(email.toLowerCase());
 
 /** Whether the provider says that nobody has confirmed this address. Some send the claim as text. */
@@ -29,9 +29,9 @@ const acceptInvitation = async (db: Database, invitation: string, person: string
 };
 
 /** A provider's own ID for someone can mean another person at the next provider, so we store it with its source. */
-const accountPrefix = ({ issuer, clientId }: AccountsConfig) => `${issuer} ${clientId} `;
+const accountPrefix = ({ issuer, clientId }: CompanyConfig) => `${issuer} ${clientId} `;
 
-export const accountIdOf = (config: AccountsConfig, subject: string) =>
+export const accountIdOf = (config: CompanyConfig, subject: string) =>
   accountPrefix(config) + subject;
 
 /**
@@ -39,7 +39,7 @@ export const accountIdOf = (config: AccountsConfig, subject: string) =>
  * matches people by address when it doesn't know the subject, but a company can give an address to someone new.
  */
 export const settleAddress = async (
-  config: AccountsConfig,
+  config: CompanyConfig,
   db: Database,
   { subject, email }: { subject: string; email: string },
 ) => {
