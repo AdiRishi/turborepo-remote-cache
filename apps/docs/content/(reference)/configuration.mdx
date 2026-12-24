@@ -20,7 +20,8 @@ The server validates each setting when it needs it. A missing or invalid require
 <ResponseField name="TURBO_READ_TOKEN" type="string">
     Optional [read-only token](/connect-turbo#give-developers-read-only-access) for `/v8/*`. It
     downloads artifacts from all teams. The server accepts its uploads without storing them, and
-    answers `403` on `/internal/*`. It must differ from `TURBO_TOKEN`.
+    answers `403` on `/internal/*`. If it's empty or equals `TURBO_TOKEN`, every request to these
+    paths returns `500`.
 </ResponseField>
 
 <ResponseField name="BUCKET_OBJECT_EXPIRATION_HOURS" type="integer (>= 1)" default="720">

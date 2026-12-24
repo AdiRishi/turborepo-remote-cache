@@ -69,6 +69,8 @@ pnpm --filter @turborepo-remote-cache/api exec wrangler secret put TURBO_READ_TO
 
 Developers set this value as their `TURBO_TOKEN`. They restore what CI built, and the server never stores what they upload. Keep the server's `TURBO_TOKEN` in CI, and only in jobs that run trusted code.
 
+If developers already have the server's `TURBO_TOKEN`, change it on the server and in CI. Until you do, they can still write to the cache.
+
 With `turbo` 2.11.11 or later, builds print `Remote caching enabled (read-only)` and skip uploads. Earlier versions still send them, and the server discards them.
 
 Everyone who uses the read-only token shares it. To remove one person's access, change the secret.
