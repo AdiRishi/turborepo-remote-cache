@@ -164,6 +164,35 @@ describe('usage stats', () => {
   });
 });
 
+describe('a read-only token', () => {
+  test('restores what others built, and shares nothing it builds itself', async () => {
+    const team = randomTeam();
+    const producer = await workspace.clone('producer', { team });
+    const reader = await workspace.clone('reader', {
+      team,
+      env: { TURBO_TOKEN: 'test-read-token' },
+    });
+    const next = await workspace.clone('next', { team });
+    await producer.build();
+    await reader.write('packages/lib-03/src/index.txt', 'changed\n');
+    await next.write('packages/lib-03/src/index.txt', 'changed\n');
+
+    const run = await reader.build();
+    expect(run.output).toContain('Remote caching enabled (read-only)');
+    expect(cacheSources(run.tasks)).toEqual({
+      ...forEachPackage('REMOTE'),
+      'lib-03': 'MISS',
+      app: 'MISS',
+    });
+
+    expect(cacheSources((await next.build()).tasks)).toEqual({
+      ...forEachPackage('REMOTE'),
+      'lib-03': 'MISS',
+      app: 'MISS',
+    });
+  });
+});
+
 describe('misconfiguration', () => {
   test('a wrong token leaves the build working and tells the user the token failed', async () => {
     const machine = await workspace.clone('misconfigured', {

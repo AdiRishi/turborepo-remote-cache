@@ -13,11 +13,11 @@ The browser check below sends your token to the server URL you enter. Verify the
 
 If `turbo` doesn't print `Remote caching enabled`, look for one of these warnings.
 
-| Turborepo message                                                                | Likely cause                                            |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `Remote caching disabled (TURBO_TOKEN set without TURBO_TEAM)`                   | No team slug or team ID is configured.                  |
-| `Remote caching unavailable (Authentication failed ...)`                         | Client `TURBO_TOKEN` doesn't match the server's secret. |
-| `Remote caching unavailable (Could not connect to "https://cache.example.com/")` | Wrong URL or trailing slash in `apiUrl` / `TURBO_API`.  |
+| Turborepo message                                                                | Likely cause                                              |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `Remote caching disabled (TURBO_TOKEN set without TURBO_TEAM)`                   | No team slug or team ID is configured.                    |
+| `Remote caching unavailable (Authentication failed ...)`                         | Client `TURBO_TOKEN` doesn't match a token on the server. |
+| `Remote caching unavailable (Could not connect to "https://cache.example.com/")` | Wrong URL or trailing slash in `apiUrl` / `TURBO_API`.    |
 
 To check from the machine where the build fails, set `TURBO_TOKEN` in your shell and replace the example URL below.
 
@@ -29,7 +29,7 @@ curl --fail-with-body \
   "$CACHE_URL/v8/artifacts/status"
 ```
 
-Expect `pong` followed by `{"status":"enabled"}`.
+Expect `pong` followed by `{"status":"enabled"}`. A [read-only token](/connect-turbo#give-developers-read-only-access) adds `"readOnly":true`.
 
 <Accordion>
     <AccordionItem title="DNS, TLS, or connection error">
@@ -41,7 +41,8 @@ Expect `pong` followed by `{"status":"enabled"}`.
         `/v8/*`. Allow bearer-authenticated requests through `/v8/*`.
     </AccordionItem>
     <AccordionItem title="HTTP 401 Unauthorized">
-        `TURBO_TOKEN` is missing or doesn't match the server's `TURBO_TOKEN` secret.
+        `TURBO_TOKEN` is missing or doesn't match the server's `TURBO_TOKEN` or `TURBO_READ_TOKEN`
+        secret.
     </AccordionItem>
     <AccordionItem title="HTTP 500 Server Error">
         Check server logs for `Invalid server configuration:`. See [The server returns
@@ -57,9 +58,9 @@ A successful `/ping` confirms that the server is running. The status endpoint ch
 
 ## Builds keep missing
 
-[Run a task twice with only the remote cache enabled](/connect-turbo#check-that-hits-come-from-the-server). A local hit skips the upload, so other machines can still miss.
+[Run a task twice with only the remote cache enabled](/connect-turbo#check-that-hits-come-from-the-server). A local hit skips the upload, so other machines can still miss. If the run prints `Remote caching enabled (read-only)`, that machine uses the [read-only token](/connect-turbo#give-developers-read-only-access) and shares nothing it builds.
 
-If the second run misses, look for the artifact's `PUT` request in the [server logs](/observability). A successful upload returns `202`. If it failed, [check the upload limits](#uploads-fail).
+If the second run misses, look for the artifact's `PUT` request in the [server logs](/observability). A successful upload returns `202`. Uploads sent with a read-only token also return `202`, but the server doesn't store them. If the upload failed, [check the upload limits](#uploads-fail).
 
 If the task hits on one machine and misses on another, run `npm exec -- turbo run build --summarize` on both. Compare the task hashes and `cache.source` in the JSON files under `.turbo/runs/`.
 

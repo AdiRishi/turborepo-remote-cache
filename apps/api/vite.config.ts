@@ -19,6 +19,7 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     env: {
       TURBO_TOKEN: 'test-token',
+      TURBO_READ_TOKEN: 'test-read-token',
     },
   },
 });

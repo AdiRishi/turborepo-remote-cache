@@ -1,22 +1,19 @@
 import { defineHandler, HTTPError } from 'nitro';
-import { createHash, timingSafeEqual } from 'node:crypto';
 
-import { readToken } from '../utils/config';
-import { eventEnv } from '../utils/env';
-
-const PROTECTED_PREFIXES = ['/v8/', '/internal/'];
-
-const sha256 = (value: string) => createHash('sha256').update(value).digest();
+import { authenticate } from '../utils/access';
 
 export default defineHandler((event) => {
-  if (!PROTECTED_PREFIXES.some((prefix) => event.url.pathname.startsWith(prefix))) {
+  const { pathname } = event.url;
+  const internal = pathname.startsWith('/internal/');
+  if (!internal && !pathname.startsWith('/v8/')) {
     return;
   }
-  const expected = readToken(eventEnv(event));
-  const token = /^Bearer\s+(?<token>\S+)$/iu.exec(event.req.headers.get('authorization') ?? '')
-    ?.groups?.token;
-  // Hashing gives both sides the same length, which timingSafeEqual requires.
-  if (token === undefined || !timingSafeEqual(sha256(token), sha256(expected))) {
+  const access = authenticate(event);
+  if (access === undefined) {
     throw new HTTPError({ status: 401, message: 'Missing or invalid bearer token' });
   }
+  if (internal && access !== 'full') {
+    throw new HTTPError({ status: 403, message: 'A read-only token cannot use this endpoint' });
+  }
+  event.context.access = access;
 });

@@ -59,7 +59,23 @@ Select your provider in the [configuration generator](#generate-your-config). Co
 
 Only expose secrets to jobs that run trusted code. If you keep the URL and team out of Git, [set them in the environment](/client-configuration#environment-only-setup) too.
 
+## Give developers read-only access
+
+To let only CI fill the cache, set a second secret named `TURBO_READ_TOKEN` on the server. Use a different random value from `TURBO_TOKEN`.
+
+```sh
+pnpm --filter @turborepo-remote-cache/api exec wrangler secret put TURBO_READ_TOKEN
+```
+
+Developers set this value as their `TURBO_TOKEN`. They restore what CI built, and the server never stores what they upload. Keep the server's `TURBO_TOKEN` in CI, and only in jobs that run trusted code.
+
+With `turbo` 2.11.11 or later, builds print `Remote caching enabled (read-only)` and skip uploads. Earlier versions still send them, and the server discards them.
+
+Everyone who uses the read-only token shares it. To remove one person's access, change the secret.
+
 ## Check that hits come from the server
+
+Use a token that can write, or run the task in CI first. With a [read-only token](#give-developers-read-only-access), both runs miss until CI has built the same inputs.
 
 You can test the token and storage access here before running a build. Verify the URL before entering your token. Your browser sends it directly to that server.
 
@@ -69,4 +85,4 @@ You can test the token and storage access here before running a build. Verify th
 
 ## Enable artifact signing
 
-Anyone with `TURBO_TOKEN` can replace cached files. [Set up artifact signing](/sign-artifacts) so `turbo` only restores artifacts signed with your team's separate key.
+Anyone with the server's `TURBO_TOKEN` can replace cached files. [Set up artifact signing](/sign-artifacts) so `turbo` only restores artifacts signed with your team's separate key.

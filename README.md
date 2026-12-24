@@ -112,7 +112,7 @@ Drop the flag for everyday builds so `turbo` checks the local cache first. See t
 
 [Connect your teammates and CI](https://turborepo-remote-cache.dev/connect-turbo) using the same URL, team name, and token.
 
-- Anyone with `TURBO_TOKEN` can read and write every team's artifacts. [Enable artifact signing](https://turborepo-remote-cache.dev/sign-artifacts) so `turbo` verifies downloads with a separate key.
+- Anyone with `TURBO_TOKEN` can read and write every team's artifacts. [Give developers a read-only token](https://turborepo-remote-cache.dev/connect-turbo#give-developers-read-only-access) if only CI should fill the cache. [Enable artifact signing](https://turborepo-remote-cache.dev/sign-artifacts) so `turbo` verifies downloads with a separate key.
 - The dashboard at `/` and its data at `/stats` are public by default. [Restrict access to both](https://turborepo-remote-cache.dev/dashboard#restrict-access) to keep team names and usage private.
 - [Update your deployment](https://turborepo-remote-cache.dev/update) to pick up new releases. Your copy doesn't pull in upstream changes automatically.
 

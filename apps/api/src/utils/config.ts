@@ -20,7 +20,13 @@ const booleanFlag = v.union([
   ),
 ]);
 
-const TokenConfig = v.object({ TURBO_TOKEN: nonEmptyString });
+const TokenConfig = v.pipe(
+  v.object({ TURBO_TOKEN: nonEmptyString, TURBO_READ_TOKEN: v.optional(nonEmptyString) }),
+  v.check(
+    ({ TURBO_TOKEN, TURBO_READ_TOKEN }) => TURBO_TOKEN !== TURBO_READ_TOKEN,
+    'TURBO_READ_TOKEN must differ from TURBO_TOKEN, which can also write',
+  ),
+);
 
 const ExpirationConfig = v.object({
   BUCKET_OBJECT_EXPIRATION_HOURS: v.optional(positiveInteger, 720),
@@ -61,7 +67,7 @@ const parseConfig = <TSchema extends v.GenericSchema>(
   return result.output;
 };
 
-export const readToken = (env: PlatformEnv) => parseConfig(TokenConfig, env).TURBO_TOKEN;
+export const readTokens = (env: PlatformEnv) => parseConfig(TokenConfig, env);
 
 export const readExpirationHours = (env: PlatformEnv) =>
   parseConfig(ExpirationConfig, env).BUCKET_OBJECT_EXPIRATION_HOURS;

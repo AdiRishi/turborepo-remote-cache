@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { authorized, randomHash } from './support/client';
+import { authorized, clientFor, randomHash, READ_TOKEN, send, TOKEN } from './support/client';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -13,6 +13,12 @@ const artifact = `/v8/artifacts/${randomHash()}`;
 
 test.each([
   ['an empty TURBO_TOKEN', { TURBO_TOKEN: '' }, '/v8/artifacts/status', 'TURBO_TOKEN'],
+  [
+    'a TURBO_READ_TOKEN that equals TURBO_TOKEN',
+    { TURBO_READ_TOKEN: TOKEN },
+    '/v8/artifacts/status',
+    'TURBO_READ_TOKEN must differ',
+  ],
   ['no artifact storage', {}, artifact, 'no artifact storage'],
   [
     'an S3_ENDPOINT that is not a URL',
@@ -46,4 +52,12 @@ test.each([
   });
   const logged = log.mock.calls.map(([error]) => String(error)).join('\n');
   expect(logged).toMatch(new RegExp(`Invalid server configuration: .*${reason}`, 'su'));
+});
+
+test('accepts only TURBO_TOKEN when no TURBO_READ_TOKEN is set', async () => {
+  vi.stubEnv('TURBO_READ_TOKEN', undefined);
+
+  expect((await authorized('/v8/artifacts/status')).status).toBe(200);
+  const reader = clientFor(send, READ_TOKEN);
+  expect((await reader.authorized('/v8/artifacts/status')).status).toBe(401);
 });

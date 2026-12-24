@@ -11,7 +11,7 @@
     "codegen:check": "wrangler types --check",
     "deploy": "wrangler deploy",
     "dev": "vite dev",
-    "preview": "wrangler dev --port 8787 --var TURBO_TOKEN:test-token",
+    "preview": "wrangler dev --port 8787 --var TURBO_TOKEN:test-token --var TURBO_READ_TOKEN:test-read-token",
     "start": "node .output/server/index.mjs",
     "test": "vitest run --coverage",
     "test:e2e": "bash e2e/run.sh",
