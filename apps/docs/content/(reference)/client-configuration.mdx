@@ -14,8 +14,15 @@ Set these values on machines that run `turbo`. For settings on the cache server 
 
 <ResponseField name="TURBO_TOKEN" type="string" required>
     Bearer token that matches the server's `TURBO_TOKEN` secret, or its `TURBO_READ_TOKEN` for
-    [read-only access](/connect-turbo#give-developers-read-only-access). Set it in the environment
-    or [save it locally](/connect-turbo#save-the-token-locally). Never commit it to Git.
+    [read-only access](/connect-turbo#give-developers-read-only-access). On a server with
+    [accounts](/accounts), it is a [key](/accounts/keys). Set it in the environment or [save it
+    locally](/connect-turbo#save-the-token-locally). Never commit it to Git.
+</ResponseField>
+
+<ResponseField name="TURBO_LOGIN" type="string (URL)">
+    Address that `turbo login` opens. On a server with [accounts](/accounts), set it and `TURBO_API`
+    to the server's address, or pass `--login` and `--api`. `turbo login` doesn't use a `loginUrl`
+    from `turbo.json`.
 </ResponseField>
 
 <ResponseField name="TURBO_TEAM" type="string">

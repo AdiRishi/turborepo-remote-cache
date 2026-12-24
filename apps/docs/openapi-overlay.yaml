@@ -10,7 +10,7 @@ actions:
 
         Send requests to `https://<your-host>/v8` with the header `Authorization: Bearer <TURBO_TOKEN>`. In `turbo.json`, set `remoteCache.apiUrl` to the same URL **without** `/v8`.
 
-        The server looks up artifacts by team and hash. It uses `teamId` if present, then `slug`, then `team_default_team`. The same token grants access to every team. A read-only token downloads artifacts, and the server accepts its uploads without storing them.
+        The server looks up artifacts by team and hash. It uses `teamId` if present, then `slug`, then `team_default_team`. The same token grants access to every team. On a server with accounts, a key opens the teams of one organization. A read-only token downloads artifacts, and the server accepts its uploads without storing them.
 
         Errors include a `code` and a `message`, such as `{"code":"unauthorized","message":"Missing or invalid bearer token"}`.
 
@@ -28,7 +28,7 @@ actions:
               description: Hostname of your deployment
   - target: $.components.securitySchemes.bearerToken
     update:
-      description: Use the TURBO_TOKEN or TURBO_READ_TOKEN secret configured on this server.
+      description: Use the TURBO_TOKEN or TURBO_READ_TOKEN secret configured on this server, or a key if it has accounts.
   - target: $.paths['/artifacts/status'].get
     update:
       description: |

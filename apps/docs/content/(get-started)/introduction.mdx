@@ -39,19 +39,19 @@ By default, the [daily cleanup task](/retention) deletes artifacts after 30 days
 
 [Nitro](https://nitro.build) builds the server for [Cloudflare Workers and six other platforms](/deploy). When choosing a host, check that its [upload limit](/deploy#artifact-size-limits) accommodates your largest task archive.
 
-The default Worker stores artifacts in R2 and [dashboard](/dashboard) statistics in D1. The server writes stats in the background, so artifact requests can succeed even if the database is unavailable.
+The default Worker stores artifacts in R2 and [dashboard](/dashboard) statistics in D1. The server writes stats in the background, so artifact requests can succeed even if the database is unavailable. With [accounts](/accounts) on, they need it.
 
-[Files SDK](https://files-sdk.dev) lets you [change the artifact store](/storage) independently of the stats database. You can also [disable statistics](/stats-database#disable-stats).
+[Files SDK](https://files-sdk.dev) lets you [change the artifact store](/storage) independently of the stats database. You can also [disable statistics](/stats-database#disable-stats) if you don't use accounts.
 
 ## Security model and trade-offs
 
 <a id="one-token-opens-every-team" />
 
-**One token covers every team.** The server [checks the bearer token](/configuration#core-variables) on every request to `/v8/*` and `/internal/*`. Anyone with `TURBO_TOKEN` can download logs and outputs, upload artifacts, and [run cleanup](/retention#run-expiry-on-demand) across all teams. An optional [read-only token](/connect-turbo#give-developers-read-only-access) can't store artifacts or run cleanup. Use separate deployments with distinct tokens and storage for groups that need separate permissions.
+**One token covers every team.** The server [checks the bearer token](/configuration#core-variables) on every request to `/v8/*` and `/internal/*`. Anyone with `TURBO_TOKEN` can download logs and outputs, upload artifacts, and [run cleanup](/retention#run-expiry-on-demand) across all teams. An optional [read-only token](/connect-turbo#give-developers-read-only-access) can't store artifacts or run cleanup. To give people and groups separate permissions, turn on [accounts](/accounts).
 
 **Clients can verify downloads.** With [artifact signing](/sign-artifacts), a token alone isn't enough to produce an artifact that other clients will accept. Keep the signing key on trusted machines.
 
-**The dashboard is public by default.** Anyone who can reach `/` or `/stats` can see team names and usage. [Restrict access to both routes](/dashboard#restrict-access) if that information is private.
+**The dashboard is public by default.** Anyone who can reach `/` or `/stats` can see team names and usage. [Restrict access to both routes](/dashboard#restrict-access) if that information is private. With [accounts](/accounts) on, people have to sign in.
 
 <a id="your-copy-is-yours-to-update" />
 

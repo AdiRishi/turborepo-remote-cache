@@ -24,7 +24,7 @@
       "preview_bucket_name": "turborepo-cache-preview"
     }
   ],
-  // Usage stats for the dashboard. Remove the binding to turn them off.
+  // Usage stats for the dashboard. Remove the binding to turn them off, unless accounts are on, which need it.
   "d1_databases": [
     {
       "binding": "STATS_DB",

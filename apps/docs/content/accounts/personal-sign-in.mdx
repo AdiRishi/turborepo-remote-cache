@@ -1,0 +1,81 @@
+---
+title: Personal sign-in
+description: Sign in to your own cache server with GitHub or a passkey, and invite others with a link.
+---
+
+Use this for your own server when you have no company sign-in. You are the first admin. Nobody else can get in until you send them an invitation link.
+
+## Set it up
+
+<Steps>
+    <Step title="Choose passkeys, GitHub, or both">
+        **Passkeys** need no other service. The browser or a password manager keeps the passkey, and people confirm with a fingerprint, a face, or a PIN. The server's address must start with `https://`.
+
+        **GitHub** needs an [OAuth app](https://github.com/settings/applications/new) with this callback address:
+
+        ```text
+        https://cache.example.com/api/auth/callback/github
+        ```
+
+        The server reads only the public profile.
+    </Step>
+    <Step title="Make a setup code">
+        The setup code makes whoever uses it first a server admin. Generate a long one, because the server doesn't limit guesses.
+
+        ```sh
+        openssl rand -hex 16
+        ```
+    </Step>
+    <Step title="Add the settings">
+        On Bun, Vercel, Netlify, and AWS Lambda, [configure a database](/stats-database#configure-a-hosted-database) first.
+
+        | Setting | Value |
+        | --- | --- |
+        | `SERVER_URL` | The server's address, such as `https://cache.example.com` |
+        | `AUTH_SECRET` | A random value from `openssl rand -hex 32` |
+        | `SETUP_CODE` | The code from the previous step |
+        | `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` | From your OAuth app. Leave them out if you only use passkeys. |
+        | `PERSONAL_SIGN_IN` | `passkey`, `github`, or `github,passkey` |
+
+        Set `PERSONAL_SIGN_IN` last. It turns accounts on, and the cache returns `500` until the others are there.
+
+        On Cloudflare Workers, open your Worker's **Settings** > **Variables and Secrets** and add each one with the type **Secret**. The next deployment deletes variables of the type **Text**. If you have a checkout, you can use Wrangler instead:
+
+        ```sh
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put SERVER_URL
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put AUTH_SECRET
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put SETUP_CODE
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put GITHUB_CLIENT_ID
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put GITHUB_CLIENT_SECRET
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put PERSONAL_SIGN_IN
+        ```
+
+        On other platforms, set all of them in the server's environment and restart it. On Vercel and Netlify, redeploy it instead.
+    </Step>
+    <Step title="Use the code">
+        Open the server's address, and choose **Use your setup code**. The code works once. You can then delete it from the settings.
+    </Step>
+
+</Steps>
+
+[Server configuration](/configuration#accounts) describes every setting.
+
+## Invite someone
+
+On the **People** page, choose **Invite someone**, pick their role, and send them the link. It lets one person in, within a week. The server doesn't send it for you.
+
+If someone loses the link, cancel the invitation and make another. A link can't be shown again.
+
+## If you lose your passkey
+
+Add a second passkey on another device under **Your passkeys** in the account menu while you still can. If you joined with GitHub, you can sign in from anywhere. GitHub doesn't open an account that you made with a passkey.
+
+If you are locked out, set `SETUP_CODE` to a new value and use it. You join as a new server admin, and can block the account you lost on the [server page](/accounts#add-an-organization).
+
+## Remove someone
+
+Remove them on the **People** page to end their access to that organization, or block them on the [server page](/accounts#add-an-organization) to end all of it. Both also stop their keys.
+
+Also revoke any key of the organization that they know, and `TURBO_TOKEN` if they had it. Those keep working, because they belong to nobody.
+
+If you unblock someone, their keys that haven't ended work again. Revoke the ones you don't want back.

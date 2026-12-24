@@ -25,10 +25,11 @@ An open-source [Turborepo remote cache](https://turborepo.dev/docs/core-concepts
 ## 🤔 Why self-host?
 
 - ⚡ **Faster builds.** Build a package on your laptop and push your branch. If the inputs match, `turbo` restores the outputs and replays the logs in CI.
-- 🌐 **No Vercel account.** `turbo` talks to your server through the official [Remote Cache API](https://turborepo-remote-cache.dev/api). No plugin, no fork, no `turbo login`.
+- 🌐 **No Vercel account.** `turbo` talks to your server through the official [Remote Cache API](https://turborepo-remote-cache.dev/api). No plugin and no fork.
 - 💰 **Free to start.** [Workers Free](https://developers.cloudflare.com/workers/platform/limits/) includes 100,000 requests a day. [R2](https://developers.cloudflare.com/r2/pricing/) includes 10 GB of Standard storage per month and charges no egress fees.
 - 🌍 **Close to your builds.** The Worker runs in Cloudflare data centers around the world.
 - 💿 **Your choice of storage.** Use [R2](https://turborepo-remote-cache.dev/storage/r2), [Workers KV](https://turborepo-remote-cache.dev/storage/kv), an [S3-compatible bucket](https://turborepo-remote-cache.dev/storage/s3), or a [custom Files SDK adapter](https://turborepo-remote-cache.dev/storage/custom-adapter).
+- 🔑 **Accounts, when you want them.** Start with one shared token. Later, let people [sign in](https://turborepo-remote-cache.dev/accounts) with your company's provider, GitHub, or a passkey, and give each of them a key you can revoke.
 - 📊 **A built-in [dashboard](https://turborepo-remote-cache.dev/dashboard).** See how often you hit the cache, how much task time you save, and which teams, CI providers, and coding agents use it.
 - 🧳 **Other ways to host.** The same server runs on [Node.js, Bun, Deno, Vercel, Netlify, and AWS Lambda](https://turborepo-remote-cache.dev/deploy).
 
@@ -114,6 +115,7 @@ Drop the flag for everyday builds so `turbo` checks the local cache first. See t
 
 - Anyone with `TURBO_TOKEN` can read and write every team's artifacts. [Give developers a read-only token](https://turborepo-remote-cache.dev/connect-turbo#give-developers-read-only-access) if only CI should fill the cache. [Enable artifact signing](https://turborepo-remote-cache.dev/sign-artifacts) so `turbo` verifies downloads with a separate key.
 - The dashboard at `/` and its data at `/stats` are public by default. [Restrict access to both](https://turborepo-remote-cache.dev/dashboard#restrict-access) to keep team names and usage private.
+- [Turn on accounts](https://turborepo-remote-cache.dev/accounts) to give each person and pipeline its own key, with `turbo login` and no stored secret in GitHub Actions.
 - [Update your deployment](https://turborepo-remote-cache.dev/update) to pick up new releases. Your copy doesn't pull in upstream changes automatically.
 
 ## 🤝 Contributing

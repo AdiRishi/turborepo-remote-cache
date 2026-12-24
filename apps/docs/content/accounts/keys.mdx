@@ -1,0 +1,70 @@
+---
+title: Keys
+description: Connect turbo with turbo login or a key of your own, make keys for CI, and retire the shared token.
+---
+
+With [accounts](/accounts) on, `turbo` sends a key. A key opens the cache of one organization, and belongs to a person or to the organization itself.
+
+| Key of          | Use it for                             | Lasts                                       | Stops when                                                        |
+| --------------- | -------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------- |
+| A person        | Their own machines                     | 30, 90, or 365 days                         | It is revoked, or its owner is blocked or leaves the organization |
+| An organization | CI and other machines that nobody owns | 30, 90, or 365 days, or until it is revoked | It is revoked                                                     |
+
+A person's key never does more than they can do at that moment. When a writer becomes a reader, their keys only read from the next request. When a reader becomes a writer, the keys they have still only read. They need a new one. With `turbo login`, run `turbo logout --invalidate` first, because `turbo` keeps a login that still works.
+
+## Connect your machine with turbo login
+
+If `TURBO_TOKEN` is set in your shell, unset it, and remove it from your shell profile. If you saved the shared token with `turbo login --manual`, run `npm exec -- turbo logout --invalidate=false` to forget it, or `turbo logout` if your version doesn't accept `=false`. While `turbo` has a token that works, `turbo login` prints `Using existing login` and makes no key.
+
+Then run this in your project, with your server's address:
+
+```sh
+npm exec -- turbo login --api=https://cache.example.com --login=https://cache.example.com
+```
+
+The browser opens a page on your server. Sign in if it asks, check the name and role, and choose **Allow**. `turbo` saves a key of yours that lasts 30 days, unless you pick another period.
+
+Pass both addresses each time, or set `TURBO_API` and `TURBO_LOGIN`. `turbo login` doesn't trust addresses in `turbo.json`, so that a repository can't send you to a sign-in page of its own.
+
+Your project's `turbo.json` still needs the [server's address and a team name](/connect-turbo#configure-your-project).
+
+:::note[One login per computer]
+`turbo` keeps one login for all projects on a computer, and `turbo logout` also signs you out of Vercel. If you also use Vercel's cache, set this server's key as `TURBO_TOKEN` in the project that needs it.
+:::
+
+When the key ends or is revoked, run the command again. `turbo logout --invalidate` revokes the key and forgets it.
+
+## Make a key yourself
+
+Open **Keys** in the dashboard and choose **New key**. The server shows the key once. Set it as `TURBO_TOKEN` where you run `turbo`.
+
+Admins can pick the organization as the owner. Use that for CI, so that the key doesn't stop when the person who made it leaves. For GitHub Actions, you can [skip the stored key](/accounts/github-actions).
+
+## Revoke a key
+
+Choose the cross next to the key on the **Keys** page. The next request with it is refused, and `turbo` builds without the remote cache. People see their own keys, and admins see all keys of the organization.
+
+The page shows the day a key was last used, which tells you which ones you can revoke safely.
+
+## Move off the shared token
+
+<Steps>
+    <Step title="Turn accounts on">
+        `TURBO_TOKEN` keeps working, as a key of the first organization.
+    </Step>
+    <Step title="Give everyone their own key">
+        Make people writers on the **People** page first, if they should write. Then ask them to [connect their machine with `turbo login`](#connect-your-machine-with-turbo-login), which starts with forgetting the shared token. Give CI a key of the organization, or [allow its repositories](/accounts/github-actions).
+    </Step>
+    <Step title="Check who still uses the token">
+        The **Keys** page shows when `TURBO_TOKEN` was last used. The server records this at most once a day.
+    </Step>
+    <Step title="Replace it where you run cleanup">
+        Skip this on Cloudflare Workers, Node.js, Bun, Deno, and Vercel, where cleanup runs by itself. If a [scheduler calls the cleanup endpoint](/retention#run-expiry-from-a-scheduler), set a new random value as `CLEANUP_TOKEN` on the server and use it there. It runs cleanup and opens nothing else.
+    </Step>
+    <Step title="Revoke it">
+        Revoke `TURBO_TOKEN` and `TURBO_READ_TOKEN` on the **Keys** page, then delete them from the server's settings. They don't come back while accounts are on. If the included GitHub Actions workflow deploys your server, also remove `TURBO_TOKEN` from the `env` and `secrets` of its deploy step, because it sets the token on each deployment.
+    </Step>
+
+</Steps>
+
+[Artifact signing](/sign-artifacts) works the same with keys. The signing key is a separate secret that the server never sees.

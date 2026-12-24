@@ -42,7 +42,9 @@ Expect `pong` followed by `{"status":"enabled"}`. A [read-only token](/connect-t
     </AccordionItem>
     <AccordionItem title="HTTP 401 Unauthorized">
         `TURBO_TOKEN` is missing or doesn't match the server's `TURBO_TOKEN` or `TURBO_READ_TOKEN`
-        secret.
+        secret. On a server with [accounts](/accounts), the key has ended or was revoked, or its
+        owner was removed or blocked. Run [`turbo
+        login`](/accounts/keys#connect-your-machine-with-turbo-login) again.
     </AccordionItem>
     <AccordionItem title="HTTP 500 Server Error">
         Check server logs for `Invalid server configuration:`. See [The server returns
@@ -91,6 +93,18 @@ Check [Server configuration](/configuration) and [storage priority](/storage#how
 
 If configuration is valid, inspect the stack trace and upstream storage error in your logs.
 
+## Signing in fails
+
+These apply to servers with [accounts](/accounts). The sign-in page says why it refused someone.
+
+| What you see                                        | What to check                                                                                                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The provider says the redirect address is wrong     | Register the callback address for [your company's provider](/accounts/company-sign-in#set-it-up) or [GitHub](/accounts/personal-sign-in#set-it-up), with the address in `SERVER_URL`. |
+| Signing in fails, and the provider reported nothing | Search the logs for `[accounts]`. Check the issuer and the client secret. The provider must accept `client_secret_basic`.                                                             |
+| The browser offers no passkey                       | Open the server at the address in `SERVER_URL`. A passkey only works on the address it was made for.                                                                                  |
+| "This request came from another site"               | `SERVER_URL` differs from the address in the browser.                                                                                                                                 |
+| `turbo login` requires a trusted Vercel API URL     | Pass [both `--api` and `--login`](/accounts/keys#connect-your-machine-with-turbo-login).                                                                                              |
+
 ## Dashboard stats are unavailable
 
 Set `CACHE_URL` to your server URL and query the stats endpoint directly.
@@ -98,6 +112,8 @@ Set `CACHE_URL` to your server URL and query the stats endpoint directly.
 ```sh
 curl --fail-with-body "$CACHE_URL/stats"
 ```
+
+With accounts on, this answers `401`. Sign in and open `/stats` in the browser instead.
 
 If the response contains `"enabled": false`, the server has no configured database or couldn't open it. [Check the database settings for your host](/stats-database). If the dashboard loads but new runs don't appear, search the logs for `[stats]` errors.
 

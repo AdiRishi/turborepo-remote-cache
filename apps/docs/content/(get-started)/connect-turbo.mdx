@@ -3,7 +3,7 @@ title: Connect Turborepo
 description: Configure your repository, developer machines, and CI pipelines to share a remote cache.
 ---
 
-To share a cache with teammates and CI, commit the server URL and team slug in your project's root `turbo.json`. Distribute `TURBO_TOKEN` through your secret manager.
+To share a cache with teammates and CI, commit the server URL and team slug in your project's root `turbo.json`. Distribute `TURBO_TOKEN` through your secret manager. If your server has [accounts](/accounts), everyone [signs in with `turbo login`](/accounts/keys#connect-your-machine-with-turbo-login) instead.
 
 ## Generate your config
 
@@ -55,6 +55,7 @@ Select your provider in the [configuration generator](#generate-your-config). Co
 
 - In **GitHub Actions**, add `TURBO_TOKEN` under **Settings** > **Secrets and variables** > **Actions**. Map the secret to the job's `env` as shown in **CI workflow**.
 - In **GitLab CI**, add a masked `TURBO_TOKEN` variable under **Settings** > **CI/CD** > **Variables**. GitLab makes it available to eligible jobs.
+- On a server with accounts, GitHub Actions [needs no stored token](/accounts/github-actions).
 - For **other providers**, load `TURBO_TOKEN` from your secret store before running `turbo`.
 
 Only expose secrets to jobs that run trusted code. If you keep the URL and team out of Git, [set them in the environment](/client-configuration#environment-only-setup) too.
@@ -69,11 +70,11 @@ pnpm --filter @turborepo-remote-cache/api exec wrangler secret put TURBO_READ_TO
 
 Developers set this value as their `TURBO_TOKEN`. They restore what CI built, and the server never stores what they upload. Keep the server's `TURBO_TOKEN` in CI, and only in jobs that run trusted code.
 
-If developers already have the server's `TURBO_TOKEN`, change it on the server and in CI. Until you do, they can still write to the cache.
+If developers already have the server's `TURBO_TOKEN`, change it on the server and in CI. Until you do, they can still write to the cache. On a server with accounts, [revoke the old token](/accounts/keys#move-off-the-shared-token) too, because changing it doesn't end it.
 
 With `turbo` 2.11.11 or later, builds print `Remote caching enabled (read-only)` and skip uploads. Earlier versions still send them, and the server discards them.
 
-Everyone who uses the read-only token shares it. To remove one person's access, change the secret.
+Everyone who uses the read-only token shares it. To remove one person's access, change the secret. To give each person a key you can revoke, turn on [accounts](/accounts). With accounts on, changing the secret doesn't end the old token, so revoke it on the **Keys** page as well.
 
 ## Check that hits come from the server
 
