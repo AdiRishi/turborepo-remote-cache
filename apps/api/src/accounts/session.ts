@@ -1,14 +1,13 @@
 import type { Membership, Viewer } from '@turborepo-remote-cache/dashboard/contract';
 import type { H3Event } from 'nitro';
 
-import type { AccountsConfig } from '../utils/config';
 import type { Database } from '../utils/stats';
 import type { Accounts } from './accounts';
 
-import { isAllowedEmail } from './address';
+import { isAccepted } from './accepted';
 import { useAuth } from './instances';
 import { isBlocked, listMemberships } from './people';
-import { accountLabel, isPersonalAddress } from './personal-address';
+import { accountLabel } from './personal-address';
 import { readServerAdmins } from './server-admins';
 
 const listOrganizations = async (db: Database): Promise<Membership[]> => {
@@ -16,12 +15,6 @@ const listOrganizations = async (db: Database): Promise<Membership[]> => {
     SELECT id, name FROM organizations ORDER BY created_at, id`;
   return rows.map(({ id, name }) => ({ id, name, role: 'admin' }));
 };
-
-/** Whether a session may go on. It ends when the server stops accepting how the person signed in. */
-const isAccepted = (config: AccountsConfig, email: string) =>
-  config.kind === 'company'
-    ? !isPersonalAddress(email) && isAllowedEmail(config, email)
-    : isPersonalAddress(email);
 
 /** The person this request's session cookie belongs to, unless they could no longer sign in. */
 export const readViewer = async (

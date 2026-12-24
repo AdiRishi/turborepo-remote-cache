@@ -9,6 +9,7 @@ import { DEFAULT_ORGANIZATION } from '@turborepo-remote-cache/dashboard/contract
 
 import type { Database } from '../utils/stats';
 
+import { revokeKeysOf } from './keys';
 import { passkeyAddress } from './personal-address';
 
 type Member = Omit<Person, 'serverAdmin' | 'account'> & { email: string };
@@ -156,5 +157,7 @@ export const setRole = async (db: Database, organization: string, user: string, 
 
 export const removePerson = async (db: Database, organization: string, user: string) => {
   await markPlaced(db, user);
+  await revokeKeysOf(db, organization, user);
+  // Last, because only a member can be removed again when this fails halfway.
   await db.sql`DELETE FROM members WHERE organization_id = ${organization} AND user_id = ${user}`;
 };

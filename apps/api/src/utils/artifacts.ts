@@ -5,6 +5,7 @@ import type { H3Event } from 'nitro';
 import * as v from 'valibot';
 
 import { parseInput } from './http';
+import { teamIn } from './organization-teams';
 
 const DEFAULT_TEAM_ID = 'team_default_team';
 
@@ -47,15 +48,19 @@ export const UploadHeaders = v.object({
   'x-artifact-dirty-hash': v.optional(v.string()),
 });
 
-export const readTeam = (event: H3Event) =>
+const readTeamId = (event: H3Event) =>
   parseInput(TeamQuery, Object.fromEntries(event.url.searchParams));
+
+/** The team a request is about, with its organization when that isn't the first one. */
+export const readTeam = (event: H3Event) =>
+  teamIn(event.context.access?.organization, readTeamId(event));
 
 export const artifactKey = (team: string, hash: string) => `${team}/${hash}`;
 
 export const readArtifact = (event: H3Event) => {
   const { hash } = parseInput(ArtifactParams, event.context.params);
   const team = readTeam(event);
-  return { team, key: artifactKey(team, hash) };
+  return { team, teamId: readTeamId(event), key: artifactKey(team, hash) };
 };
 
 const storedHeaders = [

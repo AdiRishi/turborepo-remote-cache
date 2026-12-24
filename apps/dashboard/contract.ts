@@ -58,6 +58,31 @@ export interface PendingInvitation {
   expiresAt: number;
 }
 
+/** What a key can do with an organization's cache. */
+export const KEY_ROLES = ['reader', 'writer'] as const satisfies readonly Role[];
+
+export type KeyRole = (typeof KEY_ROLES)[number];
+
+/** How many days a new key can last. An organization's own keys may also last until someone revokes them. */
+export const KEY_DAYS = [30, 90, 365] as const;
+
+/** What `turbo` sends as its token. The server can't show the key itself again. */
+export interface Key {
+  id: string;
+  name: string;
+  role: KeyRole;
+  /** The key's last characters, or nothing when it is too short to show any. */
+  hint: string;
+  /** Whether it can also run cleanup, as `TURBO_TOKEN` could before accounts were on. */
+  cleanup: boolean;
+  /** The person it belongs to, or `null` when it belongs to the organization. */
+  owner: { id: string; name: string } | null;
+  createdAt: number;
+  expiresAt: number | null;
+  /** When it was last used, to the day. */
+  lastUsedAt: number | null;
+}
+
 /** One of the viewer's own passkeys. */
 export interface Passkey {
   id: string;
@@ -95,6 +120,8 @@ export const ActivityChangeSchema = v.variant('kind', [
   v.object({ kind: v.literal('person-added'), subject, role: v.picklist(ROLES) }),
   v.object({ kind: v.literal('person-role-changed'), subject, role: v.picklist(ROLES) }),
   v.object({ kind: v.literal('person-removed'), subject }),
+  v.object({ kind: v.literal('key-created'), subject, role: v.picklist(KEY_ROLES) }),
+  v.object({ kind: v.literal('key-revoked'), subject }),
   v.object({ kind: v.literal('person-blocked'), subject }),
   v.object({ kind: v.literal('person-unblocked'), subject }),
 ]);

@@ -13,14 +13,19 @@ import { buildStats } from '../utils/stats-report';
 
 const StatsQuery = v.object({
   range: v.optional(v.picklist(STATS_RANGES), '30d'),
+  org: v.optional(v.string()),
 });
 
 export default defineHandler(async (event): Promise<StatsResponse> => {
-  await requireStatsAccess(event);
-  const { range } = parseInput(StatsQuery, Object.fromEntries(event.url.searchParams));
+  const { range, org } = parseInput(StatsQuery, Object.fromEntries(event.url.searchParams));
+  const organization = await requireStatsAccess(event, org);
   const db = await useStatsDatabase();
   if (!db) {
     return { enabled: false };
   }
-  return buildStats(db, { range, expirationHours: readExpirationHours(eventEnv(event)) });
+  return buildStats(db, {
+    range,
+    organization,
+    expirationHours: readExpirationHours(eventEnv(event)),
+  });
 });

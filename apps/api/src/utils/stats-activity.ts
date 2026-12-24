@@ -1,5 +1,6 @@
 import type { Activity } from '@turborepo-remote-cache/dashboard/contract';
 
+import type { TeamScope } from './organization-teams';
 import type { Database } from './stats';
 
 // SQLite returns numbers. PostgreSQL returns BIGINT values and sums as strings, so numbers go through
@@ -118,22 +119,29 @@ const toCells = (events: EventRow[], runs: RunRow[], transfers: TransferRow[]) =
 };
 
 /** Cache activity in `[from, to)`, one cell per time bucket and team. */
-export const readActivity = async (db: Database, from: number, to: number, bucketMs: number) => {
+export const readActivity = async (
+  db: Database,
+  { like, notLike }: TeamScope,
+  { from, to, bucketMs }: { from: number; to: number; bucketMs: number },
+) => {
   const [events, runs, transfers] = await Promise.all([
     db.sql<{ rows: EventRow[] }>`
       SELECT hour - hour % ${bucketMs} AS bucket, team, source, outcome,
         SUM(lookups) AS lookups, SUM(time_saved_ms) AS saved
       FROM cache_events WHERE hour >= ${from} AND hour < ${to}
+        AND team LIKE ${like} AND team NOT LIKE ${notLike}
       GROUP BY bucket, team, source, outcome`,
     db.sql<{ rows: RunRow[] }>`
       SELECT started_at - started_at % ${bucketMs} AS bucket, team,
         COUNT(*) AS runs, COUNT(NULLIF(ci, '')) AS ci, COUNT(NULLIF(agent, '')) AS agent
       FROM runs WHERE started_at >= ${from} AND started_at < ${to}
+        AND team LIKE ${like} AND team NOT LIKE ${notLike}
       GROUP BY bucket, team`,
     db.sql<{ rows: TransferRow[] }>`
       SELECT hour - hour % ${bucketMs} AS bucket, team, direction,
         SUM(requests) AS requests, SUM(bytes) AS bytes, SUM(task_duration_ms) AS duration
       FROM transfers WHERE hour >= ${from} AND hour < ${to}
+        AND team LIKE ${like} AND team NOT LIKE ${notLike}
       GROUP BY bucket, team, direction`,
   ]);
   return toCells(events.rows, runs.rows, transfers.rows);

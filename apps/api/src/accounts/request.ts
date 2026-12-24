@@ -20,6 +20,15 @@ export const viewerOf = (event: H3Event) => guarded(event.context.viewer, 'viewe
 export const organizationOf = (event: H3Event) =>
   guarded(event.context.organization, 'organization');
 
+/** The viewer's place in an organization that isn't in the path. */
+export const membershipIn = (event: H3Event, organization: string) => {
+  const membership = viewerOf(event).organizations.find(({ id }) => id === organization);
+  if (!membership) {
+    throw new HTTPError({ status: 403, message: 'You are not in this organization' });
+  }
+  return membership;
+};
+
 const configOf = <TConfig>(event: H3Event, config: TConfig | undefined) => {
   if (!config) {
     throw new HTTPError({ status: 404, message: 'This server uses another way to sign in' });

@@ -2,33 +2,69 @@ import type { H3Event } from 'nitro';
 
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-import { readTokens } from './config';
+import type { KeyAccess } from '../accounts/keys';
+
+import { useAccounts } from '../accounts/accounts';
+import { findKey, recordKeyUse } from '../accounts/keys';
+import { readOptionalTokens, readTokens } from './config';
 import { eventEnv } from './env';
 
-/** What a bearer token allows: `full` covers every request, and `read` can't store artifacts or run cleanup. */
-type Access = 'full' | 'read';
-
-declare module 'nitro/h3' {
-  interface H3EventContext {
-    /** Set on every request to a protected route. */
-    access?: Access;
-  }
+/** What a request to the cache may do. */
+export interface Access {
+  /** Whether it can store artifacts. Everyone else's uploads are dropped. */
+  writes: boolean;
+  /** The organization whose cache it opens, once accounts are on. */
+  organization?: string;
 }
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest();
 
-/** The access that the request's bearer token grants, or `undefined` when the server doesn't accept it. */
-export const authenticate = (event: H3Event): Access | undefined => {
+const bearerToken = (event: H3Event) =>
+  /^Bearer\s+(?<token>\S+)$/iu.exec(event.req.headers.get('authorization') ?? '')?.groups?.token;
+
+// Hashing gives both sides the same length, which timingSafeEqual requires.
+const matches = (token: string, expected: string | undefined) =>
+  expected !== undefined && timingSafeEqual(sha256(token), sha256(expected));
+
+/** What the token allows on a server without accounts. */
+const readTokenAccess = (event: H3Event, token: string) => {
   const { TURBO_TOKEN, TURBO_READ_TOKEN } = readTokens(eventEnv(event));
-  const token = /^Bearer\s+(?<token>\S+)$/iu.exec(event.req.headers.get('authorization') ?? '')
-    ?.groups?.token;
+  if (matches(token, TURBO_TOKEN)) {
+    return { writes: true, cleans: true };
+  }
+  return matches(token, TURBO_READ_TOKEN) ? { writes: false, cleans: false } : undefined;
+};
+
+/** What the token allows on a server with accounts, where every token is a key. */
+const readKeyAccess = async (event: H3Event, token: string): Promise<KeyAccess | undefined> => {
+  const accounts = await useAccounts(event);
+  const access = accounts && (await findKey(accounts, token));
+  if (accounts && access?.unrecorded) {
+    event.waitUntil(
+      Promise.resolve(recordKeyUse(accounts.db, access.id)).catch((error: unknown) => {
+        console.error('[accounts] The use of a key was not recorded', error);
+      }),
+    );
+  }
+  return access;
+};
+
+/** The access that the request's bearer token grants, or `undefined` when the server doesn't accept it. */
+export const authenticate = async (
+  event: H3Event,
+): Promise<(Access & { cleans: boolean }) | undefined> => {
+  const token = bearerToken(event);
   if (token === undefined) {
     return undefined;
   }
-  // Hashing gives both sides the same length, which timingSafeEqual requires.
-  const matches = (expected: string) => timingSafeEqual(sha256(token), sha256(expected));
-  if (matches(TURBO_TOKEN)) {
-    return 'full';
+  return (await useAccounts(event)) ? readKeyAccess(event, token) : readTokenAccess(event, token);
+};
+
+/** Whether the request may run cleanup: with `CLEANUP_TOKEN`, which opens nothing else, or a token that can. */
+export const mayCleanUp = async (event: H3Event) => {
+  const token = bearerToken(event);
+  if (token !== undefined && matches(token, readOptionalTokens(eventEnv(event)).CLEANUP_TOKEN)) {
+    return true;
   }
-  return TURBO_READ_TOKEN !== undefined && matches(TURBO_READ_TOKEN) ? 'read' : undefined;
+  return (await authenticate(event))?.cleans;
 };
