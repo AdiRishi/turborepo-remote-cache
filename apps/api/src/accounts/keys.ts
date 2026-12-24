@@ -18,6 +18,9 @@ export const NewKeyFields = v.object({
 
 export const daysFromNow = (days: number) => Date.now() + days * DAY;
 
+// PostgreSQL returns BIGINT as a string.
+const time = (value: number | string | null) => (value === null ? null : Number(value));
+
 const hashKey = (key: string) => createHash('sha256').update(key).digest('base64url');
 
 /** The end of a key, to tell keys apart without showing one. A short token would lose too much of itself. */
@@ -31,12 +34,15 @@ export const mayHold = (role: Role, key: KeyRole) => rank(key) <= rank(role);
 interface StoredKey {
   id: string;
   organization: string;
+  organizationName: string;
   role: KeyRole;
   cleanup: boolean | number;
   userId: string | null;
   lastUsedAt: number | string | null;
   memberRole: Role | null;
+  userName: string | null;
   email: string | null;
+  expiresAt: number | string | null;
   blocked: string | null;
   adminTicket: string | null;
 }
@@ -56,7 +62,11 @@ const ownerRole = (config: AccountsConfig, key: StoredKey): Role | undefined => 
 
 export interface KeyAccess {
   id: string;
+  /** The person it belongs to, or `null` when it belongs to the organization. */
+  user: { id: string; name: string; email: string } | null;
   organization: string;
+  organizationName: string;
+  expiresAt: number | null;
   writes: boolean;
   cleans: boolean;
   /** Whether to record that the key was used, which happens at most once a day. */
@@ -70,11 +80,13 @@ export const findKey = async (
 ): Promise<KeyAccess | undefined> => {
   const now = Date.now();
   const { rows } = await db.sql<{ rows: StoredKey[] }>`
-    SELECT keys.id, keys.organization_id AS organization, keys.role, keys.cleanup,
-      keys.user_id AS "userId", keys.last_used_at AS "lastUsedAt", members.role AS "memberRole",
-      "user"."email" AS email, blocked_users.user_id AS blocked,
+    SELECT keys.id, keys.organization_id AS organization, organizations.name AS "organizationName",
+      keys.role, keys.cleanup, keys.user_id AS "userId", keys.last_used_at AS "lastUsedAt",
+      keys.expires_at AS "expiresAt", members.role AS "memberRole",
+      "user"."name" AS "userName", "user"."email" AS email, blocked_users.user_id AS blocked,
       (SELECT MIN(ticket) FROM server_admins WHERE server_admins.user_id = keys.user_id) AS "adminTicket"
     FROM keys
+    JOIN organizations ON organizations.id = keys.organization_id
     LEFT JOIN members
       ON members.organization_id = keys.organization_id AND members.user_id = keys.user_id
     LEFT JOIN "user" ON "user"."id" = keys.user_id
@@ -88,7 +100,13 @@ export const findKey = async (
   }
   return {
     id: stored.id,
+    user:
+      stored.userId === null
+        ? null
+        : { id: stored.userId, name: stored.userName ?? '', email: stored.email ?? '' },
     organization: stored.organization,
+    organizationName: stored.organizationName,
+    expiresAt: time(stored.expiresAt),
     writes: stored.role === 'writer' && mayHold(role, 'writer'),
     cleans: Boolean(stored.cleanup),
     unrecorded: stored.lastUsedAt === null || Number(stored.lastUsedAt) < now - DAY,
@@ -154,9 +172,6 @@ export const importTokens = async (
   }
 };
 
-// PostgreSQL returns BIGINT as a string.
-const time = (value: number | string | null) => (value === null ? null : Number(value));
-
 /** The keys that still exist, the newest first: all of an organization's, or only one person's in it. */
 export const listKeys = async (
   db: Database,
@@ -204,6 +219,16 @@ export const revokeKey = async (
       AND (${organization} = '' OR organization_id = ${organization})
       AND (${user} = '' OR user_id = ${user})
     RETURNING name, organization_id AS organization`;
+  return rows[0];
+};
+
+/** Ends the key that a person logged in with, even while they are blocked and it opens nothing. */
+export const revokeLogin = async (db: Database, secret: string) => {
+  const { rows } = await db.sql<{ rows: { name: string; organization: string; person: string }[] }>`
+    UPDATE keys SET revoked_at = ${Date.now()}
+    WHERE hash = ${hashKey(secret)} AND user_id IS NOT NULL AND revoked_at IS NULL
+    RETURNING name, organization_id AS organization,
+      (SELECT "name" FROM "user" WHERE "id" = keys.user_id) AS person`;
   return rows[0];
 };
 

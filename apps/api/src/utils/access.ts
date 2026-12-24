@@ -19,7 +19,7 @@ export interface Access {
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest();
 
-const bearerToken = (event: H3Event) =>
+export const bearerToken = (event: H3Event) =>
   /^Bearer\s+(?<token>\S+)$/iu.exec(event.req.headers.get('authorization') ?? '')?.groups?.token;
 
 // Hashing gives both sides the same length, which timingSafeEqual requires.

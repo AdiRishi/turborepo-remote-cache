@@ -64,15 +64,13 @@ function Account({ children }: { children: string }) {
   );
 }
 
-function CompanyChoice({ label, onLeave }: { label: string; onLeave: () => void }) {
-  return <ProviderForm action="/api/auth/sign-in" label={label} onLeave={onLeave} />;
-}
-
 function PersonalChoices({
   methods,
+  next,
   onLeave,
 }: {
   methods: Extract<SignInMethods, { kind: 'personal' }>;
+  next: string | undefined;
   onLeave: () => void;
 }) {
   const signIn = usePasskeySignIn();
@@ -82,7 +80,7 @@ function PersonalChoices({
         <DoorButton
           disabled={signIn.isPending}
           onClick={() => {
-            signIn.mutate(undefined);
+            signIn.mutate({ next });
           }}
         >
           Use a passkey
@@ -92,6 +90,7 @@ function PersonalChoices({
         <ProviderForm
           action="/api/auth/github"
           label="Continue with GitHub"
+          next={next}
           variant={methods.passkeys ? 'outline' : 'default'}
           onLeave={onLeave}
         />
@@ -125,6 +124,7 @@ export function SignIn({
   host,
   error,
   account,
+  next,
 }: {
   methods: SignInMethods;
   host: string;
@@ -132,6 +132,8 @@ export function SignIn({
   error?: string;
   /** Who tried: an email address or `@username`. */
   account?: string;
+  /** The page to open once they are in, when it isn't the dashboard. */
+  next?: string;
 }) {
   const [leaving, setLeaving] = useState(false);
   const leave = () => {
@@ -162,12 +164,14 @@ export function SignIn({
       advice={refused ? refused.advice : welcome(methods)}
     >
       {methods.kind === 'company' ? (
-        <CompanyChoice
+        <ProviderForm
+          action="/api/auth/sign-in"
+          next={next}
           label={refused ? 'Try another account' : `Continue with ${methods.provider}`}
           onLeave={leave}
         />
       ) : (
-        <PersonalChoices methods={methods} onLeave={leave} />
+        <PersonalChoices methods={methods} next={next} onLeave={leave} />
       )}
     </Door>
   );

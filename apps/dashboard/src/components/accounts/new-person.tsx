@@ -91,7 +91,7 @@ export function NewPerson({
           className="-ml-3 px-3 text-sm text-muted-foreground"
           disabled={signIn.isPending}
           onClick={() => {
-            signIn.mutate(ticket);
+            signIn.mutate({ ticket });
           }}
         >
           I already have a passkey here

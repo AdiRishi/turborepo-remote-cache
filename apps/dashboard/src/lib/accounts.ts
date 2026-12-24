@@ -7,16 +7,9 @@ import * as v from 'valibot';
 
 import { toast } from '@/components/ui/toast';
 
-import type {
-  Invitation,
-  KEY_DAYS,
-  KeyRole,
-  Membership,
-  Role,
-  Session,
-  Viewer,
-} from '../../contract';
+import type { Invitation, KeyRole, Membership, Role, Session, Viewer } from '../../contract';
 
+import { KEY_DAYS } from '../../contract';
 import {
   ActivitySchema,
   InvitationSchema,
@@ -33,6 +26,14 @@ export const ROLE_OPTIONS = [
   { value: 'writer', label: 'writer', description: 'Downloads and uploads cached results' },
   { value: 'admin', label: 'admin', description: 'Also manages people' },
 ] as const satisfies readonly { value: Role; label: string; description: string }[];
+
+/** What a key can do. Admins manage people in the dashboard, which a key doesn't open. */
+export const KEY_ROLE_OPTIONS = [ROLE_OPTIONS[0], ROLE_OPTIONS[1]] as const;
+
+export const KEY_LIFETIMES = KEY_DAYS.map((days) => ({
+  value: String(days),
+  label: `${days} days`,
+}));
 
 export const articleFor = (role: Role) => (role === 'admin' ? 'an' : 'a');
 
@@ -210,14 +211,20 @@ export const signOut = async () => {
 const loadSession = (queryClient: QueryClient) =>
   queryClient.query({ ...sessionQuery, staleTime: 30_000 });
 
+/** Where people come back to after they sign in. Only `turbo login` needs one, so nothing else is accepted. */
+export const Destination = v.pipe(v.string(), v.startsWith('/turborepo/token?'));
+
 /** The signed-in person, or `null` when the server has no accounts. Sends everyone else to sign in. */
-export const loadViewer = async (queryClient: QueryClient): Promise<Viewer | null> => {
+export const loadViewer = async (
+  queryClient: QueryClient,
+  next?: string,
+): Promise<Viewer | null> => {
   const session = await loadSession(queryClient);
   if (!session.accounts) {
     return null;
   }
   if (!session.viewer) {
-    throw redirect({ to: '/sign-in' });
+    throw redirect({ to: '/sign-in', search: { next } });
   }
   return session.viewer;
 };

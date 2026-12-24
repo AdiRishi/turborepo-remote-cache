@@ -17,6 +17,8 @@ import { Route as PasskeysRouteImport } from './routes/passkeys'
 import { Route as PeopleRouteImport } from './routes/people'
 import { Route as ServerRouteImport } from './routes/server'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as TurborepoSuccessRouteImport } from './routes/turborepo.success'
+import { Route as TurborepoTokenRouteImport } from './routes/turborepo.token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +60,16 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TurborepoSuccessRoute = TurborepoSuccessRouteImport.update({
+  id: '/turborepo/success',
+  path: '/turborepo/success',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TurborepoTokenRoute = TurborepoTokenRouteImport.update({
+  id: '/turborepo/token',
+  path: '/turborepo/token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +80,8 @@ export interface FileRoutesByFullPath {
   '/people': typeof PeopleRoute
   '/server': typeof ServerRoute
   '/sign-in': typeof SignInRoute
+  '/turborepo/success': typeof TurborepoSuccessRoute
+  '/turborepo/token': typeof TurborepoTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +92,8 @@ export interface FileRoutesByTo {
   '/people': typeof PeopleRoute
   '/server': typeof ServerRoute
   '/sign-in': typeof SignInRoute
+  '/turborepo/success': typeof TurborepoSuccessRoute
+  '/turborepo/token': typeof TurborepoTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,6 +105,8 @@ export interface FileRoutesById {
   '/people': typeof PeopleRoute
   '/server': typeof ServerRoute
   '/sign-in': typeof SignInRoute
+  '/turborepo/success': typeof TurborepoSuccessRoute
+  '/turborepo/token': typeof TurborepoTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +119,8 @@ export interface FileRouteTypes {
     | '/people'
     | '/server'
     | '/sign-in'
+    | '/turborepo/success'
+    | '/turborepo/token'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,6 +131,8 @@ export interface FileRouteTypes {
     | '/people'
     | '/server'
     | '/sign-in'
+    | '/turborepo/success'
+    | '/turborepo/token'
   id:
     | '__root__'
     | '/'
@@ -121,6 +143,8 @@ export interface FileRouteTypes {
     | '/people'
     | '/server'
     | '/sign-in'
+    | '/turborepo/success'
+    | '/turborepo/token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,6 +156,8 @@ export interface RootRouteChildren {
   PeopleRoute: typeof PeopleRoute
   ServerRoute: typeof ServerRoute
   SignInRoute: typeof SignInRoute
+  TurborepoSuccessRoute: typeof TurborepoSuccessRoute
+  TurborepoTokenRoute: typeof TurborepoTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +218,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/turborepo/success': {
+      id: '/turborepo/success'
+      path: '/turborepo/success'
+      fullPath: '/turborepo/success'
+      preLoaderRoute: typeof TurborepoSuccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/turborepo/token': {
+      id: '/turborepo/token'
+      path: '/turborepo/token'
+      fullPath: '/turborepo/token'
+      preLoaderRoute: typeof TurborepoTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -204,6 +244,8 @@ const rootRouteChildren: RootRouteChildren = {
   PeopleRoute: PeopleRoute,
   ServerRoute: ServerRoute,
   SignInRoute: SignInRoute,
+  TurborepoSuccessRoute: TurborepoSuccessRoute,
+  TurborepoTokenRoute: TurborepoTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

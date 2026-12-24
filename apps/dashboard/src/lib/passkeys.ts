@@ -28,7 +28,7 @@ const showProblem = (title: string) => (error: Error) => {
 };
 
 /** Signs in with a passkey this device has. Someone an admin invited back brings a ticket. */
-const signInWithPasskey = async (ticket: string | undefined) => {
+const signInWithPasskey = async ({ ticket }: { ticket?: string; next?: string }) => {
   const optionsJSON = v.parse(
     SignInOptions,
     await (await postJson('/api/auth/passkey/sign-in-options', {})).json(),
@@ -47,13 +47,13 @@ const createPasskey = async (joining: { ticket: string; name: string } | undefin
   await postJson('/api/auth/passkey/register', { response });
 };
 
-/** Opens the dashboard for someone who just got in. */
+/** Opens the dashboard for someone who just got in, or the page they came for. */
 const useEnter = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  return async () => {
+  return async (next = '/') => {
     await queryClient.invalidateQueries({ queryKey: ['accounts'] });
-    await navigate({ to: '/' });
+    await navigate({ href: next });
   };
 };
 
@@ -62,14 +62,14 @@ export const usePasskeySignIn = () => {
   const navigate = useNavigate();
   return useMutation({
     mutationFn: signInWithPasskey,
-    onSuccess: enter,
-    onError: async (error) => {
+    onSuccess: (_result, { next }) => enter(next),
+    onError: async (error, { next }) => {
       // The passkey is fine, but its person isn't welcome. The sign-in page explains each reason.
       if (
         error instanceof RefusedError &&
         (error.code === 'blocked' || error.code === 'not_invited')
       ) {
-        await navigate({ to: '/sign-in', search: { error: error.code } });
+        await navigate({ to: '/sign-in', search: { error: error.code, next } });
         return;
       }
       showProblem("That passkey didn't work")(error);
