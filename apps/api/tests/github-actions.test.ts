@@ -212,13 +212,15 @@ describe('a job on GitHub', () => {
     expect((await root.write('DELETE', path)).status).toBe(404);
   });
 
-  test('names the organization when several of them let it in', async () => {
+  test('has to name the organization when several of them have rules for its repository', async () => {
     const root = await signedIn('root');
     const mobile = await createOrganization(root);
     const repository = newRepository();
-    await allow(root, { ...repository, role: 'reader' });
+    await allow(root, { ...repository, branch: 'main', role: 'reader' });
     await allow(root, repository, mobile);
     expect(await statusOf(repository)).toBe(409);
+    // Only one of them covers this job, and it must not end up there without saying so.
+    expect(await statusOf({ ...repository, ref: 'refs/heads/fix' })).toBe(409);
     const [ours, theirs] = [
       await keyFor(repository, '?organization=default'),
       await keyFor(repository, `?organization=${mobile}`),

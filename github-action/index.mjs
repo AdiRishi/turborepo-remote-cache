@@ -16,24 +16,22 @@ const required = (name) => {
 };
 
 /**
- * Requests JSON, and returns one of its texts.
+ * Requests JSON, and returns its texts.
  *
- * @param {string} field
  * @param {string} who
  * @param {URL} address
  * @param {RequestInit} init
  */
-const requestText = async (field, who, address, init) => {
-  const response = await fetch(address, init);
+const requestTexts = async (who, address, init) => {
+  const response = await fetch(address, { ...init, signal: AbortSignal.timeout(30_000) });
   /** @type {unknown} */
   const body = await response.json().catch(() => null);
-  const fields = new Map(Object.entries(body ?? {}));
-  const problem = String(fields.get('message') ?? response.statusText);
-  const text = String(fields.get(field) ?? '');
-  if (!response.ok || text === '') {
+  const texts = new Map(Object.entries(body ?? {}).map(([name, value]) => [name, String(value)]));
+  if (!response.ok) {
+    const problem = texts.get('message') ?? response.statusText;
     throw new Error(`${who} answered ${response.status}: ${problem}`);
   }
-  return text;
+  return texts;
 };
 
 const run = async () => {
@@ -43,16 +41,21 @@ const run = async () => {
   const statement = new URL(required('ACTIONS_ID_TOKEN_REQUEST_URL'));
   statement.searchParams.set('audience', server.origin);
   const authorization = `Bearer ${required('ACTIONS_ID_TOKEN_REQUEST_TOKEN')}`;
-  const signed = await requestText('value', 'GitHub', statement, { headers: { authorization } });
+  const signed = await requestTexts('GitHub', statement, { headers: { authorization } });
 
   const exchange = new URL('/ci/github', server);
   if (input('organization') !== '') {
     exchange.searchParams.set('organization', input('organization'));
   }
-  const key = await requestText('key', server.origin, exchange, {
+  const answer = await requestTexts(server.origin, exchange, {
     method: 'POST',
-    headers: { authorization: `Bearer ${signed}` },
+    headers: { authorization: `Bearer ${signed.get('value')}` },
   });
+
+  const key = answer.get('key');
+  if (!key) {
+    throw new Error(`${server.origin} isn't a Turborepo Remote Cache server with accounts`);
+  }
 
   // Before anything else prints it.
   console.log(`::add-mask::${key}`);
@@ -61,7 +64,9 @@ const run = async () => {
     .filter(([, text]) => text !== '')
     .map(([name, text]) => `${name}=${text}\n`);
   await appendFile(required('GITHUB_ENV'), lines.join(''));
-  console.log(`turbo uses the cache at ${server.origin} for the rest of this job`);
+  console.log(
+    `turbo uses the cache of ${answer.get('organization')} at ${server.origin} in this job`,
+  );
 };
 
 try {

@@ -24,7 +24,7 @@ export default defineHandler(async (event) => {
       console.error('[accounts] A workflow was refused', error);
       throw new HTTPError({
         status: 401,
-        message: `GitHub didn't sign this for ${config.origin}, or it is too old`,
+        message: `This server couldn't confirm that GitHub signed this for ${config.origin}`,
       });
     },
   );
@@ -32,7 +32,7 @@ export default defineHandler(async (event) => {
   if (result.kind === 'ambiguous') {
     throw new HTTPError({
       status: 409,
-      message: `Several organizations let ${workflow.repository} in. Name one with the ID that the dashboard shows in its address`,
+      message: `Several organizations have rules for ${workflow.repository}. Name one with the ID that the dashboard shows in its address`,
     });
   }
   if (result.kind === 'refused') {
@@ -42,7 +42,7 @@ export default defineHandler(async (event) => {
     });
   }
   return Response.json(
-    { key: result.key, expiresAt: result.expiresAt },
+    { key: result.key, expiresAt: result.expiresAt, organization: result.organization },
     { status: 201, headers: { 'cache-control': 'no-store' } },
   );
 });

@@ -18,7 +18,11 @@ type Scope = 'branch' | 'all';
 
 const SCOPES = [
   { value: 'branch', label: 'the branch', description: 'Its pushes, schedules and manual runs' },
-  { value: 'all', label: 'every workflow', description: 'Pull requests too, but not from forks' },
+  {
+    value: 'all',
+    label: 'every workflow',
+    description: 'Every branch and event, pull requests too',
+  },
 ] as const satisfies readonly Option<Scope>[];
 
 /** Lets the workflows of a repository into the cache. */

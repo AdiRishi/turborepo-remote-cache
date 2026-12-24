@@ -41,7 +41,7 @@ test('the action hands the job’s key to the steps after it, and hides it from 
   const seen: (string | undefined)[] = [];
   const server = await listen(({ method, url, headers }) => {
     seen.push(`${method} ${url}`, headers.authorization);
-    return { status: 201, body: { key: 'trc_job', expiresAt: 1 } };
+    return { status: 201, body: { key: 'trc_job', expiresAt: 1, organization: 'Mobile' } };
   });
   const inputs = { url: `${server}/`, team: 'team_web', organization: 'mobile' };
   const { output, variables } = await runGitHubAction(inputs, await startJob());
@@ -53,6 +53,7 @@ test('the action hands the job’s key to the steps after it, and hides it from 
   expect(variables).toEqual({ TURBO_API: server, TURBO_TOKEN: 'trc_job', TURBO_TEAM: 'team_web' });
   expect(output.indexOf('trc_job')).toBe('::add-mask::'.length);
   expect(output.split('trc_job')).toHaveLength(2);
+  expect(output).toContain(`turbo uses the cache of Mobile at ${server}`);
 });
 
 test('the action leaves the job to run without the cache when the server refuses it', async () => {

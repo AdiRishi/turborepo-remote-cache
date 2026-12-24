@@ -17,7 +17,7 @@ export const NewCiRule = v.object({
     v.string(),
     v.trim(),
     v.toLowerCase(),
-    v.regex(/^[a-z\d-]{1,39}\/[\w.-]{1,100}$/u, 'A repository looks like owner/name'),
+    v.regex(/^[\w-]{1,39}\/[\w.-]{1,100}$/u, 'A repository looks like owner/name'),
   ),
   branch: v.nullable(v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(250))),
   role: v.picklist(KEY_ROLES),
@@ -47,19 +47,23 @@ export const deleteCiRule = async (db: Database, organization: string, id: strin
 
 interface StoredRule extends CiRule {
   organization: string;
+  organizationName: string;
 }
 
-/** The rules that cover a workflow, in every organization. */
-const findRules = async (db: Database, workflow: Workflow) => {
+/** Every rule for a workflow's repository, in all organizations or only in one. */
+const findRules = async (db: Database, workflow: Workflow, organization = '') => {
   const { repository, repository_id: id } = workflow;
   // An admin only knows the name. The first workflow that uses it settles which repository that is, so that
   // nobody can take over the name later.
   await db.sql`UPDATE ci_rules SET repository_id = ${id}
     WHERE repository = ${repository} AND repository_id IS NULL`;
   const { rows } = await db.sql<{ rows: StoredRule[] }>`
-    SELECT id, organization_id AS organization, repository, branch, role FROM ci_rules
-    WHERE repository_id = ${id}`;
-  return rows.filter(({ branch }) => isOnBranch(workflow, branch));
+    SELECT ci_rules.id, ci_rules.organization_id AS organization, organizations.name AS "organizationName",
+      ci_rules.repository, ci_rules.branch, ci_rules.role FROM ci_rules
+    JOIN organizations ON organizations.id = ci_rules.organization_id
+    WHERE ci_rules.repository_id = ${id}
+      AND (${organization} = '' OR ci_rules.organization_id = ${organization})`;
+  return rows;
 };
 
 /** Forgets the keys of jobs that are long over. */
@@ -71,10 +75,11 @@ const deleteEndedKeys = async (db: Database) => {
 };
 
 export type CiKey =
-  | { kind: 'key'; key: string; expiresAt: number }
+  /** `organization` is the name of the one whose cache it opens. */
+  | { kind: 'key'; key: string; expiresAt: number; organization: string }
   /** No rule covers the workflow. */
   | { kind: 'refused' }
-  /** Rules of several organizations do, and it didn't say which. */
+  /** Several organizations have rules for its repository, and it didn't say which. */
   | { kind: 'ambiguous' };
 
 /** Gives a workflow a key for one job, that does the most its rules allow. */
@@ -83,15 +88,15 @@ export const createCiKey = async (
   workflow: Workflow,
   organization: string | undefined,
 ): Promise<CiKey> => {
-  const rules = (await findRules(db, workflow)).filter(
-    (rule) => organization === undefined || rule.organization === organization,
-  );
-  const [first] = rules;
-  if (!first) {
-    return { kind: 'refused' };
-  }
-  if (rules.some((rule) => rule.organization !== first.organization)) {
+  const all = await findRules(db, workflow, organization);
+  // Before the branch is considered. Otherwise a job that one organization doesn't cover would quietly use the
+  // cache of another, which may have allowed the repository without its people knowing.
+  if (new Set(all.map((rule) => rule.organization)).size > 1) {
     return { kind: 'ambiguous' };
+  }
+  const rules = all.filter(({ branch }) => isOnBranch(workflow, branch));
+  if (rules.length === 0) {
+    return { kind: 'refused' };
   }
   const best = rules.reduce((a, b) => (mayHold(a.role, b.role) ? a : b));
   await deleteEndedKeys(db);
@@ -108,5 +113,5 @@ export const createCiKey = async (
     role: best.role,
     expiresAt,
   });
-  return { kind: 'key', key, expiresAt };
+  return { kind: 'key', key, expiresAt, organization: best.organizationName };
 };
