@@ -6,7 +6,7 @@ import type {
 
 import { useDatabase } from 'nitro/database';
 import { setTimeout } from 'node:timers/promises';
-import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 
 import { openBrowser, ORIGIN } from './support/browser';
 import { authorized, randomHash, readError, send } from './support/client';
@@ -37,8 +37,11 @@ const someone = (name = 'Jane Okafor') => {
   return { sub, email: `${sub}@acme.com`, name };
 };
 
-const signedIn = async (identity: Parameters<ReturnType<typeof openBrowser>['signIn']>[0]) => {
-  const browser = openBrowser(provider);
+const signedIn = async (
+  identity: Parameters<ReturnType<typeof openBrowser>['signIn']>[0],
+  from = provider,
+) => {
+  const browser = openBrowser(from);
   expect((await browser.signIn(identity)).href).toBe(`${ORIGIN}/`);
   return browser;
 };
@@ -72,6 +75,14 @@ describe('without a sign-in provider', () => {
     expect((await send('/api/auth/sign-in', { method: 'POST' })).status).toBe(404);
     expect((await send('/stats')).status).toBe(200);
   });
+});
+
+test('a SERVER_URL without https:// is reported as a configuration error', async () => {
+  vi.stubEnv('SERVER_URL', 'cache.example.com:8443');
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  expect((await send('/api/session')).status).toBe(500);
+  expect(log.mock.calls.join('\n')).toMatch(/Invalid server configuration: .*SERVER_URL/su);
 });
 
 describe('signing in', () => {
@@ -393,15 +404,54 @@ describe('managing people', () => {
     const before = await idOf(await signedIn(jane));
     const email = `${crypto.randomUUID()}@acme.com`;
     await root.write('POST', `${mobile}/people`, { email, role: 'writer' });
+    await root.write('POST', PEOPLE, { email, role: 'admin' });
 
     const browser = await signedIn({ ...jane, email });
 
     expect(await idOf(browser)).toBe(before);
     expect(await rolesOf(browser)).toEqual([
-      [expect.any(String), 'reader'],
+      [expect.any(String), 'admin'],
       ['New Address', 'writer'],
     ]);
     expect(await (await root.request(`${mobile}/people`)).json()).toHaveLength(1);
+  });
+
+  test('blocking an invitation to someone’s new address ends the sessions they have', async () => {
+    const root = await signedIn(ROOT);
+    const jane = someone();
+    const laptop = await signedIn(jane);
+    const email = `${crypto.randomUUID()}@acme.com`;
+    await root.write('POST', PEOPLE, { email, role: 'writer' });
+    const people: Person[] = await (await root.request(PEOPLE)).json();
+    const invitation = people.find((person) => person.email === email);
+    await root.write('PATCH', `/api/server/people/${invitation?.id}`, { blocked: true });
+
+    const refused = await openBrowser(provider).signIn({ ...jane, email });
+
+    expect(refused.searchParams.get('error')).toBe('blocked');
+    expect(await laptop.viewer()).toBeNull();
+  });
+
+  test('when the company changes its provider, people keep their roles and stay blocked', async () => {
+    const root = await signedIn(ROOT);
+    const [jane, sam] = [someone(), someone('Sam')];
+    const janeId = await idOf(await signedIn(jane));
+    const samId = await idOf(await signedIn(sam));
+    await root.write('PATCH', `${PEOPLE}/${janeId}`, { role: 'admin' });
+    await root.write('PATCH', `/api/server/people/${samId}`, { blocked: true });
+
+    const next = await startIdentityProvider();
+    onTestFinished(() => next.close());
+    vi.stubEnv('OIDC_ISSUER', next.issuer);
+
+    // The new provider has its own IDs, and one of them is the ID that Jane had at the old one.
+    const stranger = await signedIn({ ...someone('Stranger'), sub: jane.sub }, next);
+    expect(await idOf(stranger)).not.toBe(janeId);
+    const moved = await signedIn({ ...jane, sub: crypto.randomUUID() }, next);
+    expect(await idOf(moved)).toBe(janeId);
+    expect(await rolesOf(moved)).toEqual([[expect.any(String), 'admin']]);
+    const refused = await openBrowser(next).signIn({ ...sam, sub: crypto.randomUUID() });
+    expect(refused.searchParams.get('error')).toBe('blocked');
   });
 
   test('a server admin cannot be added, so no role outlives their place in ADMIN_EMAILS', async () => {

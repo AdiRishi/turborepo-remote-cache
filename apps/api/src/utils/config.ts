@@ -39,14 +39,21 @@ const commaSeparated = v.pipe(
   v.minLength(1, 'Expected at least one value'),
 );
 
+// `cache.example.com:8443` is a valid URL too, whose scheme is `cache.example.com`.
+const webAddress = v.pipe(
+  v.string(),
+  v.url(),
+  v.regex(/^https?:/iu, 'Expected an address that starts with https:// or http://'),
+);
+
 const AccountsSettings = v.pipe(
   v.object({
-    OIDC_ISSUER: v.pipe(v.string(), v.url()),
+    OIDC_ISSUER: webAddress,
     OIDC_CLIENT_ID: nonEmptyString,
     OIDC_CLIENT_SECRET: nonEmptyString,
     OIDC_NAME: v.optional(nonEmptyString, 'your company account'),
     AUTH_SECRET: v.pipe(v.string(), v.minLength(32)),
-    SERVER_URL: v.pipe(v.string(), v.url()),
+    SERVER_URL: webAddress,
     ADMIN_EMAILS: commaSeparated,
     ALLOWED_EMAIL_DOMAINS: commaSeparated,
   }),

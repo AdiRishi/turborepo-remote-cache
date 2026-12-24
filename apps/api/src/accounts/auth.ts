@@ -6,7 +6,7 @@ import { kysely } from 'db0/integrations/kysely';
 import type { AccountsConfig } from '../utils/config';
 import type { Database } from '../utils/stats';
 
-import { isAllowedEmail, isUnverified, settleAddress } from './address';
+import { accountIdOf, isAllowedEmail, isUnverified, settleAddress } from './address';
 import { isBlocked, placeNewPerson } from './people';
 import { PROVIDER } from './provider';
 
@@ -55,15 +55,17 @@ const companySignIn = (config: AccountsConfig, db: Database) =>
         pkce: true,
         requireIdTokenVerification: true,
         overrideUserInfo: true,
+        // Better Auth refuses a sign-in without one.
+        accountSubject: ({ profile: { sub } }) => (sub ? accountIdOf(config, String(sub)) : ''),
         // This runs once the provider's token is verified, and before Better Auth looks for the person.
         // `refuseAddress` then turns away the addresses skipped here. Some providers, such as Entra ID, don't
         // say whether an address is verified.
         mapProfileToUser: async (profile) => {
+          const { sub, name } = profile;
           const email = (profile.email ?? '').toLowerCase();
-          if (!isUnverified(profile) && isAllowedEmail(config, email)) {
-            await settleAddress(db, { subject: String(profile.sub), email });
+          if (sub && !isUnverified(profile) && isAllowedEmail(config, email)) {
+            await settleAddress(config, db, { subject: String(sub), email });
           }
-          const { name } = profile;
           return {
             name: typeof name === 'string' && name !== '' ? name : email,
             emailVerified: true,
