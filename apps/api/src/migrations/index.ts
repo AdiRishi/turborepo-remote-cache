@@ -1,6 +1,7 @@
 import type { Database } from '../utils/stats';
 
 import statsTables from './0001-stats-tables';
+import accounts from './0002-accounts';
 
 /**
  * Changes the stats database from one version to the next. It can create or alter tables and move
@@ -19,4 +20,4 @@ export type Migration = (db: Database) => Promise<void>;
  * The previous release keeps serving requests while a deploy rolls out, so add tables, columns with
  * defaults, and backfills. Drop or rename only in a later release, once no code reads the old shape.
  */
-export const MIGRATIONS: readonly Migration[] = [statsTables];
+export const MIGRATIONS: readonly Migration[] = [statsTables, accounts];
