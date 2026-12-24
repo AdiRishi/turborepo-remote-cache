@@ -5,7 +5,7 @@ import { Timeline, TimelineItem, TimelineTime, TimelineTitle } from '@ui-sdk/rea
 
 import { activityQuery, articleFor } from '@/lib/accounts';
 
-import type { ActivityChange, Membership, Role } from '../../../contract';
+import type { ActivityChange, ActivityEntry, Membership, Role } from '../../../contract';
 
 import { PageTitle } from './page-title';
 
@@ -81,7 +81,11 @@ function Change({ change }: { change: ActivityChange }) {
 
 export function Activity({ organization }: { organization: Membership }) {
   const { data: entries } = useSuspenseQuery(activityQuery(organization.id));
-  const days = [...Map.groupBy(entries, ({ at }) => dayName(at))];
+  const days = new Map<string, ActivityEntry[]>();
+  for (const entry of entries) {
+    const day = dayName(entry.at);
+    days.set(day, [...(days.get(day) ?? []), entry]);
+  }
   return (
     <>
       <PageTitle
@@ -94,7 +98,7 @@ export function Activity({ organization }: { organization: Membership }) {
         }
       />
       <div className="mt-12">
-        {days.map(([day, changes]) => (
+        {[...days].map(([day, changes]) => (
           <section
             key={day}
             aria-label={day}
