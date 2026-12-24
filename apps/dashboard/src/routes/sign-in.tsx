@@ -4,7 +4,7 @@ import * as v from 'valibot';
 import { AccountPageError } from '@/components/accounts/account-page';
 import { SignIn } from '@/components/accounts/sign-in';
 import { PendingPage } from '@/components/pending-page';
-import { sessionQuery } from '@/lib/accounts';
+import { Destination, sessionQuery } from '@/lib/accounts';
 
 const text = v.fallback(v.optional(v.string()), undefined);
 
@@ -18,11 +18,13 @@ export const Route = createFileRoute('/sign-in')({
       ),
       undefined,
     ),
+    next: v.fallback(v.optional(Destination), undefined),
   }),
-  loader: async ({ context: { queryClient } }) => {
+  loaderDeps: ({ search }) => ({ next: search.next }),
+  loader: async ({ context: { queryClient }, deps }) => {
     const session = await queryClient.query(sessionQuery);
     if (!session.accounts || session.viewer) {
-      throw redirect({ to: '/' });
+      throw redirect({ href: deps.next ?? '/' });
     }
     return { methods: session.signIn };
   },
@@ -33,6 +35,14 @@ export const Route = createFileRoute('/sign-in')({
 
 function SignInPage() {
   const { methods } = Route.useLoaderData();
-  const { error, error_description: account } = Route.useSearch();
-  return <SignIn methods={methods} host={window.location.host} error={error} account={account} />;
+  const { error, error_description: account, next } = Route.useSearch();
+  return (
+    <SignIn
+      methods={methods}
+      host={window.location.host}
+      error={error}
+      account={account}
+      next={next}
+    />
+  );
 }

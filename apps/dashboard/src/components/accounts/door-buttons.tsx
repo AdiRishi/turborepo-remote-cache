@@ -16,18 +16,22 @@ export function ProviderForm({
   action,
   label,
   ticket,
+  next,
   variant,
   onLeave,
 }: {
   action: string;
   label: string;
   ticket?: string;
+  /** The page to come back to, when it isn't the dashboard. */
+  next?: string;
   variant?: ComponentProps<typeof Button>['variant'];
   onLeave: () => void;
 }) {
   return (
     <form method="post" action={action} onSubmit={onLeave}>
       {ticket === undefined ? null : <input type="hidden" name="ticket" value={ticket} />}
+      {next === undefined ? null : <input type="hidden" name="next" value={next} />}
       <DoorButton type="submit" variant={variant}>
         {label}
       </DoorButton>

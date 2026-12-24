@@ -1,22 +1,15 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import type { Option } from '@/components/ui/sentence';
-
 import { Blank, Pick, Value } from '@/components/ui/sentence';
 import { toast } from '@/components/ui/toast';
-import { createKey, useReloadAccounts } from '@/lib/accounts';
+import { createKey, KEY_LIFETIMES, KEY_ROLE_OPTIONS, useReloadAccounts } from '@/lib/accounts';
 
 import type { KeyRole, Membership } from '../../../contract';
 
 import { KEY_DAYS } from '../../../contract';
 import { Composer } from './composer';
 import { Reveal } from './reveal';
-
-const ROLES = [
-  { value: 'reader', label: 'reader', description: 'Downloads cached results' },
-  { value: 'writer', label: 'writer', description: 'Downloads and uploads cached results' },
-] as const satisfies readonly Option<KeyRole>[];
 
 const FOREVER = 'until revoked';
 
@@ -70,10 +63,6 @@ export function NewKey({
       />
     );
   }
-  const lifetimes: Option<string>[] = KEY_DAYS.map((days) => ({
-    value: String(days),
-    label: `${days} days`,
-  }));
   return (
     <Composer
       label="Key details"
@@ -91,7 +80,12 @@ export function NewKey({
       {organization.role === 'reader' ? (
         <Value>reader</Value>
       ) : (
-        <Pick label="What the key can do" value={role} options={ROLES} onChange={setRole} />
+        <Pick
+          label="What the key can do"
+          value={role}
+          options={KEY_ROLE_OPTIONS}
+          onChange={setRole}
+        />
       )}{' '}
       key called{' '}
       <Blank label="Key name" value={name} placeholder="laptop" onChange={setName} autoFocus /> for{' '}
@@ -121,7 +115,7 @@ export function NewKey({
       <Pick
         label="How long the key lasts"
         value={lasts}
-        options={shared ? [...lifetimes, { value: FOREVER, label: FOREVER }] : lifetimes}
+        options={shared ? [...KEY_LIFETIMES, { value: FOREVER, label: FOREVER }] : KEY_LIFETIMES}
         onChange={setLasts}
       />
     </Composer>
