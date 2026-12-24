@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { Blank, Pick, Value } from '@/components/ui/sentence';
@@ -40,6 +40,7 @@ export function ApproveTurbo({
   const [wanted, setWanted] = useState<KeyRole>('writer');
   const [lasts, setLasts] = useState('30');
   const [name, setName] = useState(() => computerName(navigator.userAgent));
+  const navigate = useNavigate();
   const organization = viewer.organizations.find(({ id }) => id === org);
   const role = organization?.role === 'reader' ? 'reader' : wanted;
   const approval = useMutation({
@@ -58,10 +59,11 @@ export function ApproveTurbo({
       toast.error("That didn't work", { description: error.message });
     },
   });
+  const leaving = approval.isPending || approval.isSuccess;
   return (
     <Door
       long
-      leaving={approval.isPending || approval.isSuccess}
+      leaving={leaving}
       title={
         <>
           Let turbo on this{' '}
@@ -99,7 +101,7 @@ export function ApproveTurbo({
       advice="Allow this only if you just ran turbo login. It gets a key of your own, which you can revoke on the Keys page."
     >
       <DoorButton
-        disabled={name.trim() === '' || approval.isPending || approval.isSuccess}
+        disabled={name.trim() === '' || leaving}
         data-agent-confirm={`Gives turbo on this computer a key to ${organization?.name ?? 'the cache'}`}
         onClick={() => {
           approval.mutate();
@@ -107,7 +109,13 @@ export function ApproveTurbo({
       >
         Allow
       </DoorButton>
-      <DoorButton variant="outline" render={<Link to="/" />}>
+      <DoorButton
+        variant="outline"
+        disabled={leaving}
+        onClick={() => {
+          void navigate({ to: '/' });
+        }}
+      >
         Cancel
       </DoorButton>
     </Door>

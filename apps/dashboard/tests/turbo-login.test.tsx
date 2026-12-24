@@ -66,6 +66,8 @@ describe('turbo login', () => {
         },
       ]);
     });
+    // The key is on its way to turbo, so it is too late to say no.
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Cancel' }).disabled).toBe(true);
   });
 
   test.each([
