@@ -19,5 +19,5 @@ export const readTurboKey = async (event: H3Event) => {
   if (token === undefined) {
     throw new HTTPError({ status: 401, message: 'Missing bearer token' });
   }
-  return { db: accounts.db, key: await findKey(accounts, token) };
+  return { db: accounts.db, token, key: await findKey(accounts, token) };
 };

@@ -104,6 +104,18 @@ describe('the login that turbo has', () => {
     });
   });
 
+  test('is revoked for good, even while its person is blocked', async () => {
+    const root = await signedIn('root');
+    const jane = await signedIn();
+    const key = await ownKey(jane);
+    const path = `/api/server/people/${(await jane.viewer())?.id}`;
+    await root.write('PATCH', path, { blocked: true });
+    const logout = await ask(key, '/v3/user/tokens/current', { method: 'DELETE' });
+    expect(logout.status).toBe(200);
+    await root.write('PATCH', path, { blocked: false });
+    expect(await endOf(key)).toBeLessThan(Date.now());
+  });
+
   test('goes on after a sign-in with the wrong account', async () => {
     const page = '/turborepo/token?redirect_uri=http%3A%2F%2F127.0.0.1%3A9789&state=abc';
     const browser = openBrowser(provider);
@@ -116,6 +128,19 @@ describe('the login that turbo has', () => {
     const right = { sub: 'work', email: 'jane.work@acme.com', name: 'Jane' };
     const end = await browser.signIn(right, String(refused.searchParams.get('next')));
     expect(end.href).toBe(ORIGIN + page);
+  });
+
+  test('goes on after a sign-in that could not start', async () => {
+    vi.stubEnv('OIDC_ISSUER', 'http://127.0.0.1:1');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const page = '/turborepo/token?redirect_uri=http%3A%2F%2F127.0.0.1%3A9789&state=abc';
+    const response = await openTab().request('/api/auth/sign-in', {
+      method: 'POST',
+      headers: { origin: ORIGIN },
+      body: new URLSearchParams({ next: page }),
+    });
+    const { searchParams } = new URL(String(response.headers.get('location')), ORIGIN);
+    expect(Object.fromEntries(searchParams)).toEqual({ error: 'failed', next: page });
   });
 
   test('does not exist on a server without accounts', async () => {

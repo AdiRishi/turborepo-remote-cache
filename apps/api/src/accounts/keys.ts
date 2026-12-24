@@ -222,6 +222,16 @@ export const revokeKey = async (
   return rows[0];
 };
 
+/** Ends the key that a person logged in with, even while they are blocked and it opens nothing. */
+export const revokeLogin = async (db: Database, secret: string) => {
+  const { rows } = await db.sql<{ rows: { name: string; organization: string; person: string }[] }>`
+    UPDATE keys SET revoked_at = ${Date.now()}
+    WHERE hash = ${hashKey(secret)} AND user_id IS NOT NULL AND revoked_at IS NULL
+    RETURNING name, organization_id AS organization,
+      (SELECT "name" FROM "user" WHERE "id" = keys.user_id) AS person`;
+  return rows[0];
+};
+
 /** Ends the keys someone has in an organization, so that they stay ended if the person is added again. */
 export const revokeKeysOf = (db: Database, organization: string, user: string) =>
   db.sql`UPDATE keys SET revoked_at = ${Date.now()}

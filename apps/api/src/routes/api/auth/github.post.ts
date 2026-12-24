@@ -16,12 +16,13 @@ export default defineHandler(async (event) => {
   }
   const form = await readForm(event);
   const { ticket } = parseInput(Form, form);
-  return leaveForProvider(async () => {
+  const destination = readDestination(config.origin, form);
+  return leaveForProvider(destination, async () => {
     const auth = await usePersonalAuth(config, db);
     return auth.api.signInSocial({
       body: {
         provider: 'github',
-        ...readDestination(config.origin, form),
+        ...destination,
         additionalData: ticket === '' ? {} : { ticket: hashTicket(ticket) },
       },
       headers: event.req.headers,

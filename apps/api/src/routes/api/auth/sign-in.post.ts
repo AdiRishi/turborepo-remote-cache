@@ -8,7 +8,7 @@ import { companyOf, leaveForProvider, readDestination, readForm } from '../../..
 export default defineHandler(async (event) => {
   const { config, db } = companyOf(event);
   const destination = readDestination(config.origin, await readForm(event));
-  return leaveForProvider(async () => {
+  return leaveForProvider(destination, async () => {
     const auth = await useCompanyAuth(config, db);
     return auth.api.signInSocial({
       body: { provider: PROVIDER, ...destination },

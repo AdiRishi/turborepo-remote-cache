@@ -64,9 +64,13 @@ export const forbidCaching = (event: H3Event) => {
 };
 
 /** Sends a browser back to the sign-in page, which says that something went wrong on the way. */
-export const signInFailed = (error: unknown) => {
+export const signInFailed = (error: unknown, search = new URLSearchParams()) => {
   console.error('[accounts] A sign-in failed', error);
-  return new Response(null, { status: 303, headers: { location: '/sign-in?error=failed' } });
+  search.set('error', 'failed');
+  return new Response(null, {
+    status: 303,
+    headers: { location: `/sign-in?${search.toString()}` },
+  });
 };
 
 /** The approval page of `turbo login`, which is the only one that people come back to after they sign in. */
@@ -91,8 +95,9 @@ export const readForm = async (event: H3Event): Promise<Record<string, unknown>>
   return type.includes('form') ? Object.fromEntries(await event.req.formData()) : {};
 };
 
-/** Sends the browser to the address where a provider signs people in. */
+/** Sends the browser to the address where a provider signs people in, or back when there is none. */
 export const leaveForProvider = async (
+  { errorCallbackURL }: ReturnType<typeof readDestination>,
   start: () => Promise<{ headers: Headers; response: { url?: string | undefined } }>,
 ) => {
   try {
@@ -103,7 +108,7 @@ export const leaveForProvider = async (
     headers.set('location', response.url);
     return new Response(null, { status: 303, headers });
   } catch (error) {
-    return signInFailed(error);
+    return signInFailed(error, new URL(errorCallbackURL).searchParams);
   }
 };
 
