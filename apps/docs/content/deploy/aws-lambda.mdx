@@ -39,7 +39,7 @@ Grant the execution role `s3:ListBucket` on the bucket and `s3:GetObject`, `s3:P
 
 [Connect Turborepo](/connect-turbo) to the HTTPS endpoint and verify a remote hit. Use a [hosted stats database](/stats-database) to keep history across invocations.
 
-The Lambda handler serves the API, including `/stats`. It returns `404` at `/`. To serve the [dashboard](/dashboard), publish the contents of `apps/api/.output/public` as static files on the same origin. Route `/ping`, `/stats`, `/api/*`, `/v8/*`, and `/internal/*` to Lambda.
+The Lambda handler serves the API, including `/stats`. It returns `404` at `/`. To serve the [dashboard](/dashboard), publish the contents of `apps/api/.output/public` as static files on the same origin. Route `/ping`, `/stats`, `/sign-in`, `/people`, `/activity`, `/server`, `/api/*`, `/v8/*`, and `/internal/*` to Lambda.
 
 ## Scheduled expiry
 
