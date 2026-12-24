@@ -1,0 +1,22 @@
+name: Turborepo Remote Cache
+description: Lets turbo use a self-hosted Turborepo Remote Cache in this job, without a stored secret
+author: Adishwar Rishi
+
+inputs:
+  url:
+    description: The address of your cache server, as in its SERVER_URL setting
+    required: true
+  team:
+    description: The team that turbo reads and writes, unless turbo.json sets one
+    required: false
+  organization:
+    description: The ID of the organization, when several of them let this repository in
+    required: false
+
+runs:
+  using: node24
+  main: index.mjs
+
+branding:
+  icon: package
+  color: blue
