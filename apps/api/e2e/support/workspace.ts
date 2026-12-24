@@ -1,6 +1,7 @@
 import type { ExecFileOptions } from 'node:child_process';
 
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -132,13 +133,15 @@ const withoutTurboVariables = (env: NodeJS.ProcessEnv) =>
 interface CloneOptions {
   team: string;
   /** Environment for every `turbo` run on this machine, over the defaults. */
-  env?: Record<string, string>;
+  env?: Record<string, string | undefined>;
 }
 
 /** A clone of the fixture workspace with its own checkout and local cache, like a separate machine. */
 export interface Machine {
   build: (args?: string[]) => Promise<{ output: string; tasks: Record<string, TaskCache> }>;
   dryRun: () => Promise<Record<string, TaskCache>>;
+  /** Runs `turbo login`, and hands `approve` the address it opens in the browser. Returns what it printed. */
+  login: (approve: (address: string) => Promise<void>) => Promise<string>;
   /** The machine named in each package's build output. */
   builtBy: () => Promise<Record<string, string>>;
   read: (path: string) => Promise<Buffer>;
@@ -171,20 +174,22 @@ export const createWorkspace = async () => {
     const dir = await mkdtemp(join(root, `${name}-`));
     await git(root, 'clone', '--quiet', origin, dir);
 
-    const turbo = (args: string[]) =>
-      exec(process.execPath, [TURBO_BIN, ...args], {
-        cwd: dir,
-        env: {
-          ...withoutTurboVariables(process.env),
-          TURBO_API: SERVER_URL,
-          TURBO_TOKEN: 'test-token',
-          TURBO_TEAM: team,
-          TURBO_REMOTE_CACHE_SIGNATURE_KEY: SIGNATURE_KEY,
-          TURBO_TELEMETRY_DISABLED: '1',
-          E2E_MACHINE: name,
-          ...env,
-        },
-      });
+    const options = {
+      cwd: dir,
+      env: {
+        ...withoutTurboVariables(process.env),
+        TURBO_API: SERVER_URL,
+        TURBO_TOKEN: 'test-token',
+        TURBO_TEAM: team,
+        TURBO_REMOTE_CACHE_SIGNATURE_KEY: SIGNATURE_KEY,
+        TURBO_TELEMETRY_DISABLED: '1',
+        // Where `turbo login` keeps its token, apart from the one of whoever runs the tests.
+        XDG_CONFIG_HOME: `${dir}-config`,
+        E2E_MACHINE: name,
+        ...env,
+      },
+    };
+    const turbo = (args: string[]) => exec(process.execPath, [TURBO_BIN, ...args], options);
 
     return {
       build: async (args = []) => {
@@ -199,6 +204,30 @@ export const createWorkspace = async () => {
           output: stdout + stderr,
           tasks: v.parse(TaskReport, JSON.parse(await readFile(join(runs, summary), 'utf8'))),
         };
+      },
+      login: async (approve) => {
+        const child = spawn(process.execPath, [TURBO_BIN, 'login'], {
+          ...options,
+          // The test stands in for the browser.
+          env: { ...options.env, BROWSER: 'true' },
+        });
+        let output = '';
+        let approval: Promise<void> | undefined;
+        const read = (chunk: Buffer) => {
+          output += chunk.toString();
+          const address = /Opening browser to (?<address>\S+)\s/u.exec(output)?.groups?.address;
+          if (address !== undefined) {
+            approval ??= approve(address);
+          }
+        };
+        child.stdout.on('data', read);
+        child.stderr.on('data', read);
+        await once(child, 'close');
+        await approval;
+        if (child.exitCode !== 0) {
+          throw new Error(`turbo login failed:\n${output}`);
+        }
+        return output;
       },
       dryRun: async () =>
         v.parse(TaskReport, JSON.parse((await turbo(['run', 'build', '--dry=json'])).stdout)),

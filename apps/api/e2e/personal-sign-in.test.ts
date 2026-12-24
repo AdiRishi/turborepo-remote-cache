@@ -18,6 +18,8 @@ const newDevice = () =>
 
 const owner = newDevice();
 
+const refuse = () => Promise.reject(new Error('turbo asked for another key'));
+
 const sourcesOf = (tasks: Record<string, TaskCache>) =>
   new Set(Object.values(tasks).map(({ source }) => source ?? 'MISS'));
 
@@ -64,8 +66,46 @@ test('turbo shares a cache through the keys of one organization, and no further'
   );
 });
 
-test.each(['/join', '/keys', '/passkeys'])('the server opens the dashboard at %s', async (path) => {
-  const response = await fetch(new URL(path, origin));
-  expect(response.status).toBe(200);
-  expect(await response.text()).toContain('<title>Turborepo Remote Cache</title>');
+test('turbo login gives a machine its own key, and a new one once that is revoked', async () => {
+  const workspace = await createWorkspace();
+  onTestFinished(() => workspace.remove());
+  const env = { TURBO_API: origin, TURBO_LOGIN: origin, TURBO_TOKEN: undefined };
+  const machine = await workspace.clone('laptop', { team: 'team_login', env });
+  const other = await workspace.clone('desktop', { team: 'team_login', env });
+  const approve = async (address: string) => {
+    const { origin: site, pathname, searchParams } = new URL(address);
+    expect([site, pathname]).toEqual([origin, '/turborepo/token']);
+    const wanted = { organization: 'default', name: 'Laptop', role: 'writer', days: 30 };
+    const { key }: { key: string } = await (await owner.write('POST', '/api/keys', wanted)).json();
+    const callback = new URL(String(searchParams.get('redirect_uri')));
+    callback.search = new URLSearchParams({
+      token: key,
+      state: String(searchParams.get('state')),
+    }).toString();
+    const back = await fetch(callback, { redirect: 'manual' });
+    expect(back.headers.get('location')).toBe(`${origin}/turborepo/success`);
+  };
+
+  expect(await machine.login(approve)).toContain('authorized for Adi');
+  expect(sourcesOf((await machine.build()).tasks)).toEqual(new Set(['MISS']));
+  await other.login(approve);
+  expect(sourcesOf((await other.build()).tasks)).toEqual(new Set(['REMOTE']));
+
+  expect(await machine.login(refuse)).toContain('Using existing login');
+  const keys: { id: string; name: string }[] = await (
+    await owner.request('/api/keys?organization=default')
+  ).json();
+  for (const { id } of keys) {
+    await owner.write('DELETE', `/api/keys/${id}`);
+  }
+  expect(await machine.login(approve)).not.toContain('Using existing login');
 });
+
+test.each(['/join', '/keys', '/passkeys', '/turborepo/token', '/turborepo/success'])(
+  'the server opens the dashboard at %s',
+  async (path) => {
+    const response = await fetch(new URL(path, origin));
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('<title>Turborepo Remote Cache</title>');
+  },
+);
