@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as JoinRouteImport } from './routes/join'
+import { Route as KeysRouteImport } from './routes/keys'
 import { Route as PasskeysRouteImport } from './routes/passkeys'
 import { Route as PeopleRouteImport } from './routes/people'
 import { Route as ServerRouteImport } from './routes/server'
@@ -30,6 +31,11 @@ const ActivityRoute = ActivityRouteImport.update({
 const JoinRoute = JoinRouteImport.update({
   id: '/join',
   path: '/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KeysRoute = KeysRouteImport.update({
+  id: '/keys',
+  path: '/keys',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PasskeysRoute = PasskeysRouteImport.update({
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/join': typeof JoinRoute
+  '/keys': typeof KeysRoute
   '/passkeys': typeof PasskeysRoute
   '/people': typeof PeopleRoute
   '/server': typeof ServerRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/join': typeof JoinRoute
+  '/keys': typeof KeysRoute
   '/passkeys': typeof PasskeysRoute
   '/people': typeof PeopleRoute
   '/server': typeof ServerRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/join': typeof JoinRoute
+  '/keys': typeof KeysRoute
   '/passkeys': typeof PasskeysRoute
   '/people': typeof PeopleRoute
   '/server': typeof ServerRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/activity'
     | '/join'
+    | '/keys'
     | '/passkeys'
     | '/people'
     | '/server'
@@ -96,6 +106,7 @@ export interface FileRouteTypes {
     | '/'
     | '/activity'
     | '/join'
+    | '/keys'
     | '/passkeys'
     | '/people'
     | '/server'
@@ -105,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/activity'
     | '/join'
+    | '/keys'
     | '/passkeys'
     | '/people'
     | '/server'
@@ -115,6 +127,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActivityRoute: typeof ActivityRoute
   JoinRoute: typeof JoinRoute
+  KeysRoute: typeof KeysRoute
   PasskeysRoute: typeof PasskeysRoute
   PeopleRoute: typeof PeopleRoute
   ServerRoute: typeof ServerRoute
@@ -142,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/join'
       fullPath: '/join'
       preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/keys': {
+      id: '/keys'
+      path: '/keys'
+      fullPath: '/keys'
+      preLoaderRoute: typeof KeysRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/passkeys': {
@@ -179,6 +199,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivityRoute: ActivityRoute,
   JoinRoute: JoinRoute,
+  KeysRoute: KeysRoute,
   PasskeysRoute: PasskeysRoute,
   PeopleRoute: PeopleRoute,
   ServerRoute: ServerRoute,

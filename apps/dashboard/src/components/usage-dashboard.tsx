@@ -13,10 +13,16 @@ import { UsageFrame } from './usage-frame';
 const Route = getRouteApi('/');
 
 /** The stats in the range that the address picks. */
-export function UsageDashboard({ viewer }: { viewer: Viewer | null }) {
+export function UsageDashboard({
+  viewer,
+  organization,
+}: {
+  viewer: Viewer | null;
+  organization: string | undefined;
+}) {
   const { range, team } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const data = useStats(range);
+  const data = useStats(range, organization);
   const changeRange = useCallback(
     (next: StatsRange) => {
       void navigate({
@@ -46,7 +52,7 @@ export function UsageDashboard({ viewer }: { viewer: Viewer | null }) {
   if (data.allTime.since === null) {
     return (
       <UsageFrame viewer={viewer} updatedAt={data.generatedAt}>
-        <NoActivity />
+        <NoActivity accounts={viewer !== null} />
       </UsageFrame>
     );
   }

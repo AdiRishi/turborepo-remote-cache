@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router';
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import { ChevronsUpDown } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,9 @@ import {
 
 import type { Membership, Viewer } from '../../../contract';
 
+/** The pages that only an organization's admins can open. */
+const ADMIN_PAGES = new Set(['/people', '/activity']);
+
 /** Switches between the organizations a person belongs to. */
 export function OrganizationMenu({
   viewer,
@@ -24,6 +27,7 @@ export function OrganizationMenu({
   organization: Membership | undefined;
 }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -44,10 +48,8 @@ export function OrganizationMenu({
           onValueChange={(org) => {
             const next = viewer.organizations.find(({ id }) => id === org);
             if (next) {
-              // The page may be one that this person can't open in the other organization.
-              void navigate(
-                next.role === 'admin' ? { to: '.', search: { org } } : { to: '/', search: { org } },
-              );
+              const stays = next.role === 'admin' || !ADMIN_PAGES.has(pathname);
+              void navigate({ to: stays ? '.' : '/', search: { org } });
             }
           }}
         >

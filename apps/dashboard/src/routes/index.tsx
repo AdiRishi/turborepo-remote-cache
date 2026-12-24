@@ -11,18 +11,21 @@ import { UsagePage } from '@/components/usage-page';
 import { currentOrganization, loadViewer } from '@/lib/accounts';
 import { DashboardSearch, statsQuery } from '@/lib/stats';
 
-import { DEFAULT_ORGANIZATION } from '../../contract';
-
 export const Route = createFileRoute('/')({
   validateSearch: DashboardSearch,
   loaderDeps: ({ search }) => ({ range: search.range, org: search.org }),
-  loader: async ({ context, deps }) => {
-    const stats = context.queryClient.query({ ...statsQuery(deps.range), staleTime: 'static' });
-    // Someone who isn't signed in can't read stats, and loadViewer sends them to sign in.
-    stats.catch(() => undefined);
-    const viewer = await loadViewer(context.queryClient);
-    if (!viewer || currentOrganization(viewer, deps.org)?.id === DEFAULT_ORGANIZATION) {
-      await stats;
+  loader: async ({ context: { queryClient }, deps }) => {
+    const load = (organization?: string) =>
+      queryClient.query({ ...statsQuery(deps.range, organization), staleTime: 'static' });
+    // Started early for a server without accounts, which answers it. With accounts, it needs a member.
+    const early = load(deps.org);
+    early.catch(() => undefined);
+    const viewer = await loadViewer(queryClient);
+    const organization = viewer ? currentOrganization(viewer, deps.org)?.id : undefined;
+    if (!viewer) {
+      await early;
+    } else if (organization !== undefined) {
+      await load(organization);
     }
     return { viewer };
   },

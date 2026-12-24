@@ -54,6 +54,13 @@ test.each([
   expect(logged).toMatch(new RegExp(`Invalid server configuration: .*${reason}`, 'su'));
 });
 
+test('reports a missing TURBO_TOKEN even to a request without a token', async () => {
+  vi.stubEnv('TURBO_TOKEN', undefined);
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect((await send('/v8/artifacts/status')).status).toBe(500);
+  expect(log.mock.calls.join('\n')).toContain('TURBO_TOKEN');
+});
+
 test('accepts only TURBO_TOKEN when no TURBO_READ_TOKEN is set', async () => {
   vi.stubEnv('TURBO_READ_TOKEN', undefined);
 

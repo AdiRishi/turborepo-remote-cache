@@ -12,6 +12,7 @@ export function Composer({
   submit,
   consequence,
   ready,
+  pending,
   onSubmit,
   onCancel,
   children,
@@ -22,6 +23,8 @@ export function Composer({
   /** What an agent tells the person it asks before it submits this. */
   consequence: string;
   ready: boolean;
+  /** While the server answers, so that nobody closes this before they see what it says. */
+  pending: boolean;
   onSubmit: () => void;
   onCancel: () => void;
   children: ReactNode;
@@ -33,7 +36,7 @@ export function Composer({
           className="pt-14 pb-2"
           onSubmit={(event) => {
             event.preventDefault();
-            if (ready) {
+            if (ready && !pending) {
               onSubmit();
             }
           }}
@@ -48,7 +51,7 @@ export function Composer({
             <Button
               type="submit"
               size="lg"
-              disabled={!ready}
+              disabled={!ready || pending}
               data-agent-confirm={consequence}
               className="h-10 rounded-[10px] px-4.5"
             >
@@ -56,6 +59,7 @@ export function Composer({
             </Button>
             <Button
               variant="ghost"
+              disabled={pending}
               size="lg"
               className="h-10 rounded-[10px] px-4 text-muted-foreground"
               onClick={onCancel}

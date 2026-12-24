@@ -1,19 +1,37 @@
 import { defineHandler, HTTPError } from 'nitro';
 
-import { authenticate } from '../utils/access';
+import type { Access } from '../utils/access';
 
-export default defineHandler((event) => {
+import { authenticate, mayCleanUp } from '../utils/access';
+
+declare module 'nitro/h3' {
+  interface H3EventContext {
+    /** Set on every request to the cache. */
+    access?: Access;
+  }
+}
+
+const unauthorized = () =>
+  new HTTPError({ status: 401, message: 'Missing or invalid bearer token' });
+
+export default defineHandler(async (event) => {
   const { pathname } = event.url;
-  const internal = pathname.startsWith('/internal/');
-  if (!internal && !pathname.startsWith('/v8/')) {
+  if (pathname.startsWith('/internal/')) {
+    const allowed = await mayCleanUp(event);
+    if (allowed === undefined) {
+      throw unauthorized();
+    }
+    if (!allowed) {
+      throw new HTTPError({ status: 403, message: 'This token cannot use this endpoint' });
+    }
     return;
   }
-  const access = authenticate(event);
-  if (access === undefined) {
-    throw new HTTPError({ status: 401, message: 'Missing or invalid bearer token' });
+  if (!pathname.startsWith('/v8/')) {
+    return;
   }
-  if (internal && access !== 'full') {
-    throw new HTTPError({ status: 403, message: 'A read-only token cannot use this endpoint' });
+  const access = await authenticate(event);
+  if (!access) {
+    throw unauthorized();
   }
   event.context.access = access;
 });

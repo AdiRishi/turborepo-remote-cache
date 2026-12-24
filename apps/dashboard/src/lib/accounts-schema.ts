@@ -3,6 +3,7 @@ import * as v from 'valibot';
 import type {
   ActivityEntry,
   Invitation,
+  Key,
   Passkey,
   PendingInvitation,
   Person,
@@ -10,7 +11,7 @@ import type {
   Session,
 } from '../../contract';
 
-import { ActivityChangeSchema, ROLES } from '../../contract';
+import { ActivityChangeSchema, KEY_ROLES, ROLES } from '../../contract';
 
 const role = v.picklist(ROLES);
 
@@ -107,3 +108,17 @@ export const PendingInvitationsSchema = v.array(
 export const PasskeysSchema = v.array(
   v.object({ id: v.string(), name: v.nullable(v.string()), addedAt: v.number() }),
 ) satisfies v.GenericSchema<unknown, Passkey[]>;
+
+export const KeysSchema = v.array(
+  v.object({
+    id: v.string(),
+    name: v.string(),
+    role: v.picklist(KEY_ROLES),
+    hint: v.string(),
+    cleanup: v.boolean(),
+    owner: v.nullable(v.object({ id: v.string(), name: v.string() })),
+    createdAt: v.number(),
+    expiresAt: v.nullable(v.number()),
+    lastUsedAt: v.nullable(v.number()),
+  }),
+) satisfies v.GenericSchema<unknown, Key[]>;

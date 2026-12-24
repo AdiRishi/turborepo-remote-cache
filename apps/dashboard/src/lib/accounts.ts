@@ -7,11 +7,20 @@ import * as v from 'valibot';
 
 import { toast } from '@/components/ui/toast';
 
-import type { Invitation, Membership, Role, Session, Viewer } from '../../contract';
+import type {
+  Invitation,
+  KEY_DAYS,
+  KeyRole,
+  Membership,
+  Role,
+  Session,
+  Viewer,
+} from '../../contract';
 
 import {
   ActivitySchema,
   InvitationSchema,
+  KeysSchema,
   PasskeysSchema,
   PendingInvitationsSchema,
   PeopleSchema,
@@ -101,6 +110,15 @@ export const activityQuery = (id: string) =>
 
 export const invitationsQuery = (id: string) =>
   readQuery(`${organizationPath(id)}/invitations`, PendingInvitationsSchema);
+/** The keys someone can manage: all of an organization's for its admins, and otherwise their own in it. */
+export const keysQuery = ({ id, role }: Membership) =>
+  readQuery(
+    role === 'admin'
+      ? `${organizationPath(id)}/keys`
+      : `/api/keys?organization=${encodeURIComponent(id)}`,
+    KeysSchema,
+  );
+
 export const passkeysQuery = readQuery('/api/passkeys', PasskeysSchema);
 
 /** What an invitation link or the setup code is for, or `null` when it doesn't work. */
@@ -122,6 +140,20 @@ export const createInvitation = async (
 ) => {
   const response = await postJson(`${organizationPath(organization)}/invitations`, invitation);
   return v.parse(v.object({ link: v.string() }), await response.json()).link;
+};
+
+/** Creates a key for the viewer, or one that belongs to the organization, and returns it. */
+export const createKey = async (
+  organization: string,
+  {
+    shared,
+    ...key
+  }: { shared: boolean; name: string; role: KeyRole; days: (typeof KEY_DAYS)[number] | null },
+) => {
+  const response = shared
+    ? await postJson(`${organizationPath(organization)}/keys`, key)
+    : await postJson('/api/keys', { organization, ...key });
+  return v.parse(v.object({ key: v.string() }), await response.json()).key;
 };
 
 interface Change {

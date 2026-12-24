@@ -81,7 +81,7 @@ export function StatsDisabled() {
   );
 }
 
-export function NoActivity() {
+export function NoActivity({ accounts }: { accounts: boolean }) {
   const origin = typeof window === 'undefined' ? 'https://your-server' : window.location.origin;
   return (
     <Notice
@@ -89,14 +89,14 @@ export function NoActivity() {
       title="No cache activity yet"
       description={
         <>
-          Stats appear after <Code>turbo</Code> uses this server. Point it here with your token and
-          team, then run any task:
+          Stats appear after <Code>turbo</Code> uses this server. Point it here with{' '}
+          {accounts ? 'a key from the Keys page' : 'your token'} and a team, then run any task:
         </>
       }
     >
       <pre className="w-full overflow-x-auto rounded-lg border bg-muted p-4 text-left font-mono text-sm leading-relaxed text-foreground">
         {`TURBO_API=${origin} \\
-TURBO_TOKEN=<your token> \\
+TURBO_TOKEN=<your ${accounts ? 'key' : 'token'}> \\
 TURBO_TEAM=team_example \\
 turbo run build`}
       </pre>

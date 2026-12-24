@@ -20,13 +20,25 @@ const booleanFlag = v.union([
   ),
 ]);
 
-const TokenConfig = v.pipe(
-  v.object({ TURBO_TOKEN: nonEmptyString, TURBO_READ_TOKEN: v.optional(nonEmptyString) }),
+const OptionalTokens = v.pipe(
+  v.object({
+    TURBO_TOKEN: v.optional(nonEmptyString),
+    TURBO_READ_TOKEN: v.optional(nonEmptyString),
+    CLEANUP_TOKEN: v.optional(nonEmptyString),
+  }),
   v.check(
-    ({ TURBO_TOKEN, TURBO_READ_TOKEN }) => TURBO_TOKEN !== TURBO_READ_TOKEN,
+    ({ TURBO_TOKEN, TURBO_READ_TOKEN }) =>
+      TURBO_READ_TOKEN === undefined || TURBO_TOKEN !== TURBO_READ_TOKEN,
     'TURBO_READ_TOKEN must differ from TURBO_TOKEN, which can also write',
   ),
+  v.check(
+    ({ TURBO_TOKEN, TURBO_READ_TOKEN, CLEANUP_TOKEN }) =>
+      CLEANUP_TOKEN === undefined || ![TURBO_TOKEN, TURBO_READ_TOKEN].includes(CLEANUP_TOKEN),
+    'CLEANUP_TOKEN must differ from TURBO_TOKEN and TURBO_READ_TOKEN, which open the cache',
+  ),
 );
+
+const RequiredTokens = v.intersect([v.object({ TURBO_TOKEN: nonEmptyString }), OptionalTokens]);
 
 const commaSeparated = v.pipe(
   v.string(),
@@ -159,7 +171,12 @@ const parseConfig = <TSchema extends v.GenericSchema>(
   return result.output;
 };
 
-export const readTokens = (env: PlatformEnv) => parseConfig(TokenConfig, env);
+export const readTokens = (env: PlatformEnv) => parseConfig(RequiredTokens, env);
+
+/** The tokens of a server with accounts, which can do without any once people have keys. */
+export const readOptionalTokens = (env: PlatformEnv) => parseConfig(OptionalTokens, env);
+
+export type ServerTokens = v.InferOutput<typeof OptionalTokens>;
 
 /** The settings for accounts, or `undefined` when the server only uses tokens. */
 export const readAccountsConfig = (env: PlatformEnv): AccountsConfig | undefined => {

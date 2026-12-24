@@ -26,7 +26,8 @@ export function AddPerson({
       open={open}
       submit="Add to organization"
       consequence={`Gives ${email.trim()} access to ${organization.name}`}
-      ready={/^\S+@\S+\.\S+$/u.test(email.trim()) && !change.isPending}
+      ready={/^\S+@\S+\.\S+$/u.test(email.trim())}
+      pending={change.isPending}
       onCancel={onClose}
       onSubmit={() => {
         change.mutate(

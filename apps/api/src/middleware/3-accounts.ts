@@ -25,8 +25,8 @@ const forbidden = (message: string) => new HTTPError({ status: 403, message });
 
 /** Refuses a person who may not use this path, and returns the organization it is about, if any. */
 const authorize = (viewer: Viewer, pathname: string): Membership | undefined => {
-  // Everyone manages their own passkeys, and the handlers only read theirs.
-  if (/^\/api\/passkeys(?:\/|$)/u.test(pathname)) {
+  // Everyone manages their own passkeys and keys, and the handlers only touch theirs.
+  if (/^\/api\/(?:passkeys|keys)(?:\/|$)/u.test(pathname)) {
     return undefined;
   }
   const id = ORGANIZATION_PATH.exec(pathname)?.groups?.id;
@@ -45,8 +45,9 @@ const authorize = (viewer: Viewer, pathname: string): Membership | undefined => 
 
 /**
  * Guards the dashboard's API. People sign in with a cookie, which never works on `/v8/` or `/internal/`.
- * Every path under `/api/organizations/<id>` needs an admin of that organization, `/api/passkeys` needs anyone
- * who is signed in, and the rest need a server admin. `/stats` checks for itself, because it is public until accounts are on.
+ * Every path under `/api/organizations/<id>` needs an admin of that organization, `/api/passkeys` and
+ * `/api/keys` need anyone who is signed in, and the rest need a server admin. `/stats` checks for itself,
+ * because it is public until accounts are on.
  */
 export default defineHandler(async (event) => {
   const { pathname } = event.url;

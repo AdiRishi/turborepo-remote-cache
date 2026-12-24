@@ -7,6 +7,7 @@ export const clientDir = join(import.meta.dirname, 'dist/client');
 export const DASHBOARD_PAGES = [
   '/sign-in',
   '/join',
+  '/keys',
   '/people',
   '/activity',
   '/passkeys',
