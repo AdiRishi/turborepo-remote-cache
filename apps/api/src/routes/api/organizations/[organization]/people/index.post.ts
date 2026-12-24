@@ -2,7 +2,7 @@ import { ROLES } from '@turborepo-remote-cache/dashboard/contract';
 import { defineHandler, HTTPError } from 'nitro';
 import * as v from 'valibot';
 
-import { isAllowedEmail } from '../../../../../accounts/email';
+import { isAllowedEmail } from '../../../../../accounts/address';
 import { addPerson, recordActivity } from '../../../../../accounts/people';
 import { accountsOf, organizationOf, viewerOf } from '../../../../../accounts/request';
 import { readJsonBody } from '../../../../../utils/http';

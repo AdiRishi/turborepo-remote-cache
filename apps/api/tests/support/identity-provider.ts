@@ -6,7 +6,7 @@ export interface Identity {
   sub: string;
   email: string;
   name?: string;
-  email_verified?: boolean;
+  email_verified?: boolean | string;
 }
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });

@@ -114,6 +114,11 @@ describe('signing in', () => {
       { email: 'root@acme.com', email_verified: false },
       'email_not_verified',
     ],
+    [
+      'one that a provider marks as unverified with text',
+      { email: 'root@acme.com', email_verified: 'false' },
+      'email_not_verified',
+    ],
   ])('refuses %s, and says why', async (_case, identity, error) => {
     const browser = openBrowser(provider);
     const end = await browser.signIn({ sub: crypto.randomUUID(), name: 'Sam', ...identity });
@@ -144,6 +149,45 @@ describe('sign-ins that go wrong', () => {
     expect(failed.href).toBe(`${ORIGIN}/sign-in?error=failed`);
 
     expect(await rolesOf(await signedIn(jane))).toEqual([[expect.any(String), 'reader']]);
+  });
+
+  test('a join that could not be logged is logged by the next sign-in, once', async () => {
+    const root = await signedIn(ROOT);
+    const jane = someone(`Jane ${crypto.randomUUID()}`);
+    const db = useDatabase();
+    await db.sql`ALTER TABLE activity RENAME TO activity_away`;
+    await openBrowser(provider).signIn(jane);
+    await db.sql`ALTER TABLE activity_away RENAME TO activity`;
+    await signedIn(jane);
+    await signedIn(jane);
+
+    const entries: ActivityEntry[] = await (
+      await root.request('/api/organizations/default/activity')
+    ).json();
+    expect(entries.filter(({ actor }) => actor === jane.name).map(({ change }) => change)).toEqual([
+      { kind: 'person-joined', subject: jane.name, role: 'reader' },
+    ]);
+  });
+
+  test('an admin’s decision stands when it comes between two halves of a first sign-in', async () => {
+    const root = await signedIn(ROOT);
+    const mobile = await createOrganization(root, 'Between Halves');
+    const db = useDatabase();
+
+    // The membership was stored, and the rest was not.
+    const removed = someone();
+    const removedId = await idOf(await signedIn(removed));
+    await db.sql`DELETE FROM placed_users WHERE user_id = ${removedId}`;
+    await root.write('DELETE', `${PEOPLE}/${removedId}`);
+    expect(await rolesOf(await signedIn(removed))).toEqual([]);
+
+    // Nothing after the person was stored.
+    const added = someone();
+    const addedId = await idOf(await signedIn(added));
+    await db.sql`DELETE FROM placed_users WHERE user_id = ${addedId}`;
+    await db.sql`DELETE FROM members WHERE user_id = ${addedId}`;
+    await root.write('POST', `${mobile}/people`, { email: added.email, role: 'writer' });
+    expect(await rolesOf(await signedIn(added))).toEqual([['Between Halves', 'writer']]);
   });
 
   test('a provider that is down sends the browser back to the sign-in page', async () => {
@@ -320,14 +364,44 @@ describe('managing people', () => {
       email: renamed.email,
     });
 
-    // Someone who is given the old address is a different person.
-    const newcomer = await signedIn({ ...jane, sub: crypto.randomUUID() });
-    expect(await idOf(newcomer)).not.toBe(before);
-
     await root.write('PATCH', `/api/server/people/${before}`, { blocked: true });
     const renamedAgain = { ...jane, email: `${crypto.randomUUID()}@acme.com` };
     const refused = await openBrowser(provider).signIn(renamedAgain);
     expect(refused.searchParams.get('error')).toBe('blocked');
+  });
+
+  test('someone who is given a colleague’s former address gets none of their access', async () => {
+    const root = await signedIn(ROOT);
+    const jane = someone();
+    const janeId = await idOf(await signedIn(jane));
+    await root.write('PATCH', `${PEOPLE}/${janeId}`, { role: 'admin' });
+
+    // Jane hasn't signed in since her address changed, so the server still has the old one.
+    const newcomer = await signedIn({ ...someone('New Hire'), email: jane.email });
+    expect(await idOf(newcomer)).not.toBe(janeId);
+    expect(await rolesOf(newcomer)).toEqual([[expect.any(String), 'reader']]);
+
+    const renamed = await signedIn({ ...jane, email: `${crypto.randomUUID()}@acme.com` });
+    expect(await idOf(renamed)).toBe(janeId);
+    expect(await rolesOf(renamed)).toEqual([[expect.any(String), 'admin']]);
+  });
+
+  test('someone added by their new address keeps who they were, and gets the new role too', async () => {
+    const root = await signedIn(ROOT);
+    const mobile = await createOrganization(root, 'New Address');
+    const jane = someone();
+    const before = await idOf(await signedIn(jane));
+    const email = `${crypto.randomUUID()}@acme.com`;
+    await root.write('POST', `${mobile}/people`, { email, role: 'writer' });
+
+    const browser = await signedIn({ ...jane, email });
+
+    expect(await idOf(browser)).toBe(before);
+    expect(await rolesOf(browser)).toEqual([
+      [expect.any(String), 'reader'],
+      ['New Address', 'writer'],
+    ]);
+    expect(await (await root.request(`${mobile}/people`)).json()).toHaveLength(1);
   });
 
   test('a server admin cannot be added, so no role outlives their place in ADMIN_EMAILS', async () => {

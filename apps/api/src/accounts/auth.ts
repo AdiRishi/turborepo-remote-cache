@@ -6,7 +6,7 @@ import { kysely } from 'db0/integrations/kysely';
 import type { AccountsConfig } from '../utils/config';
 import type { Database } from '../utils/stats';
 
-import { isAllowedEmail } from './email';
+import { isAllowedEmail, isUnverified, settleAddress } from './address';
 import { isBlocked, placeNewPerson } from './people';
 import { PROVIDER } from './provider';
 
@@ -21,7 +21,7 @@ const refuseAddress =
     source: { oauth?: { profile?: Record<string, unknown> | undefined } | undefined };
   }) => {
     const email = user.email ?? '';
-    if (source.oauth?.profile?.email_verified === false) {
+    if (isUnverified(source.oauth?.profile)) {
       return { error: 'email_not_verified', errorDescription: email };
     }
     return isAllowedEmail(config, email)
@@ -37,33 +37,38 @@ const admit = async (db: Database, id: string) => {
   if (!person) {
     throw new Error('A session was created for someone who does not exist');
   }
-  // By person, not by address, which a company can change.
   if (await isBlocked(db, id)) {
     throw new APIError('FORBIDDEN', { code: 'blocked', message: person.email });
   }
   await placeNewPerson(db, { id, name: person.name });
 };
 
-const companySignIn = ({ issuer, clientId, clientSecret }: AccountsConfig) =>
+const companySignIn = (config: AccountsConfig, db: Database) =>
   genericOAuth({
     config: [
       {
         providerId: PROVIDER,
-        discoveryUrl: `${issuer}/.well-known/openid-configuration`,
-        clientId,
-        clientSecret,
+        discoveryUrl: `${config.issuer}/.well-known/openid-configuration`,
+        clientId: config.clientId,
+        clientSecret: config.clientSecret,
         scopes: ['openid', 'email', 'profile'],
         pkce: true,
         requireIdTokenVerification: true,
-        // Keeps the stored name and address current. Someone who later gets a former address of this person
-        // must not be matched to them.
         overrideUserInfo: true,
-        // `refuseAddress` turns away an email that the provider says is unverified. Some providers, such as
-        // Entra ID, leave the claim out.
-        mapProfileToUser: ({ email, name }) => ({
-          name: typeof name === 'string' && name !== '' ? name : String(email),
-          emailVerified: true,
-        }),
+        // This runs once the provider's token is verified, and before Better Auth looks for the person.
+        // `refuseAddress` then turns away the addresses skipped here. Some providers, such as Entra ID, don't
+        // say whether an address is verified.
+        mapProfileToUser: async (profile) => {
+          const email = (profile.email ?? '').toLowerCase();
+          if (!isUnverified(profile) && isAllowedEmail(config, email)) {
+            await settleAddress(db, { subject: String(profile.sub), email });
+          }
+          const { name } = profile;
+          return {
+            name: typeof name === 'string' && name !== '' ? name : email,
+            emailVerified: true,
+          };
+        },
       },
     ],
   });
@@ -104,7 +109,7 @@ export const authOptions = (config: AccountsConfig, db: Database) => ({
       create: { before: ({ userId }: { userId: string }) => admit(db, userId) },
     },
   },
-  plugins: [companySignIn(config)],
+  plugins: [companySignIn(config, db)],
 });
 
 export const createAuth = (config: AccountsConfig, db: Database) =>

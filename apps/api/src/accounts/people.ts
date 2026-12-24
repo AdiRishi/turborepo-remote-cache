@@ -11,17 +11,27 @@ import type { Database } from '../utils/stats';
 
 type Member = Omit<Person, 'serverAdmin'>;
 
-/** Adds a change to an organization's activity log. */
+/** Adds a change to an organization's activity log, unless it already has an entry with this `id`. */
 export const recordActivity = (
   db: Database,
-  { organization, actor, change }: { organization: string; actor: string; change: ActivityChange },
+  {
+    id = crypto.randomUUID(),
+    organization,
+    actor,
+    change,
+  }: { id?: string; organization: string; actor: string; change: ActivityChange },
 ) =>
   db.sql`INSERT INTO activity (id, organization_id, at, actor, change)
-    VALUES (${crypto.randomUUID()}, ${organization}, ${Date.now()}, ${actor}, ${JSON.stringify(change)})`;
+    VALUES (${id}, ${organization}, ${Date.now()}, ${actor}, ${JSON.stringify(change)})
+    ON CONFLICT (id) DO NOTHING`;
+
+/** Records that someone's first organization is settled, so a sign-in never puts them in one again. */
+const markPlaced = (db: Database, id: string) =>
+  db.sql`INSERT INTO placed_users (user_id) VALUES (${id}) ON CONFLICT (user_id) DO NOTHING`;
 
 /**
- * Makes someone a reader of the first organization, once. An admin who adds a person by email settles where
- * they belong, so this leaves them alone. It runs at every sign-in, so the next one completes it if it fails.
+ * Makes someone a reader of the first organization, once. An admin who adds or removes them settles where they
+ * belong instead. It runs at every sign-in and marks them last, so the next one completes it if it fails.
  */
 export const placeNewPerson = async (db: Database, { id, name }: { id: string; name: string }) => {
   const placed = await db.sql<{ rows: unknown[] }>`
@@ -31,16 +41,13 @@ export const placeNewPerson = async (db: Database, { id, name }: { id: string; n
   }
   await db.sql`INSERT INTO members (organization_id, user_id, role)
     VALUES (${DEFAULT_ORGANIZATION}, ${id}, 'reader') ON CONFLICT (organization_id, user_id) DO NOTHING`;
-  const { rows } = await db.sql<{ rows: unknown[] }>`
-    INSERT INTO placed_users (user_id) VALUES (${id}) ON CONFLICT (user_id) DO NOTHING RETURNING user_id`;
-  // Another sign-in at the same moment may have placed them first, and logged it.
-  if (rows.length > 0) {
-    await recordActivity(db, {
-      organization: DEFAULT_ORGANIZATION,
-      actor: name,
-      change: { kind: 'person-joined', subject: name, role: 'reader' },
-    });
-  }
+  await recordActivity(db, {
+    id: `joined-${id}`,
+    organization: DEFAULT_ORGANIZATION,
+    actor: name,
+    change: { kind: 'person-joined', subject: name, role: 'reader' },
+  });
+  await markPlaced(db, id);
 };
 
 export const isBlocked = async (db: Database, id: string) => {
@@ -90,7 +97,7 @@ const createPerson = async (db: Database, email: string) => {
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   // Placed first, so that they never join the first organization if the rest of this fails.
-  await db.sql`INSERT INTO placed_users (user_id) VALUES (${id})`;
+  await markPlaced(db, id);
   await db.sql`INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt")
     VALUES (${id}, ${email}, ${email}, TRUE, ${now}, ${now}) ON CONFLICT ("email") DO NOTHING`;
 };
@@ -107,6 +114,7 @@ export const addPerson = async (
   if (!person) {
     throw new Error('The new person was not stored');
   }
+  await markPlaced(db, person.id);
   const { rows } = await db.sql<{ rows: unknown[] }>`
     INSERT INTO members (organization_id, user_id, role) VALUES (${organization}, ${person.id}, ${role})
     ON CONFLICT (organization_id, user_id) DO NOTHING RETURNING user_id`;
@@ -121,5 +129,7 @@ export const setRole = async (db: Database, organization: string, user: string, 
   return rows.length > 0;
 };
 
-export const removePerson = (db: Database, organization: string, user: string) =>
-  db.sql`DELETE FROM members WHERE organization_id = ${organization} AND user_id = ${user}`;
+export const removePerson = async (db: Database, organization: string, user: string) => {
+  await markPlaced(db, user);
+  await db.sql`DELETE FROM members WHERE organization_id = ${organization} AND user_id = ${user}`;
+};
