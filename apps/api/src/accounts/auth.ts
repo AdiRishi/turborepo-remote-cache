@@ -7,7 +7,7 @@ import type { AccountsConfig } from '../utils/config';
 import type { Database } from '../utils/stats';
 
 import { accountIdOf, isAllowedEmail, isUnverified, mayJoin, settleAddress } from './address';
-import { isBlocked, placeNewPerson } from './people';
+import { isBlocked, listMemberships, placeNewPerson } from './people';
 import { PROVIDER } from './provider';
 
 /** Checks the address the provider gives at every sign-in. The sign-in page explains each error. */
@@ -36,7 +36,7 @@ const refuseAddress =
   };
 
 /** Runs before each sign-in gets its session, once the provider's account is matched to a person. */
-const admit = async (db: Database, id: string) => {
+const admit = async (config: AccountsConfig, db: Database, id: string) => {
   const { rows } = await db.sql<{ rows: { name: string; email: string }[] }>`
     SELECT "name", "email" FROM "user" WHERE "id" = ${id}`;
   const [person] = rows;
@@ -45,6 +45,10 @@ const admit = async (db: Database, id: string) => {
   }
   if (await isBlocked(db, id)) {
     throw new APIError('FORBIDDEN', { code: 'blocked', message: person.email });
+  }
+  // An admin may have removed them, or withdrawn their invitation.
+  if (!mayJoin(config, person.email) && (await listMemberships(db, id)).length === 0) {
+    throw new APIError('FORBIDDEN', { code: 'not_invited', message: person.email });
   }
   await placeNewPerson(db, { id, name: person.name });
 };
@@ -118,7 +122,7 @@ export const authOptions = (config: AccountsConfig, db: Database) => ({
       },
     },
     session: {
-      create: { before: ({ userId }: { userId: string }) => admit(db, userId) },
+      create: { before: ({ userId }: { userId: string }) => admit(config, db, userId) },
     },
   },
   plugins: [companySignIn(config, db)],

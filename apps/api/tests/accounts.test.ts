@@ -253,6 +253,26 @@ describe('without ALLOWED_EMAIL_DOMAINS', () => {
     expect(session).toMatchObject({ inviteOnly: true });
   });
 
+  test('someone an admin removes cannot sign in again until they are added back', async () => {
+    const root = await signedIn(ROOT);
+    const [invited, member] = [someone(), someone()];
+    await invite(invited.email);
+    await invite(member.email);
+    await signedIn(member);
+    const people: Person[] = await (await root.request(PEOPLE)).json();
+    for (const { email } of [invited, member]) {
+      const id = people.find((person) => person.email === email)?.id;
+      expect((await root.write('DELETE', `${PEOPLE}/${id}`)).status).toBe(204);
+    }
+
+    for (const identity of [invited, member]) {
+      const refused = await openBrowser(provider).signIn(identity);
+      expect(refused.searchParams.get('error')).toBe('not_invited');
+      await invite(identity.email);
+      expect(await rolesOf(await signedIn(identity))).toEqual([[expect.any(String), 'writer']]);
+    }
+  });
+
   test('someone who was added can change their address', async () => {
     const jane = someone();
     await invite(jane.email);
