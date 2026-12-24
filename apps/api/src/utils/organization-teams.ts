@@ -14,9 +14,10 @@ export const teamIn = (organization: string | undefined, team: string) => {
     return team;
   }
   // The client picks the name, so it could spell a path into another organization. Some stores resolve `..`,
-  // MinIO drops slashes from the start, and a Windows disk takes a backslash for a slash.
-  const climbs = team.split(/[/\\]/u).some((part) => part === '.' || part === '..');
-  if (climbs || OTHER_ORGANIZATION.test(`${team}/`)) {
+  // MinIO drops slashes from the start, and a Windows disk takes a backslash for a slash and drops its letter.
+  const path = team.replace(/^[a-z]:/iu, '');
+  const climbs = path.split(/[/\\]/u).some((part) => part === '.' || part === '..');
+  if (climbs || OTHER_ORGANIZATION.test(`${path}/`)) {
     throw new HTTPError({ status: 400, message: 'This team identifier is not allowed' });
   }
   return organization === DEFAULT_ORGANIZATION ? team : `@${organization}/${team}`;

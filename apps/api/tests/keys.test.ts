@@ -318,7 +318,9 @@ describe('organizations', () => {
     ['another organization’s name', (id: string) => `@${id}/web`],
     // MinIO drops slashes from the start of a key.
     ['its name after slashes', (id: string) => `//@${id}/web`],
-    // A Windows disk takes a backslash for a slash.
+    // A Windows disk takes a backslash for a slash, and `C:web` for `web`.
+    ['its name on a disk', (id: string) => `C:@${id}/web`],
+    ['a path that climbs on a disk', (id: string) => `C:../cache/@${id}/web`],
     ['its name with backslashes', (id: string) => `@${id}\\web`],
     ['only its first part', (id: string) => `@${id}`],
     ['a path that climbs out', (id: string) => `../@${id}/web`],
