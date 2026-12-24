@@ -1,9 +1,8 @@
 import { getRouteApi } from '@tanstack/react-router';
 
-import { NoActivity, NoOrganization } from '@/components/states';
+import { NoOrganization } from '@/components/states';
 import { currentOrganization } from '@/lib/accounts';
 
-import { DEFAULT_ORGANIZATION } from '../../contract';
 import { UsageDashboard } from './usage-dashboard';
 import { UsageFrame } from './usage-frame';
 
@@ -21,13 +20,5 @@ export function UsagePage() {
       </UsageFrame>
     );
   }
-  // Every cache token still belongs to the first organization, so the others have nothing to show.
-  if (organization && organization.id !== DEFAULT_ORGANIZATION) {
-    return (
-      <UsageFrame viewer={viewer}>
-        <NoActivity />
-      </UsageFrame>
-    );
-  }
-  return <UsageDashboard viewer={viewer} />;
+  return <UsageDashboard viewer={viewer} organization={organization?.id} />;
 }

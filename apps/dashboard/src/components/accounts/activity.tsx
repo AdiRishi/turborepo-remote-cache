@@ -82,6 +82,14 @@ function Change({ change }: { change: ActivityChange }) {
       );
     case 'person-removed':
       return <>removed {who}</>;
+    case 'key-created':
+      return (
+        <>
+          created {who}, <AsRole role={change.role} /> key
+        </>
+      );
+    case 'key-revoked':
+      return <>revoked the key {who}</>;
     case 'person-blocked':
       return <>blocked {who} from the server</>;
     case 'person-unblocked':

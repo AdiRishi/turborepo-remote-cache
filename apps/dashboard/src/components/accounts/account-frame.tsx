@@ -13,6 +13,7 @@ import { OrganizationMenu } from './organization-menu';
 
 const PAGES = [
   { to: '/', label: 'Usage', admin: false },
+  { to: '/keys', label: 'Keys', admin: false },
   { to: '/people', label: 'People', admin: true },
   { to: '/activity', label: 'Activity', admin: true },
 ] as const;

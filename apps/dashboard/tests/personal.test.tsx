@@ -162,7 +162,7 @@ describe('inviting', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Invite someone' }));
     await userEvent.type(screen.getByLabelText('Their name'), 'Sam');
     await userEvent.click(screen.getByRole('button', { name: 'Create a link' }));
-    expect((await screen.findByLabelText<HTMLInputElement>('Link')).value).toBe(LINK);
+    expect((await screen.findByLabelText<HTMLInputElement>('The link')).value).toBe(LINK);
     await userEvent.click(
       screen.getByRole('button', { name: 'Cancel the invitation for Inés Duarte' }),
     );
@@ -196,7 +196,7 @@ describe('inviting', () => {
     expect(changes).toEqual([]);
 
     await userEvent.click(screen.getByRole('button', { name: 'Create a link' }));
-    await screen.findByLabelText('Link');
+    await screen.findByLabelText('The link');
     expect(JSON.stringify(agent.snapshot())).not.toContain('secret-ticket');
   });
 });

@@ -3,7 +3,7 @@ import * as v from 'valibot';
 
 import type { Activity, StatsRange, StatsResponse } from '../../contract';
 
-import { STATS_RANGES } from '../../contract';
+import { DEFAULT_ORGANIZATION, STATS_RANGES } from '../../contract';
 import { StatsResponseSchema } from './stats-schema';
 
 export const RANGE_LABELS = {
@@ -37,11 +37,17 @@ export class StatsDeniedError extends Error {
   override name = 'StatsDeniedError';
 }
 
-export const statsQuery = (range: StatsRange) =>
+/**
+ * One organization's stats, or the whole server's when it has no accounts. The first organization's are what the
+ * server answers when nobody asks for another, so both share a request.
+ */
+export const statsQuery = (range: StatsRange, organization = DEFAULT_ORGANIZATION) =>
   queryOptions({
-    queryKey: ['stats', range],
+    queryKey: ['stats', range, organization],
     queryFn: async ({ signal }): Promise<StatsResponse> => {
-      const response = await fetch(`/stats?range=${range}`, { signal });
+      const org =
+        organization === DEFAULT_ORGANIZATION ? '' : `&org=${encodeURIComponent(organization)}`;
+      const response = await fetch(`/stats?range=${range}${org}`, { signal });
       if (!response.ok) {
         const message = `The server answered ${response.status} ${response.statusText}`.trim();
         throw response.status === 401 || response.status === 403

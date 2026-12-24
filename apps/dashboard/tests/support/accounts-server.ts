@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import type {
   ActivityEntry,
   Invitation,
+  Key,
   Passkey,
   PendingInvitation,
   Person,
@@ -87,6 +88,29 @@ const INVITATIONS: PendingInvitation[] = [
   { id: 'ines', name: 'Inés Duarte', role: 'writer', expiresAt: at + 5.5 * 86_400_000 },
 ];
 
+const key = (id: string, more: Partial<Key>): Key => ({
+  id,
+  name: id,
+  role: 'writer',
+  hint: 'ab12',
+  cleanup: false,
+  owner: null,
+  createdAt: at,
+  expiresAt: null,
+  lastUsedAt: null,
+  ...more,
+});
+
+const KEYS: Key[] = [
+  key('ci', { name: 'GitHub Actions' }),
+  key('laptop', {
+    name: 'Laptop',
+    role: 'reader',
+    owner: { id: 'mei', name: 'Mei Tanaka' },
+    expiresAt: at + 29.5 * 86_400_000,
+  }),
+];
+
 const PASSKEYS: Passkey[] = [
   { id: 'phone', name: 'iCloud Keychain', addedAt: at },
   { id: 'laptop', name: null, addedAt: at },
@@ -124,6 +148,10 @@ export const startAccountsServer = (
     ['/api/passkeys', PASSKEYS],
     ['/api/organizations/mobile/people', []],
     ['/stats?range=30d', weekOfStats([team('web', 3)])],
+    ['/stats?range=30d&org=mobile', weekOfStats([team('phone', 1)])],
+    ['/api/organizations/default/keys', KEYS],
+    ['/api/keys?organization=mobile', []],
+    ['/api/keys?organization=default', KEYS.filter(({ owner }) => owner?.id === 'mei')],
   ]);
   vi.stubGlobal('fetch', (path: string, { method = 'GET', body }: RequestInit = {}) => {
     if (path.startsWith('/stats') && stats !== 200) {
@@ -156,8 +184,8 @@ export const startAccountsServer = (
     }
     changes.push({ method, path, body: sent });
     return Promise.resolve(
-      path.endsWith('/invitations')
-        ? Response.json({ link: LINK }, { status: 201 })
+      path.endsWith('/invitations') || path.endsWith('/keys')
+        ? Response.json({ link: LINK, key: 'trc_secret-key' }, { status: 201 })
         : new Response(null, { status: 204 }),
     );
   });
