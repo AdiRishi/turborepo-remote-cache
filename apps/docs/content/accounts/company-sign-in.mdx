@@ -1,0 +1,98 @@
+---
+title: Company sign-in
+description: Let people sign in to the cache server with Okta, Google Workspace, Microsoft Entra ID, or any OpenID Connect provider.
+---
+
+People sign in with the account they already have at work. When your company closes that account, they can't sign in again.
+
+The server works with any provider that supports OpenID Connect. It doesn't support SAML.
+
+## Set it up
+
+<Steps>
+    <Step title="Register the server with your provider">
+        Create a web application (a confidential client with the authorization code flow) and set its redirect address:
+
+        ```text
+        https://cache.example.com/api/auth/callback/company
+        ```
+
+        Allow the scopes `openid`, `email`, and `profile`. The server sends the client secret in the `Authorization` header, which providers call `client_secret_basic`.
+    </Step>
+    <Step title="Find the issuer">
+        The issuer is the address your provider publishes its settings under. Check that `<issuer>/.well-known/openid-configuration` opens.
+
+        | Provider           | Issuer                                                                           |
+        | ------------------ | -------------------------------------------------------------------------------- |
+        | Okta               | `https://<your-org>.okta.com`                                                    |
+        | Google Workspace   | `https://accounts.google.com`                                                    |
+        | Microsoft Entra ID | `https://login.microsoftonline.com/<tenant-id>/v2.0`                             |
+        | Cloudflare Access  | `https://<team>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<client-id>`, from a [generic OIDC application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/saas-apps/generic-oidc-saas/) |
+    </Step>
+    <Step title="Add the settings">
+        On Bun, Vercel, Netlify, and AWS Lambda, [configure a database](/stats-database#configure-a-hosted-database) first.
+
+        | Setting | Value |
+        | --- | --- |
+        | `SERVER_URL` | The server's address, such as `https://cache.example.com` |
+        | `AUTH_SECRET` | A random value from `openssl rand -hex 32` |
+        | `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` | What the provider gave you |
+        | `OIDC_NAME` | The provider's name for the button, such as `Okta` |
+        | `ADMIN_EMAILS` | Your address, and those of other server admins |
+        | `ALLOWED_EMAIL_DOMAINS` | Your company's domain, or leave it out to [add people yourself](#decide-who-can-join) |
+        | `OIDC_ISSUER` | The issuer from the previous step |
+
+        Set `OIDC_ISSUER` last. It turns accounts on, and the cache returns `500` until the others are there.
+
+        On Cloudflare Workers, open your Worker's **Settings** > **Variables and Secrets** and add each one with the type **Secret**. The next deployment deletes variables of the type **Text**. If you have a checkout, you can use Wrangler instead:
+
+        ```sh
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put SERVER_URL
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put AUTH_SECRET
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put OIDC_CLIENT_ID
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put OIDC_CLIENT_SECRET
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put OIDC_NAME
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put ADMIN_EMAILS
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put ALLOWED_EMAIL_DOMAINS
+        pnpm --filter @turborepo-remote-cache/api exec wrangler secret put OIDC_ISSUER
+        ```
+
+        On other platforms, set all of them in the server's environment and restart it. On Vercel and Netlify, redeploy it instead.
+    </Step>
+    <Step title="Sign in">
+        Open the server's address, and sign in with an address from `ADMIN_EMAILS`. You are now a server admin. Open **People** to add others or change their roles.
+    </Step>
+
+</Steps>
+
+[Server configuration](/configuration#accounts) describes every setting.
+
+## Decide who can join
+
+**With `ALLOWED_EMAIL_DOMAINS`**, anyone with an address on those domains can sign in. They join the first organization as a reader, until an admin changes their role.
+
+**Without it**, only people in `ADMIN_EMAILS` and people an admin has added by email can sign in.
+
+:::warning[Only trust a provider that checks addresses]
+The first time someone signs in, the server goes by the address that the provider reports. Use a provider where nobody can claim an address that isn't theirs, and where only your company's people can sign in. For Google, set the audience of your OAuth app to **Internal**. For Entra ID, use your own tenant's ID as shown above, never `common`.
+:::
+
+The server refuses an address that the provider marks as unverified.
+
+## Remove someone
+
+| What happened              | What to do                                                                                                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| They left an organization  | Remove them on its **People** page. Their keys for it end, and stay ended if you add them again.                                                                                                                                      |
+| They left the company      | Block them on the [server page](/accounts#add-an-organization), in addition to closing their account at your provider. Closing the account stops new sign-ins, but the server isn't told about it, so their keys work until they end. |
+| They are in `ADMIN_EMAILS` | Set `ADMIN_EMAILS` again without their address, the same way you [added it](#set-it-up). After that, you can block them.                                                                                                              |
+
+Also revoke any key of the organization that they know, and `TURBO_TOKEN` if they had it. Those keep working, because they belong to nobody.
+
+If you unblock someone, their keys that haven't ended work again. Revoke the ones you don't want back.
+
+If your company gives an address to someone new, the server keeps the two apart, because it knows people by the provider's ID for them. The new person starts without the earlier one's access. If the address is in `ADMIN_EMAILS`, take it out first, because that list goes by address alone.
+
+## Change providers
+
+Set `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `OIDC_NAME` again with the new provider's values. People keep their roles and keys when they sign in with the same address.

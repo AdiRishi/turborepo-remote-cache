@@ -1,0 +1,76 @@
+---
+title: GitHub Actions
+description: Let the workflows of a repository use the cache without storing a key in its secrets.
+---
+
+With [accounts](/accounts) on, a job can use the cache without a stored secret. GitHub signs a statement that says which repository and branch the job runs in. The server checks it and gives the job a key that lasts six hours.
+
+The job must be able to reach your server, and your server must be able to reach `token.actions.githubusercontent.com`.
+
+## Allow a repository
+
+An admin opens **Keys** and chooses **Allow a repository** under **GitHub Actions**. Each rule names a repository, what its jobs can do, and which jobs it covers.
+
+| Rule covers    | Which jobs                                                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| The branch     | Pushes to that branch, schedules, and manual runs on it                                                                                   |
+| Every workflow | Every job on any branch, for any event. Pull requests from forks can't get a key, unless a workflow runs them with `pull_request_target`. |
+
+Most repositories want two rules: `main` can read and write, and every workflow can read. Pull requests then start from what `main` built, and can't change it. When several rules cover a job, it gets the most that any of them allows.
+
+:::warning[Think before every workflow can write]
+Anyone who can push a branch can change a workflow, so they can then store any artifact. `main` restores it when the task's inputs match.
+:::
+
+The first job that uses a rule ties it to that repository and its owner. If someone else takes the name later, or the repository moves to another owner, its jobs are refused until an admin adds a new rule. A renamed repository keeps working.
+
+## Change the workflow
+
+Give the job permission to ask GitHub for the statement, and add the step before the one that runs `turbo`.
+
+```yaml .github/workflows/ci.yml {5-7,11-14}
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        # Naming any permission removes the ones you don't name.
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - uses: actions/checkout@v7
+            # Install your dependencies here.
+            - uses: AdiRishi/turborepo-remote-cache/github-action@action-v1
+              with:
+                  url: https://cache.example.com
+                  organization: default
+            - run: npm exec -- turbo run build
+```
+
+The step sets `TURBO_API` and `TURBO_TOKEN` for the rest of the job, hides the key in the log, and prints whose cache the job uses. Remove the stored `TURBO_TOKEN` from the workflow, because one in a step's `env` is used in place of the key.
+
+| Input          | Value                                                                                                                                                                                                                                                                                         |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`          | The server's address, the same as its `SERVER_URL` setting. Required.                                                                                                                                                                                                                         |
+| `team`         | The team name, if your `turbo.json` doesn't set one.                                                                                                                                                                                                                                          |
+| `organization` | The ID of the organization whose cache to use. The **Keys** page fills it in. Without it, the job uses the only organization with a rule for this repository, and gets no key if there are several. It is `default` for the first one, and `?org=` in the dashboard's address for the others. |
+
+`action-v1` moves with each release. To review changes before you take them, use a commit's full SHA in its place.
+
+## When a job gets no key
+
+The step prints a warning with the reason, and the job goes on without the remote cache.
+
+| Reason                                                   | What to do                                                                                                                                                                                                                                  |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ACTIONS_ID_TOKEN_REQUEST_URL is missing`                | Add `id-token: write` to the job's `permissions`. Pull requests from forks can't have it, so they always build without the cache.                                                                                                           |
+| `No rule lets … in`                                      | The message names the branch and the event. Allow the branch, or every workflow. `pull_request_target`, `workflow_run`, and `issue_comment` are never covered by a rule for a branch, because people outside the repository can start them. |
+| `Several organizations have rules for …`                 | Set the `organization` input. The server never picks one for you.                                                                                                                                                                           |
+| `This server couldn't confirm that GitHub signed this …` | Set `url` to exactly the address in the server's `SERVER_URL`. If it is, check that the server can reach `token.actions.githubusercontent.com`.                                                                                             |
+
+## Stop a repository
+
+Choose the cross next to the rule. Keys that jobs already got through it stop working right away.
+
+## Other CI providers
+
+Use a [key of the organization](/accounts/keys#make-a-key-yourself) and store it as `TURBO_TOKEN` in the provider's secrets.

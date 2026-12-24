@@ -7,6 +7,8 @@ sidebar:
 
 The server records cache activity through [Nitro's database layer](https://nitro.build/docs/database). Artifact requests don't wait for stats writes. If the database is unavailable, clients can still upload and download artifacts.
 
+With [accounts](/accounts) on, the same database holds people and keys, and requests to the cache need it. Use one that no other app shares, and back it up.
+
 | Platform                                                                               | Default database behavior                                                                                          |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | [Cloudflare Workers](/deploy/cloudflare)                                               | Cloudflare D1 bound as `STATS_DB`. Auto-created as `turborepo-cache-stats` on first deploy.                        |
@@ -53,9 +55,11 @@ NITRO_PRESET=node_server pnpm --filter @turborepo-remote-cache/api build
 
 The server applies migrations the first time it opens the database. Supported [connectors](https://nitro.build/docs/database#connectors) include SQLite, libSQL, PostgreSQL, Neon, and PGlite. The migrations don't support MySQL.
 
-Deploy the build and check that `GET /stats` returns `"enabled": true`. Confirm that new runs appear in your hosted database. If stats remain disabled, see [Dashboard stats are unavailable](/troubleshooting#dashboard-stats-are-unavailable).
+Deploy the build and check that `GET /stats` returns `"enabled": true`. With accounts on, `/stats` answers `401` to anyone who isn't signed in, so open it in the browser where you are. Confirm that new runs appear in your hosted database. If stats remain disabled, see [Dashboard stats are unavailable](/troubleshooting#dashboard-stats-are-unavailable).
 
 ## Disable stats
+
+Don't do this with [accounts](/accounts) on. They need the database, and every request to the cache would return `500`.
 
 - **Cloudflare Workers:** Remove the `d1_databases` block from `apps/api/wrangler.jsonc`.
 - **Other platforms:** Set `database: {}` in `apps/api/nitro.config.ts`.

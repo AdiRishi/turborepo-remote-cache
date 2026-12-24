@@ -1,0 +1,83 @@
+---
+title: Accounts
+description: Give each person and pipeline a key of their own, decide who can write to the cache, and keep the dashboard private.
+sidebar:
+    label: Overview
+---
+
+By default, everyone shares one `TURBO_TOKEN`. That is enough when you trust everyone who has it. Turn on accounts when you want to remove one person without changing everyone's token, or to keep the cache of one group apart from another's.
+
+Accounts are optional. Until you add the settings on these pages, the server only uses its tokens, and the dashboard stays public.
+
+## What accounts add
+
+- **Sign-in.** People sign in to the dashboard. The dashboard and `/stats` stop being public.
+- **Keys.** Each person makes [keys of their own](/accounts/keys) for `turbo`, or runs `turbo login`. A key stops when its owner is removed or blocked.
+- **Roles.** Admins decide who can read from the cache, write to it, and manage people.
+- **Organizations.** Each one has its own people, keys, artifacts, and stats. A key opens one organization.
+- **Activity.** Admins see who changed access, and when.
+- **CI without a stored key.** Jobs on GitHub Actions [get a key for as long as they run](/accounts/github-actions).
+
+## Choose how people sign in
+
+A server uses one of these, never both. Someone who leaves a company would otherwise keep a passkey that still works. If you switch later, everyone joins again as a new person and their own keys stop. Keys of the organization keep working.
+
+| Your server is for               | Use                                                                                                          | How people join                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| A company with single sign-on    | [Company sign-in](/accounts/company-sign-in) with Okta, Google, Entra ID, or another OpenID Connect provider | On their first sign-in, by email domain, or after an admin adds them |
+| You, friends, or a small project | [Personal sign-in](/accounts/personal-sign-in) with GitHub, passkeys, or both                                | With an invitation link from an admin                                |
+
+There are no passwords, and the server sends no email.
+
+## Before you turn accounts on
+
+- **Keep the database.** People, organizations, and keys are in the [stats database](/stats-database). It must be persistent, and no other app may use it. Back it up like any other data you can't rebuild.
+- **Builds need the database.** The server looks up a key on every request. If the database is down, `turbo` prints a warning and builds without the remote cache.
+- **Use one address.** Set `SERVER_URL` to the address people open. Signing in only works there.
+- **Serve every route.** If you host the dashboard's files apart from the server, [route the accounts pages to the server](/deploy/aws-lambda) too.
+
+## What happens to your token
+
+Nothing breaks when you turn accounts on. `TURBO_TOKEN` and `TURBO_READ_TOKEN` become keys of the first organization, called Default, and everything already in the cache belongs to it. [Move people to their own keys](/accounts/keys#move-off-the-shared-token), then revoke the old tokens on the Keys page.
+
+:::warning[Changing TURBO_TOKEN no longer ends the old one]
+With accounts on, changing or deleting the setting leaves the old key working. Revoke it on the Keys page.
+:::
+
+## Roles
+
+Each person has one role in each of their organizations.
+
+| Role   | Reads from the cache | Writes to the cache | Manages access |
+| ------ | -------------------- | ------------------- | -------------- |
+| Reader | Yes                  | No                  | No             |
+| Writer | Yes                  | Yes                 | No             |
+| Admin  | Yes                  | Yes                 | Yes            |
+
+A **server admin** is an admin of every organization. They also create organizations and block people from the whole server.
+
+A lower role applies to the next request. After a higher one, people [need a new key](/accounts/keys) to write. People stay signed in to the dashboard for seven days, but the server checks their role each time.
+
+## Add an organization
+
+One organization is enough for most servers. Add another when a group needs its own cache that others can't read. A server admin opens the organization menu at the top left, chooses **Manage this server**, and then **New organization**. That page also lists everyone on the server, and is where you block people.
+
+`turbo` still sends a team name, and each organization can use the same team names without sharing anything. The key decides which organization's cache opens.
+
+## Turn accounts off
+
+The server goes back to its tokens. Prepare for these effects first:
+
+- The keys that people made stop working.
+- `TURBO_TOKEN` is required again. If you deleted it, set a new one, because the cache returns `500` without it.
+- `TURBO_TOKEN` and `TURBO_READ_TOKEN` work again if they are still set, **even if you revoked them on the Keys page**. Change them.
+- The dashboard is public again, and shows the usage of every organization. [Restrict access](/dashboard#restrict-access) if that is private.
+- The artifacts of the other organizations are no longer kept apart. Anyone with `TURBO_TOKEN` can read and replace them under the team name `@<organization ID>/<team>`, which the dashboard shows. Delete them if that matters.
+
+Then remove `OIDC_ISSUER` or `PERSONAL_SIGN_IN`, before any other setting. On Cloudflare Workers, delete it under **Settings** > **Variables and Secrets**, or with Wrangler if you have a checkout. This takes effect right away.
+
+```sh
+pnpm --filter @turborepo-remote-cache/api exec wrangler secret delete OIDC_ISSUER
+```
+
+On other platforms, remove it from the server's environment and restart the server. On Vercel and Netlify, redeploy it instead. People and keys stay in the database, so you can turn accounts back on.

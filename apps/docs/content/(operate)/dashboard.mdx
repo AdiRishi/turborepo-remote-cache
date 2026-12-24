@@ -44,7 +44,7 @@ Select a row to see the team's task breakdown, time saved, runs, downloads, and 
 - The color scheme menu in the header switches between **System**, **Light**, and **Dark**. The browser remembers your choice.
 - If a refresh fails, the dashboard keeps showing the last stats that loaded, and a notice offers to try again. The notice goes away after the next successful refresh.
 
-Browser agents that support [WebMCP](https://github.com/webmachinelearning/webmcp) can read the dashboard and use its controls through the tools the page registers. The dashboard changes no data, so these tools never ask for confirmation.
+Browser agents that support [WebMCP](https://github.com/webmachinelearning/webmcp) can read the dashboard and use its controls through the tools the page registers. Reading and filtering never ask for confirmation. With [accounts](/accounts) on, an agent needs a person to confirm every change to access, and it can't read a new key.
 
 <a id="where-stats-are-stored" />
 <a id="configure-a-database" />
@@ -54,7 +54,9 @@ Cloudflare deployments provision a D1 stats database automatically. For other ho
 
 ## Restrict access
 
-To keep team names and usage private, protect both `/` and `/stats` with [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/) or an authentication proxy. If you protect only `/`, anyone can still read `/stats`.
+With [accounts](/accounts) on, people sign in first and only see the organizations they belong to. You don't need to restrict anything else. If you already have a proxy in front, remove it or leave `/v2/*`, `/v3/*`, `/v5/*`, and `/ci/*` open as well as `/v8/*`, because `turbo` and the GitHub Action can't pass a login page.
+
+Without accounts, both are public. To keep team names and usage private, protect both `/` and `/stats` with [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/) or an authentication proxy. If you protect only `/`, anyone can still read `/stats`.
 
 Leave `/v8/*` accessible to clients that send the bearer token. A browser login prompt prevents `turbo` from connecting.
 
@@ -71,5 +73,7 @@ To refresh storage figures now, [run cleanup](/retention#run-expiry-on-demand). 
 ```sh
 curl "https://cache.example.com/stats?range=7d"
 ```
+
+With accounts on, this needs the session cookie of someone who is signed in, and answers `401` without one. Add `org` with an organization's ID to choose one.
 
 If the server can't open a stats database, the response contains `"enabled": false`. Each day starts at midnight UTC. Durations are in milliseconds.

@@ -3,6 +3,6 @@ import { defineMeta } from 'blume';
 export default defineMeta({
   title: 'Reference',
   icon: 'book-open',
-  order: 5,
+  order: 6,
   pages: ['configuration', 'client-configuration'],
 });
