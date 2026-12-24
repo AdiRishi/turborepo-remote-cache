@@ -7,6 +7,7 @@ import type { Database } from '../utils/stats';
 import { configError, readAccountsConfig } from '../utils/config';
 import { eventEnv } from '../utils/env';
 import { useStatsDatabase } from '../utils/stats';
+import { isAllowedEmail } from './address';
 import { isBlocked, listMemberships } from './people';
 
 export interface Accounts {
@@ -52,7 +53,7 @@ const listOrganizations = async (db: Database): Promise<Membership[]> => {
   return rows.map(({ id, name }) => ({ id, name, role: 'admin' }));
 };
 
-/** The person this request's session cookie belongs to, unless they are blocked. */
+/** The person this request's session cookie belongs to, unless they could no longer sign in. */
 export const readViewer = async (
   event: H3Event,
   accounts: Accounts,
@@ -63,7 +64,7 @@ export const readViewer = async (
     return undefined;
   }
   const { id, name, email } = session.user;
-  if (await isBlocked(accounts.db, id)) {
+  if (!isAllowedEmail(accounts.config, email) || (await isBlocked(accounts.db, id))) {
     return undefined;
   }
   const serverAdmin = accounts.config.adminEmails.includes(email);

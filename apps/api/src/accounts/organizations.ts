@@ -105,10 +105,11 @@ export const setBlocked = async (
   { id, name }: { id: string; name: string },
   blocked: boolean,
 ) => {
+  // Also before unblocking, because a block can come from an invitation, which leaves the sessions there.
+  await db.sql`DELETE FROM "session" WHERE "userId" = ${id}`;
   if (blocked) {
     await db.sql`INSERT INTO blocked_users (user_id, blocked_at) VALUES (${id}, ${Date.now()})
       ON CONFLICT (user_id) DO NOTHING`;
-    await db.sql`DELETE FROM "session" WHERE "userId" = ${id}`;
   } else {
     await db.sql`DELETE FROM blocked_users WHERE user_id = ${id}`;
   }

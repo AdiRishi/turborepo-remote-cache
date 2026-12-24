@@ -140,11 +140,26 @@ describe('signing in', () => {
     expect(await browser.viewer()).toBeNull();
   });
 
-  test('refuses someone whose domain was allowed when they joined', async () => {
+  test('a session lasts seven days, however often it is used', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const browser = await signedIn(someone());
+    const day = 24 * 60 * 60 * 1000;
+    vi.setSystemTime(Date.now() + 6 * day);
+    expect(await browser.viewer()).not.toBeNull();
+    vi.setSystemTime(Date.now() + 2 * day);
+
+    expect(await browser.viewer()).toBeNull();
+  });
+
+  test('refuses someone whose domain is no longer allowed, and ends their session', async () => {
     const jane = someone();
-    await signedIn(jane);
+    const laptop = await signedIn(jane);
     vi.stubEnv('ALLOWED_EMAIL_DOMAINS', 'acme.dev');
 
+    expect(await laptop.viewer()).toBeNull();
     const end = await openBrowser(provider).signIn(jane);
     expect(end.searchParams.get('error')).toBe('domain_not_allowed');
   });
@@ -201,12 +216,17 @@ describe('sign-ins that go wrong', () => {
     expect(await rolesOf(await signedIn(added))).toEqual([['Between Halves', 'writer']]);
   });
 
-  test('a provider that is down sends the browser back to the sign-in page', async () => {
-    vi.stubEnv('OIDC_ISSUER', 'http://127.0.0.1:9');
-    const start = await openBrowser(provider).write('POST', '/api/auth/sign-in');
-
+  test('a provider that is down sends the browser back, and works once it is up again', async () => {
+    const before = await startIdentityProvider();
+    await before.close();
+    vi.stubEnv('OIDC_ISSUER', before.issuer);
+    const start = await openBrowser(before).write('POST', '/api/auth/sign-in');
     expect(start.status).toBe(303);
     expect(start.headers.get('location')).toBe('/sign-in?error=failed');
+
+    const after = await startIdentityProvider(Number(new URL(before.issuer).port));
+    onTestFinished(() => after.close());
+    expect(await (await signedIn(someone(), after)).viewer()).not.toBeNull();
   });
 });
 
@@ -424,11 +444,15 @@ describe('managing people', () => {
     await root.write('POST', PEOPLE, { email, role: 'writer' });
     const people: Person[] = await (await root.request(PEOPLE)).json();
     const invitation = people.find((person) => person.email === email);
+    const janeId = await idOf(laptop);
     await root.write('PATCH', `/api/server/people/${invitation?.id}`, { blocked: true });
 
     const refused = await openBrowser(provider).signIn({ ...jane, email });
 
     expect(refused.searchParams.get('error')).toBe('blocked');
+    expect(await laptop.viewer()).toBeNull();
+    // As with any other block, the old sessions stay ended once it is lifted.
+    await root.write('PATCH', `/api/server/people/${janeId}`, { blocked: false });
     expect(await laptop.viewer()).toBeNull();
   });
 
@@ -473,6 +497,17 @@ describe('managing people', () => {
     expect(response.status).toBe(400);
     expect(await root.viewer()).not.toBeNull();
   });
+
+  test('someone who was blocked before they became a server admin can be unblocked', async () => {
+    const root = await signedIn(ROOT);
+    const jane = someone();
+    const path = `/api/server/people/${await idOf(await signedIn(jane))}`;
+    await root.write('PATCH', path, { blocked: true });
+    vi.stubEnv('ADMIN_EMAILS', `${ROOT.email}, ${jane.email}`);
+
+    expect((await root.write('PATCH', path, { blocked: false })).status).toBe(204);
+    expect(await (await signedIn(jane)).viewer()).toMatchObject({ serverAdmin: true });
+  });
 });
 
 test('an organization’s log says who changed what, newest first', async () => {
@@ -505,6 +540,15 @@ test('an organization’s log says who changed what, newest first', async () => 
     { kind: 'person-added', subject: mei.email, role: 'reader' },
     { kind: 'organization-created', subject: 'Research' },
   ]);
+});
+
+test('no cache between the server and the browser may keep what a session returns', async () => {
+  const root = await signedIn(ROOT);
+  for (const path of ['/api/session', '/api/server', PEOPLE, '/stats']) {
+    const response = await root.request(path);
+    expect([path, response.headers.get('cache-control')]).toEqual([path, 'no-store']);
+    expect((await send(path)).headers.get('cache-control')).toBe('no-store');
+  }
 });
 
 test('server admins see every organization, person and sign-in setting', async () => {

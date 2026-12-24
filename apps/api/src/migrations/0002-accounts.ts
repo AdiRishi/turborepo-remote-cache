@@ -85,7 +85,7 @@ const createOrganizationTables: Migration = async (db) => {
   await db.sql`CREATE INDEX IF NOT EXISTS activity_organization_at ON activity (organization_id, at)`;
 };
 
-/** Creates the tables for accounts, which stay empty until sign-in is configured. */
+/** Creates the tables for accounts, which nothing uses until sign-in is configured. */
 const migration: Migration = async (db) => {
   await createSignInTables(db);
   await createOrganizationTables(db);

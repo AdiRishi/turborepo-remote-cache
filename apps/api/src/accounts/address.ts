@@ -59,6 +59,7 @@ export const settleAddress = async (
   // company's previous provider, where everyone had a different subject.
   if (person || accounts.some((account) => account.startsWith(accountPrefix(config)))) {
     // The owner has a new address, which arrives when they next sign in.
-    await db.sql`UPDATE "user" SET "email" = ${`${owner.id}@former.invalid`} WHERE "id" = ${owner.id}`;
+    await db.sql`UPDATE "user" SET "email" = ${`${owner.id}@former.invalid`}
+      WHERE "id" = ${owner.id} AND "email" = ${email}`;
   }
 };

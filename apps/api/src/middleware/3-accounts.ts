@@ -4,6 +4,7 @@ import { defineHandler, HTTPError } from 'nitro';
 
 import type { Accounts } from '../accounts/session';
 
+import { forbidCaching } from '../accounts/request';
 import { readViewer, useAccounts } from '../accounts/session';
 
 declare module 'nitro/h3' {
@@ -47,6 +48,7 @@ export default defineHandler(async (event) => {
   if (!pathname.startsWith('/api/')) {
     return;
   }
+  forbidCaching(event);
   const accounts = await useAccounts(event);
   event.context.accounts = accounts;
   if (pathname === '/api/session') {

@@ -16,6 +16,12 @@ export const viewerOf = (event: H3Event) => guarded(event.context.viewer, 'viewe
 export const organizationOf = (event: H3Event) =>
   guarded(event.context.organization, 'organization');
 
+/** The answer depends on the session cookie, which a cache between the server and the browser ignores. */
+export const forbidCaching = (event: H3Event) => {
+  event.res.headers.set('cache-control', 'no-store');
+  event.res.errHeaders.set('cache-control', 'no-store');
+};
+
 /** Sends a browser back to the sign-in page, which says that something went wrong on the way. */
 export const signInFailed = (error: unknown) => {
   console.error('[accounts] A sign-in failed', error);

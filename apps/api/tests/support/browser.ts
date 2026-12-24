@@ -49,7 +49,11 @@ export const openBrowser = (
   };
 
   const viewer = async (): Promise<Viewer | null> => {
-    const session: Session = await (await request('/api/session')).json();
+    const response = await request('/api/session');
+    if (!response.ok) {
+      throw new Error(`The session request failed with ${response.status}`);
+    }
+    const session: Session = await response.json();
     return session.accounts ? session.viewer : null;
   };
 

@@ -39,8 +39,11 @@ export const placeNewPerson = async (db: Database, { id, name }: { id: string; n
   if (placed.rows.length > 0) {
     return;
   }
+  // Checked again in the same statement, because an admin may have removed them since.
   await db.sql`INSERT INTO members (organization_id, user_id, role)
-    VALUES (${DEFAULT_ORGANIZATION}, ${id}, 'reader') ON CONFLICT (organization_id, user_id) DO NOTHING`;
+    SELECT ${DEFAULT_ORGANIZATION}, id, 'reader' FROM "user"
+    WHERE id = ${id} AND NOT EXISTS (SELECT 1 FROM placed_users WHERE user_id = ${id})
+    ON CONFLICT (organization_id, user_id) DO NOTHING`;
   await recordActivity(db, {
     id: `joined-${id}`,
     organization: DEFAULT_ORGANIZATION,

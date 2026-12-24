@@ -5,6 +5,7 @@ import { DEFAULT_ORGANIZATION, STATS_RANGES } from '@turborepo-remote-cache/dash
 import { defineHandler, HTTPError } from 'nitro';
 import * as v from 'valibot';
 
+import { forbidCaching } from '../accounts/request';
 import { readViewer, useAccounts } from '../accounts/session';
 import { readExpirationHours } from '../utils/config';
 import { eventEnv } from '../utils/env';
@@ -22,6 +23,7 @@ const requireAccess = async (event: H3Event) => {
   if (!accounts) {
     return;
   }
+  forbidCaching(event);
   const viewer = await readViewer(event, accounts);
   if (!viewer) {
     throw new HTTPError({ status: 401, message: 'Sign in first' });
