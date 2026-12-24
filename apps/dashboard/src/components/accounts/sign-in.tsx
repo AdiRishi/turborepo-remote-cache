@@ -49,6 +49,12 @@ const refusal = (error: string, email: string | undefined, provider: string) => 
         problem: "can't sign in here",
         advice: `This server doesn't accept that address. Sign in with your work account, or ask an admin to allow its domain.`,
       };
+    case 'not_invited':
+      return {
+        problem: "hasn't been added yet",
+        advice:
+          'Only people an admin has added can sign in here. Ask an admin to add this address.',
+      };
     case 'email_not_verified':
       return {
         problem: "isn't verified yet",
@@ -69,11 +75,14 @@ const refusal = (error: string, email: string | undefined, provider: string) => 
 
 export function SignIn({
   provider,
+  inviteOnly,
   host,
   error,
   email,
 }: {
   provider: string;
+  /** Whether an admin has to add people before they can sign in. */
+  inviteOnly: boolean;
   host: string;
   /** Why the last attempt failed, as the server put it in the address. */
   error?: string;
@@ -118,7 +127,9 @@ export function SignIn({
         <p className="mt-6 max-w-[42ch] text-balance text-muted-foreground">
           {refused
             ? refused.advice
-            : 'New people can read from the cache until an admin changes their role.'}
+            : inviteOnly
+              ? 'Only people an admin has added can sign in.'
+              : 'New people can read from the cache until an admin changes their role.'}
         </p>
         {/* A real form, so the browser follows the server's redirect to the provider. */}
         <form

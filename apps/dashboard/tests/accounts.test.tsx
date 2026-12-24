@@ -27,7 +27,12 @@ const READER: Viewer = {
   organizations: [{ id: 'default', name: 'Acme Web', role: 'reader' }],
 };
 
-const as = (viewer: Viewer | null): Session => ({ accounts: true, provider: 'Okta', viewer });
+const as = (viewer: Viewer | null, inviteOnly = false): Session => ({
+  accounts: true,
+  provider: 'Okta',
+  inviteOnly,
+  viewer,
+});
 
 const agent = createAgent();
 const SUMMARY_ENTRIES = new Set(['more', 'closed']);
@@ -92,6 +97,7 @@ describe('who sees what', () => {
 
 test.each([
   ['domain_not_allowed', "can't sign in here"],
+  ['not_invited', "hasn't been added yet"],
   ['email_not_verified', "isn't verified yet"],
   ['blocked', 'is blocked'],
 ])('a refused sign-in with %s names the address and the reason', async (error, reason) => {
@@ -100,6 +106,13 @@ test.each([
 
   const heading = await screen.findByRole('heading', { level: 1 });
   expect(heading.textContent).toBe(`sam@gmail.com${reason}`);
+});
+
+test('an invite-only server says so before anyone tries to sign in', async () => {
+  startAccountsServer(as(null, true));
+  openPage('/sign-in');
+
+  expect(await screen.findByText('Only people an admin has added can sign in.')).toBeTruthy();
 });
 
 describe('changes', () => {

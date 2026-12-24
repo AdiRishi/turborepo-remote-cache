@@ -19,7 +19,7 @@ export const Route = createFileRoute('/sign-in')({
     if (!session.accounts || session.viewer) {
       throw redirect({ to: '/' });
     }
-    return { provider: session.provider };
+    return { provider: session.provider, inviteOnly: session.inviteOnly };
   },
   component: SignInPage,
   pendingComponent: PendingPage,
@@ -27,7 +27,15 @@ export const Route = createFileRoute('/sign-in')({
 });
 
 function SignInPage() {
-  const { provider } = Route.useLoaderData();
+  const { provider, inviteOnly } = Route.useLoaderData();
   const { error, error_description: email } = Route.useSearch();
-  return <SignIn provider={provider} host={window.location.host} error={error} email={email} />;
+  return (
+    <SignIn
+      provider={provider}
+      inviteOnly={inviteOnly}
+      host={window.location.host}
+      error={error}
+      email={email}
+    />
+  );
 }

@@ -6,7 +6,7 @@ import { kysely } from 'db0/integrations/kysely';
 import type { AccountsConfig } from '../utils/config';
 import type { Database } from '../utils/stats';
 
-import { accountIdOf, isAllowedEmail, isUnverified, settleAddress } from './address';
+import { accountIdOf, isAllowedEmail, isUnverified, mayJoin, settleAddress } from './address';
 import { isBlocked, placeNewPerson } from './people';
 import { PROVIDER } from './provider';
 
@@ -18,15 +18,21 @@ const refuseAddress =
     source,
   }: {
     user: { email?: string | undefined };
-    source: { oauth?: { profile?: Record<string, unknown> | undefined } | undefined };
+    source: {
+      action: 'create-user' | 'link-account' | 'sign-in';
+      oauth?: { profile?: Record<string, unknown> | undefined } | undefined;
+    };
   }) => {
     const email = user.email ?? '';
     if (isUnverified(source.oauth?.profile)) {
       return { error: 'email_not_verified', errorDescription: email };
     }
-    return isAllowedEmail(config, email)
-      ? undefined
-      : { error: 'domain_not_allowed', errorDescription: email };
+    if (!isAllowedEmail(config, email)) {
+      return { error: 'domain_not_allowed', errorDescription: email };
+    }
+    return source.action === 'create-user' && !mayJoin(config, email)
+      ? { error: 'not_invited', errorDescription: email }
+      : undefined;
   };
 
 /** Runs before each sign-in gets its session, once the provider's account is matched to a person. */

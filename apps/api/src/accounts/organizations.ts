@@ -92,7 +92,7 @@ export const readServerOverview = async ({ config, db }: Accounts): Promise<Serv
     signIn: {
       provider: config.providerName,
       issuer: config.issuer,
-      domains: config.allowedDomains,
+      domains: config.allowedDomains ?? null,
       admins: config.adminEmails,
     },
   };

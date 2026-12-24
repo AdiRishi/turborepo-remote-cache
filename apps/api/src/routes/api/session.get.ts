@@ -11,6 +11,7 @@ export default defineHandler(async (event): Promise<Session> => {
     ? {
         accounts: true,
         provider: accounts.config.providerName,
+        inviteOnly: accounts.config.allowedDomains === undefined,
         viewer: (await readViewer(event, accounts)) ?? null,
       }
     : { accounts: false };

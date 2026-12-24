@@ -20,10 +20,13 @@ export interface Viewer {
   organizations: Membership[];
 }
 
-/** The body of `GET /api/session`. `provider` names the account people sign in with. */
+/**
+ * The body of `GET /api/session`. `provider` names the account people sign in with. When the server is
+ * `inviteOnly`, an admin has to add people before they can.
+ */
 export type Session =
   | { accounts: false }
-  | { accounts: true; provider: string; viewer: Viewer | null };
+  | { accounts: true; provider: string; inviteOnly: boolean; viewer: Viewer | null };
 
 /** Someone in an organization. */
 export interface Person {
@@ -75,7 +78,13 @@ export interface ServerOverview {
     serverAdmin: boolean;
     blocked: boolean;
   }[];
-  signIn: { provider: string; issuer: string; domains: string[]; admins: string[] };
+  signIn: {
+    provider: string;
+    issuer: string;
+    /** The domains whose addresses can sign in, or `null` when only people an admin has added can. */
+    domains: string[] | null;
+    admins: string[];
+  };
 }
 
 /** The organization that existing artifacts and stats belong to. */

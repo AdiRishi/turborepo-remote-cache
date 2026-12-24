@@ -55,7 +55,7 @@ const AccountsSettings = v.pipe(
     AUTH_SECRET: v.pipe(v.string(), v.minLength(32)),
     SERVER_URL: webAddress,
     ADMIN_EMAILS: commaSeparated,
-    ALLOWED_EMAIL_DOMAINS: commaSeparated,
+    ALLOWED_EMAIL_DOMAINS: v.optional(commaSeparated),
   }),
   v.transform((config) => ({
     issuer: config.OIDC_ISSUER.replace(/\/+$/u, ''),

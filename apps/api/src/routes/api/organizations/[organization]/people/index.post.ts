@@ -19,7 +19,7 @@ export default defineHandler(async (event) => {
   if (!isAllowedEmail(config, email)) {
     throw new HTTPError({
       status: 400,
-      message: `This server accepts ${config.allowedDomains.join(', ')} addresses`,
+      message: `This server accepts ${config.allowedDomains?.join(', ')} addresses`,
     });
   }
   if (config.adminEmails.includes(email)) {

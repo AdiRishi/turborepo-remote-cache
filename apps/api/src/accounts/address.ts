@@ -3,8 +3,13 @@ import type { Database } from '../utils/stats';
 
 import { PROVIDER } from './provider';
 
+/** Whether the server's settings accept this address. Without a list of domains, they accept any. */
 export const isAllowedEmail = ({ allowedDomains }: AccountsConfig, email: string) =>
-  allowedDomains.includes(email.slice(email.lastIndexOf('@') + 1).toLowerCase());
+  allowedDomains?.includes(email.slice(email.lastIndexOf('@') + 1).toLowerCase()) ?? true;
+
+/** Whether someone nobody has added may join. Without a list of domains, only server admins may. */
+export const mayJoin = ({ allowedDomains, adminEmails }: AccountsConfig, email: string) =>
+  allowedDomains !== undefined || adminEmails.includes(email.toLowerCase());
 
 /** Whether the provider says that nobody has confirmed this address. Some send the claim as text. */
 export const isUnverified = (profile: Record<string, unknown> | undefined) =>
@@ -58,7 +63,9 @@ export const settleAddress = async (
   // Better Auth links someone new to an invitation. It also links the person who had this address at the
   // company's previous provider, where everyone had a different subject.
   if (person || accounts.some((account) => account.startsWith(accountPrefix(config)))) {
-    // The owner has a new address, which arrives when they next sign in.
+    // The owner has a new address, so they sign in again to bring it.
+    await db.sql`DELETE FROM "session" WHERE "userId" = ${owner.id}`;
+    // Last, because this is what stops the next sign-in from doing it again.
     await db.sql`UPDATE "user" SET "email" = ${`${owner.id}@former.invalid`}
       WHERE "id" = ${owner.id} AND "email" = ${email}`;
   }

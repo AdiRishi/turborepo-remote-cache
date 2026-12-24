@@ -12,6 +12,7 @@ export const SessionSchema = v.variant('accounts', [
   v.object({
     accounts: v.literal(true),
     provider: v.string(),
+    inviteOnly: v.boolean(),
     viewer: v.nullable(
       v.object({
         id: v.string(),
@@ -59,7 +60,7 @@ export const ServerSchema = v.object({
   signIn: v.object({
     provider: v.string(),
     issuer: v.string(),
-    domains: v.array(v.string()),
+    domains: v.nullable(v.array(v.string())),
     admins: v.array(v.string()),
   }),
 }) satisfies v.GenericSchema<unknown, ServerOverview>;

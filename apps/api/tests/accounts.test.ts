@@ -58,6 +58,11 @@ const createOrganization = async (root: Awaited<ReturnType<typeof signedIn>>, na
   return `/api/organizations/${id}`;
 };
 
+const invite = async (email: string) => {
+  const root = await signedIn(ROOT);
+  expect((await root.write('POST', PEOPLE, { email, role: 'writer' })).status).toBe(204);
+};
+
 beforeEach(() => {
   for (const [name, value] of Object.entries(ACCOUNTS)) {
     vi.stubEnv(name, value);
@@ -90,6 +95,7 @@ describe('signing in', () => {
     expect(await (await send('/api/session')).json()).toEqual({
       accounts: true,
       provider: 'Okta',
+      inviteOnly: false,
       viewer: null,
     });
   });
@@ -227,6 +233,47 @@ describe('sign-ins that go wrong', () => {
     const after = await startIdentityProvider(Number(new URL(before.issuer).port));
     onTestFinished(() => after.close());
     expect(await (await signedIn(someone(), after)).viewer()).not.toBeNull();
+  });
+});
+
+describe('without ALLOWED_EMAIL_DOMAINS', () => {
+  beforeEach(() => {
+    vi.stubEnv('ALLOWED_EMAIL_DOMAINS', undefined);
+  });
+
+  test('only server admins and the people they add can sign in', async () => {
+    const stranger = { ...someone(), email: `${crypto.randomUUID()}@gmail.com` };
+    const refused = await openBrowser(provider).signIn(stranger);
+    expect(refused.searchParams.get('error')).toBe('not_invited');
+    expect(refused.searchParams.get('error_description')).toBe(stranger.email);
+
+    await invite(stranger.email);
+    expect(await rolesOf(await signedIn(stranger))).toEqual([[expect.any(String), 'writer']]);
+    const session = await (await send('/api/session')).json();
+    expect(session).toMatchObject({ inviteOnly: true });
+  });
+
+  test('someone who was added can change their address', async () => {
+    const jane = someone();
+    await invite(jane.email);
+    const before = await idOf(await signedIn(jane));
+
+    const renamed = await signedIn({ ...jane, email: `${crypto.randomUUID()}@gmail.com` });
+    expect(await idOf(renamed)).toBe(before);
+  });
+
+  test('an address that passes to someone new does not bring the invitation along', async () => {
+    const jane = someone();
+    await invite(jane.email);
+    const laptop = await signedIn(jane);
+
+    const newcomer = { ...someone(), email: jane.email };
+    const refused = await openBrowser(provider).signIn(newcomer);
+    expect(refused.searchParams.get('error')).toBe('not_invited');
+    // The address isn't Jane's any more, so Jane signs in again to bring the new one.
+    expect(await laptop.viewer()).toBeNull();
+    const again = await openBrowser(provider).signIn(newcomer);
+    expect(again.searchParams.get('error')).toBe('not_invited');
   });
 });
 

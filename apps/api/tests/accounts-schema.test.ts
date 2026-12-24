@@ -20,7 +20,7 @@ test('the migrations create every table and column that Better Auth uses', async
         secret: 'jG7wq2LhX9sVb4nTzR6mKp8dYc3fUa5e',
         origin: 'https://cache.example.com',
         adminEmails: [],
-        allowedDomains: [],
+        allowedDomains: undefined,
       },
       db,
     ),

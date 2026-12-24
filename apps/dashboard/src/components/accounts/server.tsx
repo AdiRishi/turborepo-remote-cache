@@ -101,7 +101,9 @@ export function Server() {
           <dl className="grid gap-x-12 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
             <Fact term="Provider">{signIn.provider}</Fact>
             <Fact term="Issuer">{signIn.issuer}</Fact>
-            <Fact term="Accepted addresses">{signIn.domains.join(', ')}</Fact>
+            <Fact term="Accepted addresses">
+              {signIn.domains?.join(', ') ?? 'Only people an admin has added'}
+            </Fact>
             <Fact term="Server admins">{signIn.admins.join(', ')}</Fact>
           </dl>
           <p className="mt-6 text-sm text-muted-foreground">
