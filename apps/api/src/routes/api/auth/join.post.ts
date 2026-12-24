@@ -14,7 +14,10 @@ export default defineHandler(async (event) => {
     throw new HTTPError({ status: 401, message: 'Sign in first' });
   }
   if (!(await redeemTicket(config, db, hashTicket(ticket), viewer))) {
-    throw new HTTPError({ status: 404, message: 'This has been used already, or has expired' });
+    throw new HTTPError({
+      status: 409,
+      message: 'It was used already, it has expired, or you are in this organization already',
+    });
   }
   return new Response(null, { status: 204 });
 });

@@ -78,7 +78,8 @@ const becomeServerAdmin = async (
 
 /**
  * Uses a ticket up for one person, and returns whether they got it. The first person wins when two use it at
- * once, and the same person can repeat this if it stopped halfway.
+ * once, and the same person can repeat this if it stopped halfway. An invitation stays unused when they are in
+ * its organization already.
  */
 export const redeemTicket = async (
   config: PersonalConfig,
@@ -91,7 +92,10 @@ export const redeemTicket = async (
   }
   const { rows } = await db.sql<{ rows: { id: string; organization_id: string; role: Role }[] }>`
     UPDATE invitations SET used_by = ${person.id}
-    WHERE ticket = ${hash} AND expires_at > ${Date.now()} AND (used_by IS NULL OR used_by = ${person.id})
+    WHERE ticket = ${hash} AND expires_at > ${Date.now()} AND (used_by = ${person.id} OR (used_by IS NULL AND NOT EXISTS (
+      SELECT 1 FROM members WHERE members.organization_id = invitations.organization_id
+        AND members.user_id = ${person.id}
+    ) AND NOT EXISTS (SELECT 1 FROM server_admins WHERE user_id = ${person.id})))
     RETURNING id, organization_id, role`;
   const [invitation] = rows;
   if (!invitation) {

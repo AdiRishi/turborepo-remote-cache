@@ -264,10 +264,24 @@ describe('invitation links', () => {
     }
 
     const again = await withPasskey.write('POST', '/api/auth/join', { ticket: passkeyTicket });
-    expect(again.status).toBe(404);
+    expect(again.status).toBe(409);
     expect(await rolesOf(withPasskey)).toEqual([]);
     const end = await openDevice().useGitHub(github, mei, githubTicket);
     expect(end.searchParams.get('error')).toBe('not_invited');
+  });
+
+  test('are not used up by someone who is in the organization already', async () => {
+    const owner = await setUp();
+    const mobile = await createOrganization(owner, 'Already In');
+    const sam = await join(owner, 'admin', mobile);
+    const ticket = await invite(sam, 'reader', mobile);
+
+    // A server admin is in every organization, without being on its list of people.
+    for (const device of [owner, sam]) {
+      expect((await device.write('POST', '/api/auth/join', { ticket })).status).toBe(409);
+    }
+    expect(await rolesOf(sam)).toEqual([['Already In', 'admin']]);
+    expect(await openDevice().describe(ticket)).toBeDefined();
   });
 
   test('are not in the database, and neither is the setup code', async () => {

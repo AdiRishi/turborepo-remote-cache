@@ -3,7 +3,7 @@ import { defineHandler } from 'nitro';
 import { useAuth } from '../../../../accounts/instances';
 import { accountsOf, signInFailed } from '../../../../accounts/request';
 
-/** Where the company's sign-in page sends the browser back to. */
+/** Where the company's sign-in page, or GitHub, sends the browser back to. */
 export default defineHandler(async (event) => {
   const { origin } = accountsOf(event).config;
   const auth = await useAuth(accountsOf(event));
