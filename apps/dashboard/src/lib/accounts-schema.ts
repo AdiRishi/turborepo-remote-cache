@@ -2,6 +2,7 @@ import * as v from 'valibot';
 
 import type {
   ActivityEntry,
+  CiRule,
   Invitation,
   Key,
   Passkey,
@@ -122,3 +123,12 @@ export const KeysSchema = v.array(
     lastUsedAt: v.nullable(v.number()),
   }),
 ) satisfies v.GenericSchema<unknown, Key[]>;
+
+export const CiRulesSchema = v.array(
+  v.object({
+    id: v.string(),
+    repository: v.string(),
+    branch: v.nullable(v.string()),
+    role: v.picklist(KEY_ROLES),
+  }),
+) satisfies v.GenericSchema<unknown, CiRule[]>;

@@ -44,11 +44,17 @@ interface StoredKey {
   email: string | null;
   expiresAt: number | string | null;
   blocked: string | null;
+  ciRule: string | null;
+  ciRole: KeyRole | null;
   adminTicket: string | null;
 }
 
 /** What a key's owner can do in its organization now, or `undefined` when they don't belong there any more. */
 const ownerRole = (config: AccountsConfig, key: StoredKey): Role | undefined => {
+  if (key.ciRule !== null) {
+    // The rule that a workflow got it with. Without the rule, the key goes too.
+    return key.ciRole ?? undefined;
+  }
   if (key.userId === null) {
     return key.role;
   }
@@ -84,6 +90,7 @@ export const findKey = async (
       keys.role, keys.cleanup, keys.user_id AS "userId", keys.last_used_at AS "lastUsedAt",
       keys.expires_at AS "expiresAt", members.role AS "memberRole",
       "user"."name" AS "userName", "user"."email" AS email, blocked_users.user_id AS blocked,
+      ci_keys.rule_id AS "ciRule", ci_rules.role AS "ciRole",
       (SELECT MIN(ticket) FROM server_admins WHERE server_admins.user_id = keys.user_id) AS "adminTicket"
     FROM keys
     JOIN organizations ON organizations.id = keys.organization_id
@@ -91,6 +98,8 @@ export const findKey = async (
       ON members.organization_id = keys.organization_id AND members.user_id = keys.user_id
     LEFT JOIN "user" ON "user"."id" = keys.user_id
     LEFT JOIN blocked_users ON blocked_users.user_id = keys.user_id
+    LEFT JOIN ci_keys ON ci_keys.key_id = keys.id
+    LEFT JOIN ci_rules ON ci_rules.id = ci_keys.rule_id
     WHERE keys.hash = ${hashKey(key)} AND keys.revoked_at IS NULL
       AND (keys.expires_at IS NULL OR keys.expires_at > ${now})`;
   const [stored] = rows;
@@ -128,16 +137,24 @@ interface NewKey {
 const insertKey = (
   db: Database,
   secret: string,
-  { organization, user, name, role, expiresAt, cleanup = false }: NewKey & { cleanup?: boolean },
+  {
+    id = crypto.randomUUID(),
+    organization,
+    user,
+    name,
+    role,
+    expiresAt,
+    cleanup = false,
+  }: NewKey & { id?: string; cleanup?: boolean },
 ) =>
   db.sql`INSERT INTO keys
       (id, hash, organization_id, user_id, name, role, cleanup, hint, created_at, expires_at)
-    VALUES (${crypto.randomUUID()}, ${hashKey(secret)}, ${organization}, ${user}, ${name}, ${role},
+    VALUES (${id}, ${hashKey(secret)}, ${organization}, ${user}, ${name}, ${role},
       ${cleanup ? 1 : 0} = 1, ${hintOf(secret)}, ${Date.now()}, ${expiresAt})
     ON CONFLICT (hash) DO NOTHING`;
 
 /** Creates a key and returns it. Nothing can show it again. */
-export const createKey = async (db: Database, key: NewKey) => {
+export const createKey = async (db: Database, key: NewKey & { id?: string }) => {
   // The prefix lets secret scanners recognize a key that was committed by mistake.
   const secret = `trc_${randomBytes(32).toString('base64url')}`;
   await insertKey(db, secret, key);
@@ -172,7 +189,10 @@ export const importTokens = async (
   }
 };
 
-/** The keys that still exist, the newest first: all of an organization's, or only one person's in it. */
+/**
+ * The keys that still exist, the newest first: all of an organization's, or only one person's in it. The ones
+ * that workflows get for a job aren't here, because their rule is what admins manage.
+ */
 export const listKeys = async (
   db: Database,
   organization: string,
@@ -193,6 +213,7 @@ export const listKeys = async (
     LEFT JOIN "user" ON "user"."id" = keys.user_id
     WHERE keys.organization_id = ${organization} AND keys.revoked_at IS NULL
       AND (${user ?? ''} = '' OR keys.user_id = ${user ?? ''})
+      AND NOT EXISTS (SELECT 1 FROM ci_keys WHERE ci_keys.key_id = keys.id)
     ORDER BY keys.created_at DESC, keys.id`;
   return rows.map((row) => ({
     id: row.id,

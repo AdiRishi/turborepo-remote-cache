@@ -60,6 +60,10 @@ jobs:
     name: End-to-end
     if: github.event_name != 'schedule' && github.event.action != 'closed'
     runs-on: ubuntu-latest
+    # The tests use this job's own identity to get a key. Pull requests from forks don't have one.
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -233,6 +237,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Version or tag
+        id: changesets
         uses: changesets/action@v2
         with:
           github-token: ${{ steps.token.outputs.token }}
@@ -240,6 +245,13 @@ jobs:
           pr-title: 'chore(release): Release latest changesets'
           create-github-releases: true
           publish-script: pnpm changeset git-tag
+
+      # A workflow can't name a release tag, because they contain an `@`.
+      - name: Move the tag of the GitHub Action
+        if: steps.changesets.outputs.published == 'true'
+        run: |
+          git tag --force action-v1
+          git push --force origin refs/tags/action-v1
 
   spec-drift:
     name: Spec drift

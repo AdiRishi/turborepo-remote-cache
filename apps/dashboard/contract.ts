@@ -83,6 +83,16 @@ export interface Key {
   lastUsedAt: number | null;
 }
 
+/** Lets a repository's GitHub Actions workflows get keys that last for one job, so none has to be stored. */
+export interface CiRule {
+  id: string;
+  /** `owner/name`, in lower case. */
+  repository: string;
+  /** The only branch it applies to, or `null` for every workflow of the repository, pull requests included. */
+  branch: string | null;
+  role: KeyRole;
+}
+
 /** One of the viewer's own passkeys. */
 export interface Passkey {
   id: string;
@@ -122,6 +132,8 @@ export const ActivityChangeSchema = v.variant('kind', [
   v.object({ kind: v.literal('person-removed'), subject }),
   v.object({ kind: v.literal('key-created'), subject, role: v.picklist(KEY_ROLES) }),
   v.object({ kind: v.literal('key-revoked'), subject }),
+  v.object({ kind: v.literal('ci-allowed'), subject, role: v.picklist(KEY_ROLES) }),
+  v.object({ kind: v.literal('ci-stopped'), subject }),
   v.object({ kind: v.literal('person-blocked'), subject }),
   v.object({ kind: v.literal('person-unblocked'), subject }),
 ]);

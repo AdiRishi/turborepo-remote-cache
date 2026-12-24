@@ -10,12 +10,17 @@
     },
     "test": {
       "env": ["CONTRACT_BASE_URL"],
-      "inputs": ["$TURBO_EXTENDS$", "!e2e/**"]
+      "inputs": ["$TURBO_EXTENDS$", "!e2e/**", "$TURBO_ROOT$/github-action/**"]
     },
     "test:e2e": {
       "description": "Runs the contract tests and real turbo builds against the built Worker under wrangler dev.",
       "dependsOn": ["build"],
-      "cache": false
+      "cache": false,
+      "passThroughEnv": [
+        "ACTIONS_ID_TOKEN_REQUEST_TOKEN",
+        "ACTIONS_ID_TOKEN_REQUEST_URL",
+        "GITHUB_REPOSITORY"
+      ]
     }
   }
 }

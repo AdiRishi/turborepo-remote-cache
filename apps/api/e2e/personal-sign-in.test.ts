@@ -2,6 +2,7 @@ import { beforeAll, expect, onTestFinished, test } from 'vitest';
 
 import type { TaskCache } from './support/workspace';
 
+import { runGitHubAction } from '../tests/support/github-action';
 import { openDevice } from '../tests/support/personal';
 import { createWorkspace } from './support/workspace';
 
@@ -100,6 +101,27 @@ test('turbo login gives a machine its own key, and a new one once that is revoke
   }
   expect(await machine.login(approve)).not.toContain('Using existing login');
 });
+
+// GitHub only signs statements for its own jobs, and not for pull requests from forks.
+test.skipIf(process.env.ACTIONS_ID_TOKEN_REQUEST_URL === undefined)(
+  'a job on GitHub Actions uses the cache without a stored key',
+  async () => {
+    const rules = '/api/organizations/default/ci-rules';
+    const rule = { repository: process.env.GITHUB_REPOSITORY, branch: null, role: 'writer' };
+    expect((await owner.write('POST', rules, rule)).status).toBe(204);
+    const { variables } = await runGitHubAction({ url: origin, team: 'team_ci' }, process.env);
+    // Without them, the build would use the other server of these tests, and pass.
+    expect(variables.TURBO_API).toBe(origin);
+    expect(variables.TURBO_TOKEN).toMatch(/^trc_/u);
+
+    const workspace = await createWorkspace();
+    onTestFinished(() => workspace.remove());
+    for (const source of ['MISS', 'REMOTE']) {
+      const machine = await workspace.clone('runner', { team: 'team_ci', env: variables });
+      expect(sourcesOf((await machine.build()).tasks)).toEqual(new Set([source]));
+    }
+  },
+);
 
 test.each(['/join', '/keys', '/passkeys', '/turborepo/token', '/turborepo/success'])(
   'the server opens the dashboard at %s',

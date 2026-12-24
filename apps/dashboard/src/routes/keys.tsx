@@ -4,7 +4,13 @@ import { AccountFrame } from '@/components/accounts/account-frame';
 import { AccountPageError } from '@/components/accounts/account-page';
 import { Keys } from '@/components/accounts/keys';
 import { PendingPage } from '@/components/pending-page';
-import { currentOrganization, keysQuery, loadViewer, OrganizationSearch } from '@/lib/accounts';
+import {
+  ciRulesQuery,
+  currentOrganization,
+  keysQuery,
+  loadViewer,
+  OrganizationSearch,
+} from '@/lib/accounts';
 
 export const Route = createFileRoute('/keys')({
   validateSearch: OrganizationSearch,
@@ -15,7 +21,10 @@ export const Route = createFileRoute('/keys')({
     if (!viewer || !organization) {
       throw redirect({ to: '/' });
     }
-    await queryClient.query(keysQuery(organization));
+    await Promise.all([
+      queryClient.query(keysQuery(organization)),
+      organization.role === 'admin' ? queryClient.query(ciRulesQuery(organization.id)) : undefined,
+    ]);
     return { viewer, organization };
   },
   component: KeysPage,

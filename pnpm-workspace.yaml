@@ -37,6 +37,7 @@ catalog:
   db0: '^0.4.2'
   dotenv-cli: '^11.1.0'
   files-sdk: 3.2.3
+  jose: '^6.2.19'
   jsdom: ^31.3.0
   kysely: '^0.29.10'
   lucide-react: '^1.94.0'
