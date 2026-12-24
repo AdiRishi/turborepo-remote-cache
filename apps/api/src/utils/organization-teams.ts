@@ -6,18 +6,20 @@ import { HTTPError } from 'nitro';
  * names they had before accounts. Others are stored as `@<organization>/<team>`, and an organization's ID is a
  * UUID of 36 characters.
  */
-const OTHER_ORGANIZATION = /^[/\\]*@.{36}[/\\]/su;
+const ORGANIZATION_PART = /^@.{36}$/su;
 
 /** The name a team is stored under. */
 export const teamIn = (organization: string | undefined, team: string) => {
   if (organization === undefined) {
     return team;
   }
-  // The client picks the name, so it could spell a path into another organization. Some stores resolve `..`,
-  // MinIO drops slashes from the start, and a Windows disk takes a backslash for a slash and drops its letter.
-  const path = team.replace(/^[a-z]:/iu, '');
-  const climbs = path.split(/[/\\]/u).some((part) => part === '.' || part === '..');
-  if (climbs || OTHER_ORGANIZATION.test(`${path}/`)) {
+  // The client picks the name, so it could spell a path into another organization. Stores differ in what they
+  // make of one: MinIO drops slashes from the start, and a disk takes `..`, a path from its root and, on
+  // Windows, backslashes and `C:`. So the name of an organization is refused wherever it stands.
+  const reaches = team
+    .split(/[/\\:]/u)
+    .some((part) => part === '.' || part === '..' || ORGANIZATION_PART.test(part));
+  if (reaches) {
     throw new HTTPError({ status: 400, message: 'This team identifier is not allowed' });
   }
   return organization === DEFAULT_ORGANIZATION ? team : `@${organization}/${team}`;

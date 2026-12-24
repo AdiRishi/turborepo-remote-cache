@@ -320,6 +320,8 @@ describe('organizations', () => {
     ['its name after slashes', (id: string) => `//@${id}/web`],
     // A Windows disk takes a backslash for a slash, and `C:web` for `web`.
     ['its name on a disk', (id: string) => `C:@${id}/web`],
+    ['its path from the root', (id: string) => `/var/lib/turborepo-cache/@${id}/web`],
+    ['its path from a disk’s root', (id: string) => `C:\\cache\\@${id}\\web`],
     ['a path that climbs on a disk', (id: string) => `C:../cache/@${id}/web`],
     ['its name with backslashes', (id: string) => `@${id}\\web`],
     ['only its first part', (id: string) => `@${id}`],
