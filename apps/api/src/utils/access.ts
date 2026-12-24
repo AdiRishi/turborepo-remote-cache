@@ -23,11 +23,11 @@ const bearerToken = (event: H3Event) =>
   /^Bearer\s+(?<token>\S+)$/iu.exec(event.req.headers.get('authorization') ?? '')?.groups?.token;
 
 // Hashing gives both sides the same length, which timingSafeEqual requires.
-const matches = (token: string, expected: string | undefined) =>
-  expected !== undefined && timingSafeEqual(sha256(token), sha256(expected));
+const matches = (token: string | undefined, expected: string | undefined) =>
+  token !== undefined && expected !== undefined && timingSafeEqual(sha256(token), sha256(expected));
 
-/** What the token allows on a server without accounts. */
-const readTokenAccess = (event: H3Event, token: string) => {
+/** What the token allows on a server without accounts. Wrong settings are reported even without a token. */
+const readTokenAccess = (event: H3Event, token: string | undefined) => {
   const { TURBO_TOKEN, TURBO_READ_TOKEN } = readTokens(eventEnv(event));
   if (matches(token, TURBO_TOKEN)) {
     return { writes: true, cleans: true };
@@ -54,10 +54,10 @@ export const authenticate = async (
   event: H3Event,
 ): Promise<(Access & { cleans: boolean }) | undefined> => {
   const token = bearerToken(event);
-  if (token === undefined) {
-    return undefined;
+  if (await useAccounts(event)) {
+    return token === undefined ? undefined : readKeyAccess(event, token);
   }
-  return (await useAccounts(event)) ? readKeyAccess(event, token) : readTokenAccess(event, token);
+  return readTokenAccess(event, token);
 };
 
 /** Whether the request may run cleanup: with `CLEANUP_TOKEN`, which opens nothing else, or a token that can. */
