@@ -90,6 +90,14 @@ function Change({ change }: { change: ActivityChange }) {
       );
     case 'key-revoked':
       return <>revoked the key {who}</>;
+    case 'ci-allowed':
+      return (
+        <>
+          let workflows of {who} {change.role === 'writer' ? 'read and write' : 'read'}
+        </>
+      );
+    case 'ci-stopped':
+      return <>stopped a rule for workflows of {who}</>;
     case 'person-blocked':
       return <>blocked {who} from the server</>;
     case 'person-unblocked':

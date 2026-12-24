@@ -23,6 +23,7 @@
     "@turborepo-remote-cache/files-sdk-kv": "workspace:*",
     "better-auth": "catalog:",
     "files-sdk": "catalog:",
+    "jose": "catalog:",
     "kysely": "catalog:",
     "nitro": "catalog:",
     "valibot": "catalog:"

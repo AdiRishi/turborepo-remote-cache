@@ -279,6 +279,9 @@ catalogs:
     files-sdk:
       specifier: 3.2.3
       version: 3.2.3
+    jose:
+      specifier: ^6.2.19
+      version: 6.2.19
     jsdom:
       specifier: ^31.3.0
       version: 31.3.0
@@ -383,6 +386,9 @@ importers:
       files-sdk:
         specifier: 'catalog:'
         version: 3.2.3(@tanstack/react-start@1.170.1(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.5.1)(supports-color@10.2.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(ai@7.0.187(zod@4.6.7))(astro@7.4.14(@types/node@26.6.12)(@vercel/functions@3.12.0(ws@8.23.1))(aws4fetch@1.0.20)(db0@0.4.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(h3@2.1.1(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.2))(hono@4.13.23)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(zod@4.6.7)
+      jose:
+        specifier: 'catalog:'
+        version: 6.2.19
       kysely:
         specifier: 'catalog:'
         version: 0.29.10
