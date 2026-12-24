@@ -20,7 +20,8 @@ const signToken = (claims: object) => {
 
 /**
  * An OpenID Connect provider that signs everyone in as `identity` without asking. It checks PKCE and signs
- * its ID tokens, as Okta, Entra ID and Google do.
+ * its ID tokens, as Okta, Entra ID and Google do. The server must authenticate with HTTP Basic, the one method
+ * that OAuth requires every provider to support.
  */
 export const startIdentityProvider = async (port = 0) => {
   const state: { identity: Identity } = { identity: { sub: '0', email: '' } };
@@ -74,6 +75,10 @@ export const startIdentityProvider = async (port = 0) => {
           const proof = createHash('sha256')
             .update(form.get('code_verifier') ?? '')
             .digest('base64url');
+          if (!request.headers.authorization?.startsWith('Basic ')) {
+            json({ error: 'invalid_client' }, 401);
+            return;
+          }
           if (!grant || proof !== grant.challenge) {
             json({ error: 'invalid_grant' }, 400);
             return;

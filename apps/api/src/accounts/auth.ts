@@ -51,6 +51,8 @@ const companySignIn = (config: AccountsConfig, db: Database) =>
         discoveryUrl: `${config.issuer}/.well-known/openid-configuration`,
         clientId: config.clientId,
         clientSecret: config.clientSecret,
+        // OAuth requires every provider to accept this. Sending the secret in the body is optional for them.
+        authentication: 'basic',
         scopes: ['openid', 'email', 'profile'],
         pkce: true,
         requireIdTokenVerification: true,
@@ -94,6 +96,8 @@ export const authOptions = (config: AccountsConfig, db: Database) => ({
     // Links a person an admin added, or one whose first sign-in stopped halfway, by their email.
     accountLinking: { trustedProviders: [PROVIDER] },
   },
+  // Everyone signs in again each week, so nobody who has left the company can stay by visiting often.
+  session: { expiresIn: 7 * 24 * 60 * 60, disableSessionRefresh: true },
   user: {
     validateUserInfo: refuseAddress(config),
   },
