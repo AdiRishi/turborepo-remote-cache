@@ -43,11 +43,11 @@ Remove the schedule to disable automatic cleanup. Workers KV still expires keys 
 
 ## Run expiry on demand
 
-Send `POST /internal/delete-expired-objects` with the JSON body `{}` to use the configured retention period. This request deletes expired objects across all teams and updates the dashboard's storage totals. It accepts `TURBO_TOKEN` or, if you set one on the server, `CLEANUP_TOKEN`, which opens nothing else. With [accounts](/accounts) on, keys that people make can't run cleanup, so use `CLEANUP_TOKEN` once you revoke `TURBO_TOKEN`. Set `TURBO_TOKEN` in your shell and replace the example URL with your server URL.
+Send `POST /internal/delete-expired-objects` with the JSON body `{}` to use the configured retention period. This request deletes expired objects across all teams and updates the dashboard's storage totals. It accepts `TURBO_TOKEN` or, if you set one on the server, `CLEANUP_TOKEN`, which opens nothing else. With [accounts](/accounts) on, keys that people make can't run cleanup, so use `CLEANUP_TOKEN` once you revoke `TURBO_TOKEN`. In your shell, set `TOKEN` to the one you use. Replace the example URL with your server URL.
 
 ```sh
 curl --fail-with-body -X POST https://cache.example.com/internal/delete-expired-objects \
-  -H "Authorization: Bearer $TURBO_TOKEN" \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{}'
 ```
