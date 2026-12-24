@@ -21,7 +21,7 @@ export default defineHandler(async (event) => {
     return auth.api.signInSocial({
       body: {
         provider: 'github',
-        callbackURL: readDestination(config.origin, form),
+        ...readDestination(config.origin, form),
         additionalData: ticket === '' ? {} : { ticket: hashTicket(ticket) },
       },
       headers: event.req.headers,

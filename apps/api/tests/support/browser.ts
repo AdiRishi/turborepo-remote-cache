@@ -56,12 +56,16 @@ export const openBrowser = (
   }: Parameters<typeof openTab>[0] & { tab?: ReturnType<typeof openTab> } = {},
 ) => {
   const tab = opened ?? openTab(options);
-  const { request, write } = tab;
+  const { request } = tab;
 
-  /** Signs in and returns the address the browser ends on. */
-  const signIn = async (identity: Identity) => {
+  /** Signs in and returns the address the browser ends on, which the page they came from can ask for. */
+  const signIn = async (identity: Identity, next = '') => {
     provider.signsInAs(identity);
-    const start = await write('POST', '/api/auth/sign-in');
+    const start = await request('/api/auth/sign-in', {
+      method: 'POST',
+      headers: { origin: options.origin ?? ORIGIN },
+      body: new URLSearchParams({ next }),
+    });
     const authorize = await fetch(start.headers.get('location') ?? '', { redirect: 'manual' });
     const callback = new URL(authorize.headers.get('location') ?? '');
     const end = await request(callback.pathname + callback.search);

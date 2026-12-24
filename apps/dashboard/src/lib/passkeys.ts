@@ -63,13 +63,13 @@ export const usePasskeySignIn = () => {
   return useMutation({
     mutationFn: signInWithPasskey,
     onSuccess: (_result, { next }) => enter(next),
-    onError: async (error) => {
+    onError: async (error, { next }) => {
       // The passkey is fine, but its person isn't welcome. The sign-in page explains each reason.
       if (
         error instanceof RefusedError &&
         (error.code === 'blocked' || error.code === 'not_invited')
       ) {
-        await navigate({ to: '/sign-in', search: { error: error.code } });
+        await navigate({ to: '/sign-in', search: { error: error.code, next } });
         return;
       }
       showProblem("That passkey didn't work")(error);

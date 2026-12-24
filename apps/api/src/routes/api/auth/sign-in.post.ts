@@ -7,11 +7,11 @@ import { companyOf, leaveForProvider, readDestination, readForm } from '../../..
 /** Sends the browser to the company's sign-in page. */
 export default defineHandler(async (event) => {
   const { config, db } = companyOf(event);
-  const callbackURL = readDestination(config.origin, await readForm(event));
+  const destination = readDestination(config.origin, await readForm(event));
   return leaveForProvider(async () => {
     const auth = await useCompanyAuth(config, db);
     return auth.api.signInSocial({
-      body: { provider: PROVIDER, callbackURL },
+      body: { provider: PROVIDER, ...destination },
       headers: event.req.headers,
       returnHeaders: true,
     });

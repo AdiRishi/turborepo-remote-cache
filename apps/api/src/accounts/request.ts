@@ -72,10 +72,17 @@ export const signInFailed = (error: unknown) => {
 /** The approval page of `turbo login`, which is the only one that people come back to after they sign in. */
 const LOGIN_PAGE = '/turborepo/token';
 
-/** Where a sign-in form asks to end. Anywhere else would let a link send people away from this server. */
+/**
+ * Where a sign-in form asks to end, and where a refused one goes, so that another try ends there too. Any other
+ * place would let a link send people away from this server.
+ */
 export const readDestination = (origin: string, form: Record<string, unknown>) => {
   const next = typeof form.next === 'string' ? URL.parse(form.next, origin) : null;
-  return next?.origin === origin && next.pathname === LOGIN_PAGE ? next.href : origin;
+  if (next?.origin !== origin || next.pathname !== LOGIN_PAGE) {
+    return { callbackURL: origin, errorCallbackURL: `${origin}/sign-in` };
+  }
+  const search = new URLSearchParams({ next: next.pathname + next.search });
+  return { callbackURL: next.href, errorCallbackURL: `${origin}/sign-in?${search.toString()}` };
 };
 
 /** The fields of a form, or none when the request has no form. */

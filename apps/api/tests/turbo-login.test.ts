@@ -104,6 +104,20 @@ describe('the login that turbo has', () => {
     });
   });
 
+  test('goes on after a sign-in with the wrong account', async () => {
+    const page = '/turborepo/token?redirect_uri=http%3A%2F%2F127.0.0.1%3A9789&state=abc';
+    const browser = openBrowser(provider);
+    const wrong = { sub: 'own', email: 'jane@gmail.com', name: 'Jane' };
+    const refused = await browser.signIn(wrong, page);
+    expect(refused.pathname).toBe('/sign-in');
+    expect(refused.searchParams.get('error')).toBe('domain_not_allowed');
+    expect(refused.searchParams.get('next')).toBe(page);
+
+    const right = { sub: 'work', email: 'jane.work@acme.com', name: 'Jane' };
+    const end = await browser.signIn(right, String(refused.searchParams.get('next')));
+    expect(end.href).toBe(ORIGIN + page);
+  });
+
   test('does not exist on a server without accounts', async () => {
     vi.stubEnv('OIDC_ISSUER', undefined);
     expect((await ask(TOKEN, '/v5/user/tokens/current')).status).toBe(404);

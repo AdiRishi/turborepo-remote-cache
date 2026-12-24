@@ -8,6 +8,12 @@ import { callbackWith } from '../src/lib/turbo-login';
 import { startAccountsServer } from './support/accounts-server';
 import { openPage } from './support/open-page';
 
+// jsdom has no passkeys, so this stands in for the browser's own prompt.
+vi.mock('@simplewebauthn/browser', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@simplewebauthn/browser')>()),
+  startAuthentication: () => Promise.resolve({ id: 'known-passkey' }),
+}));
+
 const MEI: Viewer = {
   id: 'mei',
   name: 'Mei Tanaka',
@@ -92,6 +98,23 @@ describe('turbo login', () => {
       redirect_uri: 'http://127.0.0.1:9789',
       state: 'a+b/c=',
     });
+  });
+
+  test('still knows the request after a passkey is refused', async () => {
+    startAccountsServer(
+      {
+        accounts: true,
+        signIn: { kind: 'personal', github: false, passkeys: true, setup: false },
+        viewer: null,
+      },
+      { passkeyRefusal: { code: 'blocked', message: 'Passkey' } },
+    );
+    const page = pageFor('http://127.0.0.1:9789');
+    openPage(page);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Use a passkey' }));
+    await screen.findByText(/An admin of this server blocked this account/u);
+    expect(new URLSearchParams(window.location.search).get('next')).toBe(page);
   });
 
   test('hands back the state exactly as turbo sent it', () => {
