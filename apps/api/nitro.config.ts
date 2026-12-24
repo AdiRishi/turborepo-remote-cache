@@ -19,6 +19,9 @@ export default defineConfig({
     },
   },
   noExternals: true,
+  // Workers refuses to start when its entry exports anything but handlers, and by default the bundler may
+  // export code there that other chunks share.
+  rolldownConfig: { preserveEntrySignatures: 'strict' },
   // Wrangler uploads the maps, so Cloudflare shows stack traces at the source lines.
   sourcemap: true,
   tracingChannel: true,
