@@ -31,7 +31,7 @@ export function PersonRow({
           {you ? <span className="font-normal text-muted-foreground"> (you)</span> : null}
         </p>
         <p className="truncate text-sm text-muted-foreground">
-          {person.signedIn ? person.email : "Hasn't signed in yet"}
+          {person.signedIn ? person.account : "Hasn't signed in yet"}
         </p>
       </div>
       <p

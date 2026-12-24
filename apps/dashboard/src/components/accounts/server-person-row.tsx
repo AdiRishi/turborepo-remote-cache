@@ -9,7 +9,13 @@ import { Confirm } from './confirm';
 import { Face } from './face';
 
 /** Someone on the server, with a way to block them from all of it. */
-export function ServerPersonRow({ person }: { person: ServerOverview['people'][number] }) {
+export function ServerPersonRow({
+  person,
+  blockable,
+}: {
+  person: ServerOverview['people'][number];
+  blockable: boolean;
+}) {
   const change = useChange();
   const setBlocked = (blocked: boolean) => {
     change.mutate({
@@ -26,14 +32,15 @@ export function ServerPersonRow({ person }: { person: ServerOverview['people'][n
         <span className={cn('font-medium', person.blocked && 'text-muted-foreground line-through')}>
           {person.name}
         </span>
-        {person.name === person.email ? null : (
-          <span className="ml-3 text-sm text-muted-foreground max-sm:hidden">{person.email}</span>
+        {person.name === person.account ? null : (
+          <span className="ml-3 text-sm text-muted-foreground max-sm:hidden">{person.account}</span>
         )}
       </p>
       <p className="text-sm text-muted-foreground max-md:hidden">
         {person.organizations.join(', ')}
       </p>
-      <div className="-mr-2.5 flex w-28 justify-end">
+      {person.serverAdmin ? <p className="text-sm text-muted-foreground">Server admin</p> : null}
+      <div className="-mr-2.5 flex w-20 justify-end empty:hidden">
         {person.blocked ? (
           <Button
             variant="ghost"
@@ -46,9 +53,7 @@ export function ServerPersonRow({ person }: { person: ServerOverview['people'][n
           >
             Unblock
           </Button>
-        ) : person.serverAdmin ? (
-          <span className="mr-2.5 text-sm text-muted-foreground">Server admin</span>
-        ) : (
+        ) : blockable ? (
           <Confirm
             trigger={
               <Button
@@ -68,7 +73,7 @@ export function ServerPersonRow({ person }: { person: ServerOverview['people'][n
               setBlocked(true);
             }}
           />
-        )}
+        ) : null}
       </div>
     </li>
   );

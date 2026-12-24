@@ -2,29 +2,44 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Input } from '@/components/ui/input';
-import { Blank, Pick } from '@/components/ui/sentence';
-import { articleFor, organizationPath, peopleQuery, ROLE_OPTIONS, useChange } from '@/lib/accounts';
+import { peopleQuery } from '@/lib/accounts';
 
-import type { Membership, Role, Viewer } from '../../../contract';
+import type { Membership, Viewer } from '../../../contract';
 
-import { Composer } from './composer';
+import { AddPerson } from './add-person';
+import { Invitations } from './invitations';
+import { Invite } from './invite';
 import { PageTitle } from './page-title';
 import { PersonRow } from './person-row';
 
 const SEARCHABLE = 8;
 
-export function People({ viewer, organization }: { viewer: Viewer; organization: Membership }) {
+export function People({
+  viewer,
+  organization,
+  invites,
+}: {
+  viewer: Viewer;
+  organization: Membership;
+  /** Whether people join with a link, and not by the email address an admin adds. */
+  invites: boolean;
+}) {
   const { data: people } = useSuspenseQuery(peopleQuery(organization.id));
-  const change = useChange();
   const [composing, setComposing] = useState(false);
-  const [email, setEmail] = useState('');
-  const [role, setRole] = useState<Role>('reader');
   const [query, setQuery] = useState('');
   const searchable = people.length > SEARCHABLE;
   const needle = searchable ? query.trim().toLowerCase() : '';
   const shown = people.filter(
-    (person) => person.name.toLowerCase().includes(needle) || person.email.includes(needle),
+    (person) =>
+      person.name.toLowerCase().includes(needle) || person.account.toLowerCase().includes(needle),
   );
+  const adding = {
+    organization,
+    open: composing,
+    onClose: () => {
+      setComposing(false);
+    },
+  };
   return (
     <>
       <PageTitle
@@ -32,49 +47,13 @@ export function People({ viewer, organization }: { viewer: Viewer; organization:
         unit={people.length === 1 ? 'person' : 'people'}
         description="Readers download cached results. Writers also upload them. Admins also manage people."
         action={{
-          label: 'Add someone',
+          label: invites ? 'Invite someone' : 'Add someone',
           onClick: () => {
             setComposing(true);
           },
         }}
       />
-      <Composer
-        label="Person details"
-        open={composing}
-        submit="Add to organization"
-        consequence={`Gives ${email.trim()} access to ${organization.name}`}
-        ready={/^\S+@\S+\.\S+$/u.test(email.trim()) && !change.isPending}
-        onCancel={() => {
-          setComposing(false);
-        }}
-        onSubmit={() => {
-          change.mutate(
-            {
-              method: 'POST',
-              path: `${organizationPath(organization.id)}/people`,
-              body: { email: email.trim(), role },
-              done: `${email.trim()} added`,
-            },
-            {
-              onSuccess: () => {
-                setComposing(false);
-                setEmail('');
-              },
-            },
-          );
-        }}
-      >
-        Add{' '}
-        <Blank
-          label="Email address"
-          value={email}
-          placeholder="name@example.com"
-          onChange={setEmail}
-          autoFocus
-        />{' '}
-        as {articleFor(role)}{' '}
-        <Pick label="New person's role" value={role} options={ROLE_OPTIONS} onChange={setRole} />
-      </Composer>
+      {invites ? <Invite {...adding} /> : <AddPerson {...adding} />}
       <div className="mt-12 border-b pb-4">
         {searchable ? (
           <Input
@@ -100,10 +79,11 @@ export function People({ viewer, organization }: { viewer: Viewer; organization:
       {shown.length === 0 ? (
         <p className="py-6 text-sm text-muted-foreground">
           {people.length === 0
-            ? 'No one is in this organization yet. Add someone by their email address.'
+            ? `No one is in this organization yet. ${invites ? 'Invite someone with a link.' : 'Add someone by their email address.'}`
             : `No one here matches “${query.trim()}”.`}
         </p>
       ) : null}
+      {invites ? <Invitations organization={organization} /> : null}
     </>
   );
 }

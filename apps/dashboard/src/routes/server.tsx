@@ -26,7 +26,7 @@ function ServerPage() {
   const { org } = Route.useSearch();
   return (
     <AccountFrame viewer={viewer} organization={currentOrganization(viewer, org)} className="pb-28">
-      <Server />
+      <Server viewer={viewer} />
     </AccountFrame>
   );
 }

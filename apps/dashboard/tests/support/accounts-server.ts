@@ -1,13 +1,22 @@
+import * as v from 'valibot';
 import { vi } from 'vitest';
 
-import type { ActivityEntry, Person, ServerOverview, Session } from '../../contract';
+import type {
+  ActivityEntry,
+  Invitation,
+  Passkey,
+  PendingInvitation,
+  Person,
+  ServerOverview,
+  Session,
+} from '../../contract';
 
 import { team, weekOfStats } from '../fixtures';
 
 const person = (id: string, name: string, role: Person['role']): Person => ({
   id,
   name,
-  email: `${id}@acme.com`,
+  account: `${id}@acme.com`,
   role,
   signedIn: id !== 'sam',
   serverAdmin: id === 'jane',
@@ -42,7 +51,7 @@ const ACTIVITY: ActivityEntry[] = [
   },
 ];
 
-const OVERVIEW: ServerOverview = {
+export const OVERVIEW: ServerOverview = {
   organizations: [
     { id: 'default', name: 'Acme Web', people: 3 },
     { id: 'mobile', name: 'Acme Mobile', people: 0 },
@@ -51,7 +60,7 @@ const OVERVIEW: ServerOverview = {
     {
       id: 'mei',
       name: 'Mei Tanaka',
-      email: 'mei@acme.com',
+      account: 'mei@acme.com',
       organizations: ['Acme Web'],
       serverAdmin: false,
       blocked: false,
@@ -59,13 +68,14 @@ const OVERVIEW: ServerOverview = {
     {
       id: 'sam',
       name: 'Sam Whitlock',
-      email: 'sam@acme.com',
+      account: 'sam@acme.com',
       organizations: ['Acme Web'],
       serverAdmin: false,
       blocked: true,
     },
   ],
   signIn: {
+    kind: 'company',
     provider: 'Okta',
     issuer: 'https://acme.okta.com',
     domains: ['acme.com'],
@@ -73,17 +83,42 @@ const OVERVIEW: ServerOverview = {
   },
 };
 
+const INVITATIONS: PendingInvitation[] = [
+  { id: 'ines', name: 'Inés Duarte', role: 'writer', expiresAt: at + 5.5 * 86_400_000 },
+];
+
+const PASSKEYS: Passkey[] = [
+  { id: 'phone', name: 'iCloud Keychain', addedAt: at },
+  { id: 'laptop', name: null, addedAt: at },
+];
+
+export const LINK = 'https://cache.example.com/join#secret-ticket';
+
 /** Stands in for the server at the network. `changes` lists the writes the page sent. */
 export const startAccountsServer = (
   session: Session,
-  { refusal, stats = 200 }: { refusal?: string; stats?: number } = {},
+  {
+    refusal,
+    stats = 200,
+    tickets = {},
+    overview = OVERVIEW,
+    passkeyRefusal,
+  }: {
+    refusal?: string;
+    stats?: number;
+    tickets?: Record<string, Invitation>;
+    overview?: ServerOverview;
+    passkeyRefusal?: { code: string; message: string };
+  } = {},
 ) => {
   const changes: { method: string; path: string; body: unknown }[] = [];
   const reads = new Map<string, unknown>([
     ['/api/session', session],
-    ['/api/server', OVERVIEW],
+    ['/api/server', overview],
     ['/api/organizations/default/people', PEOPLE],
     ['/api/organizations/default/activity', ACTIVITY],
+    ['/api/organizations/default/invitations', INVITATIONS],
+    ['/api/passkeys', PASSKEYS],
     ['/api/organizations/mobile/people', []],
     ['/stats?range=30d', weekOfStats([team('web', 3)])],
   ]);
@@ -102,8 +137,26 @@ export const startAccountsServer = (
       return Promise.resolve(Response.json({ message: refusal }, { status: 409 }));
     }
     const sent: unknown = typeof body === 'string' ? JSON.parse(body) : undefined;
+    if (path === '/api/auth/ticket') {
+      const { ticket } = v.parse(v.object({ ticket: v.string() }), sent);
+      return Promise.resolve(
+        tickets[ticket]
+          ? Response.json(tickets[ticket])
+          : Response.json({ message: 'Used' }, { status: 404 }),
+      );
+    }
+    if (path === '/api/auth/passkey/sign-in-options') {
+      return Promise.resolve(Response.json({ challenge: 'challenge' }));
+    }
+    if (path === '/api/auth/passkey/sign-in' && passkeyRefusal) {
+      return Promise.resolve(Response.json(passkeyRefusal, { status: 403 }));
+    }
     changes.push({ method, path, body: sent });
-    return Promise.resolve(new Response(null, { status: 204 }));
+    return Promise.resolve(
+      path.endsWith('/invitations')
+        ? Response.json({ link: LINK }, { status: 201 })
+        : new Response(null, { status: 204 }),
+    );
   });
   return changes;
 };

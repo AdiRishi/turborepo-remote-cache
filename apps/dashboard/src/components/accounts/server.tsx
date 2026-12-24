@@ -8,7 +8,7 @@ import { Section } from '@/components/section';
 import { Button } from '@/components/ui/button';
 import { serverQuery } from '@/lib/accounts';
 
-import type { ServerOverview } from '../../../contract';
+import type { ServerOverview, Viewer } from '../../../contract';
 
 import { OrganizationComposer } from './organization-composer';
 import { PageTitle } from './page-title';
@@ -29,7 +29,31 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
   );
 }
 
-export function Server() {
+function SignInFacts({ signIn }: { signIn: ServerOverview['signIn'] }) {
+  return (
+    <dl className="grid gap-x-12 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+      {signIn.kind === 'company' ? (
+        <>
+          <Fact term="Provider">{signIn.provider}</Fact>
+          <Fact term="Issuer">{signIn.issuer}</Fact>
+          <Fact term="Accepted addresses">
+            {signIn.domains?.join(', ') ?? 'Only people an admin has added'}
+          </Fact>
+          <Fact term="Server admins">{signIn.admins.join(', ')}</Fact>
+        </>
+      ) : (
+        <>
+          <Fact term="Methods">
+            {[signIn.passkeys && 'Passkeys', signIn.github && 'GitHub'].filter(Boolean).join(', ')}
+          </Fact>
+          <Fact term="New people">Only with an invitation link</Fact>
+        </>
+      )}
+    </dl>
+  );
+}
+
+export function Server({ viewer }: { viewer: Viewer }) {
   const { data } = useSuspenseQuery(serverQuery);
   const { organizations, people, signIn } = data;
   const [editing, setEditing] = useState<{ open: boolean; renaming?: Organization }>({
@@ -93,19 +117,19 @@ export function Server() {
         <Section title="People">
           <ul className="border-t" aria-label="People on this server">
             {people.map((person) => (
-              <ServerPersonRow key={person.id} person={person} />
+              <ServerPersonRow
+                key={person.id}
+                person={person}
+                // ADMIN_EMAILS decides who the admins of a company's server are.
+                blockable={
+                  person.id !== viewer.id && (signIn.kind === 'personal' || !person.serverAdmin)
+                }
+              />
             ))}
           </ul>
         </Section>
         <Section title="Sign-in">
-          <dl className="grid gap-x-12 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
-            <Fact term="Provider">{signIn.provider}</Fact>
-            <Fact term="Issuer">{signIn.issuer}</Fact>
-            <Fact term="Accepted addresses">
-              {signIn.domains?.join(', ') ?? 'Only people an admin has added'}
-            </Fact>
-            <Fact term="Server admins">{signIn.admins.join(', ')}</Fact>
-          </dl>
+          <SignInFacts signIn={signIn} />
           <p className="mt-6 text-sm text-muted-foreground">
             These come from the server’s settings. Change them there, then deploy again.
           </p>
