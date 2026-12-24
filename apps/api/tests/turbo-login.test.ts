@@ -61,7 +61,9 @@ describe('the login that turbo has', () => {
   test('is kept while its key works, and names who it belongs to', async () => {
     const key = await ownKey(await signedIn('jane'));
     expect(await endOf(key)).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60 * 1000);
-    expect(await (await ask(key, '/v2/user')).json()).toMatchObject({
+    const user = await ask(key, '/v2/user');
+    expect(user.headers.get('cache-control')).toBe('no-store');
+    expect(await user.json()).toMatchObject({
       user: { name: 'Name of jane', username: 'Name of jane', email: 'jane@acme.com' },
     });
   });
@@ -87,7 +89,7 @@ describe('the login that turbo has', () => {
     expect(await endOf(next)).toBeLessThan(Date.now());
   });
 
-  test('is revoked by turbo logout --invalidate, unless other machines share the key', async () => {
+  test('is revoked by turbo logout, unless other machines share the key', async () => {
     const own = await ownKey(await signedIn());
     const path = '/v3/user/tokens/current';
     expect((await ask(own, path, { method: 'DELETE' })).status).toBe(200);

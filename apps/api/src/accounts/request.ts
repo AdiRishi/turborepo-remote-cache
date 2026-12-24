@@ -57,7 +57,7 @@ export const passkeysOf = async (event: H3Event) => {
   return { config, db, auth: await usePersonalAuth(config, db) };
 };
 
-/** The answer depends on the session cookie, which a cache between the server and the browser ignores. */
+/** The answer depends on who asks, by their cookie or key, which a cache in front of the server can ignore. */
 export const forbidCaching = (event: H3Event) => {
   event.res.headers.set('cache-control', 'no-store');
   event.res.errHeaders.set('cache-control', 'no-store');

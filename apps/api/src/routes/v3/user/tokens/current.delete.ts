@@ -4,11 +4,11 @@ import { revokeLogin } from '../../../../accounts/keys';
 import { recordActivity } from '../../../../accounts/people';
 import { readTurboKey } from '../../../../accounts/turbo-user';
 
-/** Revokes the key it comes with, for `turbo logout --invalidate`. */
+/** Revokes the key it comes with, for `turbo logout`. */
 export default defineHandler(async (event) => {
   const { db, token, key } = await readTurboKey(event);
   if (key?.user === null) {
-    // Other machines share it. `turbo` only reads the message from a body of this shape.
+    // Other machines share it. `turbo` needs a body of this shape, although it shows its own message.
     const message = 'This key belongs to an organization. An admin can revoke it in the dashboard.';
     return Response.json({ error: { code: 'forbidden', message } }, { status: 403 });
   }
