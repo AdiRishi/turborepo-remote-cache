@@ -3,6 +3,11 @@ import type { Database } from '../utils/stats';
 
 import { PROVIDER } from './provider';
 
+/** Where an address goes when the company gives it to someone else, until its person signs in with a new one. */
+const FORMER_HOST = 'former.invalid';
+
+export const isFormerAddress = (email: string) => email.endsWith(`@${FORMER_HOST}`);
+
 /** Whether the server's settings accept this address. Without a list of domains, they accept any. */
 export const isAllowedEmail = ({ allowedDomains }: CompanyConfig, email: string) =>
   allowedDomains?.includes(email.slice(email.lastIndexOf('@') + 1).toLowerCase()) ?? true;
@@ -66,7 +71,7 @@ export const settleAddress = async (
     // The owner has a new address, so they sign in again to bring it.
     await db.sql`DELETE FROM "session" WHERE "userId" = ${owner.id}`;
     // Last, because this is what stops the next sign-in from doing it again.
-    await db.sql`UPDATE "user" SET "email" = ${`${owner.id}@former.invalid`}
+    await db.sql`UPDATE "user" SET "email" = ${`${owner.id}@${FORMER_HOST}`}
       WHERE "id" = ${owner.id} AND "email" = ${email}`;
   }
 };

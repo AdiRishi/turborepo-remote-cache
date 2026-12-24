@@ -208,6 +208,15 @@ describe('a person’s key', () => {
     expect(await statusWith(key)).toBe(401);
   });
 
+  test('stops when the company gives its owner’s address to someone else', async () => {
+    const jane = await signedIn();
+    const key = await ownKey(jane, 'reader');
+    const email = await emailOf(jane);
+    await openBrowser(provider).signIn({ sub: crypto.randomUUID(), email, name: 'New Hire' });
+    vi.stubEnv('ALLOWED_EMAIL_DOMAINS', undefined);
+    expect(await statusWith(key)).toBe(401);
+  });
+
   test('expires, and a server admin’s works in every organization', async () => {
     const root = await signedIn('root');
     const mobile = await createOrganization(root, 'Expiring');
@@ -309,6 +318,8 @@ describe('organizations', () => {
     ['another organization’s name', (id: string) => `@${id}/web`],
     // MinIO drops slashes from the start of a key.
     ['its name after slashes', (id: string) => `//@${id}/web`],
+    // A Windows disk takes a backslash for a slash.
+    ['its name with backslashes', (id: string) => `@${id}\\web`],
     ['only its first part', (id: string) => `@${id}`],
     ['a path that climbs out', (id: string) => `../@${id}/web`],
     ['a path that climbs out with backslashes', (id: string) => `..\\@${id}\\web`],

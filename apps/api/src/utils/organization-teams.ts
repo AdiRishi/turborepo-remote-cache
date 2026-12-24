@@ -6,7 +6,7 @@ import { HTTPError } from 'nitro';
  * names they had before accounts. Others are stored as `@<organization>/<team>`, and an organization's ID is a
  * UUID of 36 characters.
  */
-const OTHER_ORGANIZATION = /^\/*@.{36}\//su;
+const OTHER_ORGANIZATION = /^[/\\]*@.{36}[/\\]/su;
 
 /** The name a team is stored under. */
 export const teamIn = (organization: string | undefined, team: string) => {
@@ -14,7 +14,7 @@ export const teamIn = (organization: string | undefined, team: string) => {
     return team;
   }
   // The client picks the name, so it could spell a path into another organization. Some stores resolve `..`,
-  // and MinIO drops slashes from the start.
+  // MinIO drops slashes from the start, and a Windows disk takes a backslash for a slash.
   const climbs = team.split(/[/\\]/u).some((part) => part === '.' || part === '..');
   if (climbs || OTHER_ORGANIZATION.test(`${team}/`)) {
     throw new HTTPError({ status: 400, message: 'This team identifier is not allowed' });
