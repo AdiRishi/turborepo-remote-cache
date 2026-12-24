@@ -12,6 +12,7 @@ import type { Invitation, KeyRole, Membership, Role, Session, Viewer } from '../
 import { KEY_DAYS } from '../../contract';
 import {
   ActivitySchema,
+  CiRulesSchema,
   InvitationSchema,
   KeysSchema,
   PasskeysSchema,
@@ -119,6 +120,10 @@ export const keysQuery = ({ id, role }: Membership) =>
       : `/api/keys?organization=${encodeURIComponent(id)}`,
     KeysSchema,
   );
+
+/** The repositories whose workflows may use an organization's cache. */
+export const ciRulesQuery = (id: string) =>
+  readQuery(`${organizationPath(id)}/ci-rules`, CiRulesSchema);
 
 export const passkeysQuery = readQuery('/api/passkeys', PasskeysSchema);
 

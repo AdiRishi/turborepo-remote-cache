@@ -5,6 +5,7 @@ import { keysQuery } from '@/lib/accounts';
 
 import type { Membership, Viewer } from '../../../contract';
 
+import { GitHubActions } from './github-actions';
 import { KeyRow } from './key-row';
 import { NewKey } from './new-key';
 import { PageTitle } from './page-title';
@@ -43,6 +44,7 @@ export function Keys({ viewer, organization }: { viewer: Viewer; organization: M
           You have no keys here yet. Create one for each machine that runs turbo.
         </p>
       ) : null}
+      {organization.role === 'admin' ? <GitHubActions organization={organization} /> : null}
     </>
   );
 }

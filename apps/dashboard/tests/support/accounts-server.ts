@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 
 import type {
   ActivityEntry,
+  CiRule,
   Invitation,
   Key,
   Passkey,
@@ -111,6 +112,8 @@ const KEYS: Key[] = [
   }),
 ];
 
+const CI_RULES: CiRule[] = [{ id: 'web', repository: 'acme/web', branch: 'main', role: 'writer' }];
+
 const PASSKEYS: Passkey[] = [
   { id: 'phone', name: 'iCloud Keychain', addedAt: at },
   { id: 'laptop', name: null, addedAt: at },
@@ -150,6 +153,7 @@ export const startAccountsServer = (
     ['/stats?range=30d', weekOfStats([team('web', 3)])],
     ['/stats?range=30d&org=mobile', weekOfStats([team('phone', 1)])],
     ['/api/organizations/default/keys', KEYS],
+    ['/api/organizations/default/ci-rules', CI_RULES],
     ['/api/keys?organization=mobile', []],
     ['/api/keys?organization=default', KEYS.filter(({ owner }) => owner?.id === 'mei')],
   ]);

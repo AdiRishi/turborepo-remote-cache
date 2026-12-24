@@ -142,6 +142,54 @@ describe('keys', () => {
   });
 });
 
+describe('GitHub Actions', () => {
+  test('an admin lets a repository in, from one branch or from every workflow', async () => {
+    const changes = startAccountsServer(as('admin'));
+    openPage('/keys');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Allow a repository' }));
+    await userEvent.type(screen.getByLabelText('Repository'), 'acme/api');
+    await userEvent.click(screen.getByRole('button', { name: 'Allow it' }));
+    await screen.findByText('acme/api can use this cache');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Allow a repository' }));
+    await userEvent.type(await screen.findByLabelText('Repository'), 'acme/docs');
+    await pick('What its workflows can do', /^read ?Downloads cached/iu);
+    await pick('Which workflows', /every workflow/iu);
+    expect(screen.queryByLabelText('Branch')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Allow it' }));
+    await screen.findByText('acme/docs can use this cache');
+
+    const path = '/api/organizations/default/ci-rules';
+    expect(changes).toEqual([
+      { method: 'POST', path, body: { repository: 'acme/api', role: 'writer', branch: 'main' } },
+      { method: 'POST', path, body: { repository: 'acme/docs', role: 'reader', branch: null } },
+    ]);
+  });
+
+  test('stopping a repository asks first', async () => {
+    const changes = startAccountsServer(as('admin'));
+    openPage('/keys');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Stop acme/web, Branch main' }),
+    );
+    expect(changes).toEqual([]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Stop it' }));
+    await waitFor(() => {
+      expect(changes).toEqual([
+        { method: 'DELETE', path: '/api/organizations/default/ci-rules/web', body: undefined },
+      ]);
+    });
+  });
+
+  test('is for admins', async () => {
+    startAccountsServer(as('reader'));
+    openPage('/keys');
+    await screen.findByRole('button', { name: 'New key' });
+    expect(screen.queryByText('GitHub Actions')).toBeNull();
+  });
+});
+
 test('switching organization stays on the keys, which everyone has', async () => {
   startAccountsServer(as('reader'));
   openPage('/keys');
