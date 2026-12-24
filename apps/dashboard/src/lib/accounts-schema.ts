@@ -1,6 +1,14 @@
 import * as v from 'valibot';
 
-import type { ActivityEntry, Person, ServerOverview, Session } from '../../contract';
+import type {
+  ActivityEntry,
+  Invitation,
+  Passkey,
+  PendingInvitation,
+  Person,
+  ServerOverview,
+  Session,
+} from '../../contract';
 
 import { ActivityChangeSchema, ROLES } from '../../contract';
 
@@ -11,13 +19,25 @@ export const SessionSchema = v.variant('accounts', [
   v.object({ accounts: v.literal(false) }),
   v.object({
     accounts: v.literal(true),
-    provider: v.string(),
-    inviteOnly: v.boolean(),
+    signIn: v.variant('kind', [
+      v.object({
+        kind: v.literal('company'),
+        provider: v.string(),
+        inviteOnly: v.boolean(),
+      }),
+      v.object({
+        kind: v.literal('personal'),
+        github: v.boolean(),
+        passkeys: v.boolean(),
+        setup: v.boolean(),
+      }),
+    ]),
     viewer: v.nullable(
       v.object({
         id: v.string(),
         name: v.string(),
-        email: v.string(),
+        account: v.string(),
+        passkeys: v.boolean(),
         serverAdmin: v.boolean(),
         organizations: v.array(v.object({ id: v.string(), name: v.string(), role })),
       }),
@@ -29,7 +49,7 @@ export const PeopleSchema = v.array(
   v.object({
     id: v.string(),
     name: v.string(),
-    email: v.string(),
+    account: v.string(),
     role,
     signedIn: v.boolean(),
     serverAdmin: v.boolean(),
@@ -51,16 +71,39 @@ export const ServerSchema = v.object({
     v.object({
       id: v.string(),
       name: v.string(),
-      email: v.string(),
+      account: v.string(),
       organizations: v.array(v.string()),
       serverAdmin: v.boolean(),
       blocked: v.boolean(),
     }),
   ),
-  signIn: v.object({
-    provider: v.string(),
-    issuer: v.string(),
-    domains: v.nullable(v.array(v.string())),
-    admins: v.array(v.string()),
-  }),
+  signIn: v.variant('kind', [
+    v.object({
+      kind: v.literal('company'),
+      provider: v.string(),
+      issuer: v.string(),
+      domains: v.nullable(v.array(v.string())),
+      admins: v.array(v.string()),
+    }),
+    v.object({ kind: v.literal('personal'), github: v.boolean(), passkeys: v.boolean() }),
+  ]),
 }) satisfies v.GenericSchema<unknown, ServerOverview>;
+
+export const InvitationSchema = v.variant('kind', [
+  v.object({ kind: v.literal('setup') }),
+  v.object({
+    kind: v.literal('invitation'),
+    name: v.string(),
+    role,
+    organization: v.string(),
+    invitedBy: v.string(),
+  }),
+]) satisfies v.GenericSchema<unknown, Invitation>;
+
+export const PendingInvitationsSchema = v.array(
+  v.object({ id: v.string(), name: v.string(), role, expiresAt: v.number() }),
+) satisfies v.GenericSchema<unknown, PendingInvitation[]>;
+
+export const PasskeysSchema = v.array(
+  v.object({ id: v.string(), name: v.nullable(v.string()), addedAt: v.number() }),
+) satisfies v.GenericSchema<unknown, Passkey[]>;

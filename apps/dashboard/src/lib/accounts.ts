@@ -7,9 +7,17 @@ import * as v from 'valibot';
 
 import { toast } from '@/components/ui/toast';
 
-import type { Membership, Role, Session, Viewer } from '../../contract';
+import type { Invitation, Membership, Role, Session, Viewer } from '../../contract';
 
-import { ActivitySchema, PeopleSchema, ServerSchema, SessionSchema } from './accounts-schema';
+import {
+  ActivitySchema,
+  InvitationSchema,
+  PasskeysSchema,
+  PendingInvitationsSchema,
+  PeopleSchema,
+  ServerSchema,
+  SessionSchema,
+} from './accounts-schema';
 
 export const ROLE_OPTIONS = [
   { value: 'reader', label: 'reader', description: 'Downloads cached results' },
@@ -24,20 +32,43 @@ export const OrganizationSearch = v.object({
   org: v.fallback(v.optional(v.string()), undefined),
 });
 
+/** A request the server refused, with its reason and the code that names it. */
+export class RefusedError extends Error {
+  override name = 'RefusedError';
+  readonly status: number;
+  readonly code: string | undefined;
+
+  constructor(status: number, message: string, code?: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
 const readProblem = async (response: Response) => {
   const body: unknown = await response.json().catch(() => undefined);
-  return v.is(v.object({ message: v.string() }), body)
-    ? body.message
-    : `The server answered ${response.status} ${response.statusText}`.trim();
+  return v.is(v.object({ message: v.string(), code: v.optional(v.string()) }), body)
+    ? new RefusedError(response.status, body.message, body.code)
+    : new RefusedError(
+        response.status,
+        `The server answered ${response.status} ${response.statusText}`.trim(),
+      );
 };
 
-const request = async (path: string, init?: RequestInit) => {
+export const request = async (path: string, init?: RequestInit) => {
   const response = await fetch(path, init);
   if (!response.ok) {
-    throw new Error(await readProblem(response));
+    throw await readProblem(response);
   }
   return response;
 };
+
+export const postJson = (path: string, body: object) =>
+  request(path, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: { 'content-type': 'application/json' },
+  });
 
 const readQuery = <TSchema extends v.GenericSchema>(path: string, schema: TSchema) =>
   queryOptions({
@@ -56,7 +87,7 @@ export const sessionQuery = queryOptions({
       return { accounts: false };
     }
     if (!response.ok) {
-      throw new Error(await readProblem(response));
+      throw await readProblem(response);
     }
     return v.parse(SessionSchema, await response.json());
   },
@@ -67,6 +98,31 @@ export const peopleQuery = (id: string) =>
   readQuery(`${organizationPath(id)}/people`, PeopleSchema);
 export const activityQuery = (id: string) =>
   readQuery(`${organizationPath(id)}/activity`, ActivitySchema);
+
+export const invitationsQuery = (id: string) =>
+  readQuery(`${organizationPath(id)}/invitations`, PendingInvitationsSchema);
+export const passkeysQuery = readQuery('/api/passkeys', PasskeysSchema);
+
+/** What an invitation link or the setup code is for, or `null` when it doesn't work. */
+export const readTicket = async (ticket: string): Promise<Invitation | null> => {
+  try {
+    return v.parse(InvitationSchema, await (await postJson('/api/auth/ticket', { ticket })).json());
+  } catch (error) {
+    if (error instanceof RefusedError && (error.status === 404 || error.status === 400)) {
+      return null;
+    }
+    throw error;
+  }
+};
+
+/** Creates an invitation, and returns the link to send. */
+export const createInvitation = async (
+  organization: string,
+  invitation: { name: string; role: Role },
+) => {
+  const response = await postJson(`${organizationPath(organization)}/invitations`, invitation);
+  return v.parse(v.object({ link: v.string() }), await response.json()).link;
+};
 
 interface Change {
   method: 'POST' | 'PATCH' | 'DELETE';
@@ -119,9 +175,12 @@ export const signOut = async () => {
   }
 };
 
+const loadSession = (queryClient: QueryClient) =>
+  queryClient.query({ ...sessionQuery, staleTime: 30_000 });
+
 /** The signed-in person, or `null` when the server has no accounts. Sends everyone else to sign in. */
 export const loadViewer = async (queryClient: QueryClient): Promise<Viewer | null> => {
-  const session = await queryClient.query({ ...sessionQuery, staleTime: 30_000 });
+  const session = await loadSession(queryClient);
   if (!session.accounts) {
     return null;
   }
@@ -139,11 +198,14 @@ export const currentOrganization = (viewer: Viewer, org: string | undefined) =>
 export const loadAdminOrganization = async (
   queryClient: QueryClient,
   org: string | undefined,
-): Promise<{ viewer: Viewer; organization: Membership }> => {
+): Promise<{ viewer: Viewer; organization: Membership; invites: boolean }> => {
   const viewer = await loadViewer(queryClient);
   const organization = viewer && currentOrganization(viewer, org);
   if (!viewer || organization?.role !== 'admin') {
     throw redirect({ to: '/', search: { org } });
   }
-  return { viewer, organization };
+  const session = await loadSession(queryClient);
+  // A personal server invites people with a link, and a company's adds them by email.
+  const invites = session.accounts && session.signIn.kind === 'personal';
+  return { viewer, organization, invites };
 };

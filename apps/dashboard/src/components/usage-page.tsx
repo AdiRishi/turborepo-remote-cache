@@ -17,7 +17,7 @@ export function UsagePage() {
   if (viewer && !organization) {
     return (
       <UsageFrame viewer={viewer}>
-        <NoOrganization email={viewer.email} />
+        <NoOrganization viewer={viewer} />
       </UsageFrame>
     );
   }

@@ -5,12 +5,14 @@ packages:
 catalogMode: prefer
 
 catalog:
+  '@better-auth/passkey': '1.7.31'
   '@changesets/changelog-github': '^2.0.1'
   '@changesets/cli': '^3.2.0'
   '@cloudflare/vitest-plugin': '^1.13.0'
   '@cloudflare/workers-types': '^5.20261217.1'
   '@fontsource-variable/geist': '^5.3.1'
   '@fontsource-variable/geist-mono': '^5.3.1'
+  '@simplewebauthn/browser': '^13.3.0'
   '@tailwindcss/vite': '^4.3.5'
   '@tanstack/charts': '^1.6.0'
   '@tanstack/react-query': '^5.108.9'

@@ -7,10 +7,13 @@ import type {
 import { ActivityChangeSchema } from '@turborepo-remote-cache/dashboard/contract';
 import * as v from 'valibot';
 
+import type { AccountsConfig } from '../utils/config';
 import type { Database } from '../utils/stats';
-import type { Accounts } from './session';
+import type { Accounts } from './accounts';
 
 import { listMemberships, recordActivity } from './people';
+import { accountLabel } from './personal-address';
+import { readServerAdmins } from './server-admins';
 
 const ACTIVITY_SHOWN = 200;
 
@@ -61,7 +64,19 @@ export const listActivity = async (
   }));
 };
 
-export const readServerOverview = async ({ config, db }: Accounts): Promise<ServerOverview> => {
+const describeSignIn = (config: AccountsConfig): ServerOverview['signIn'] =>
+  config.kind === 'company'
+    ? {
+        kind: 'company',
+        provider: config.providerName,
+        issuer: config.issuer,
+        domains: config.allowedDomains ?? null,
+        admins: config.adminEmails,
+      }
+    : { kind: 'personal', github: config.github !== undefined, passkeys: config.passkeys };
+
+export const readServerOverview = async (accounts: Accounts): Promise<ServerOverview> => {
+  const { config, db } = accounts;
   const organizations = await db.sql<{
     rows: { id: string; name: string; people: number | string }[];
   }>`SELECT organizations.id, organizations.name, COUNT(members.user_id) AS people FROM organizations
@@ -76,6 +91,7 @@ export const readServerOverview = async ({ config, db }: Accounts): Promise<Serv
     SELECT members.user_id, organizations.name FROM members
     JOIN organizations ON organizations.id = members.organization_id
     ORDER BY organizations.created_at, organizations.id`;
+  const isServerAdmin = await readServerAdmins(accounts);
   const byPerson = Map.groupBy(memberships.rows, (row) => row.user_id);
   return {
     organizations: organizations.rows.map((row) =>
@@ -84,17 +100,12 @@ export const readServerOverview = async ({ config, db }: Accounts): Promise<Serv
     people: people.rows.map(({ id, name, email, blocked_at }) => ({
       id,
       name,
-      email,
+      account: accountLabel(email),
       organizations: (byPerson.get(id) ?? []).map((organization) => organization.name),
-      serverAdmin: config.adminEmails.includes(email),
+      serverAdmin: isServerAdmin({ id, email }),
       blocked: blocked_at !== null,
     })),
-    signIn: {
-      provider: config.providerName,
-      issuer: config.issuer,
-      domains: config.allowedDomains ?? null,
-      admins: config.adminEmails,
-    },
+    signIn: describeSignIn(config),
   };
 };
 

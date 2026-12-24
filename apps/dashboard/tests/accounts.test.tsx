@@ -11,7 +11,8 @@ import { openPage } from './support/open-page';
 const JANE: Viewer = {
   id: 'jane',
   name: 'Jane Okafor',
-  email: 'jane@acme.com',
+  account: 'jane@acme.com',
+  passkeys: false,
   serverAdmin: true,
   organizations: [
     { id: 'default', name: 'Acme Web', role: 'admin' },
@@ -22,15 +23,15 @@ const JANE: Viewer = {
 const READER: Viewer = {
   id: 'mei',
   name: 'Mei Tanaka',
-  email: 'mei@acme.com',
+  account: 'mei@acme.com',
+  passkeys: false,
   serverAdmin: false,
   organizations: [{ id: 'default', name: 'Acme Web', role: 'reader' }],
 };
 
 const as = (viewer: Viewer | null, inviteOnly = false): Session => ({
   accounts: true,
-  provider: 'Okta',
-  inviteOnly,
+  signIn: { kind: 'company', provider: 'Okta', inviteOnly },
   viewer,
 });
 

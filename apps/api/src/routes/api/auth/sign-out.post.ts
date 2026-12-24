@@ -1,7 +1,7 @@
 import { defineHandler } from 'nitro';
 
+import { useAuth } from '../../../accounts/instances';
 import { accountsOf } from '../../../accounts/request';
-import { useAuth } from '../../../accounts/session';
 
 export default defineHandler(async (event) => {
   const auth = await useAuth(accountsOf(event));

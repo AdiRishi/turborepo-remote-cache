@@ -13,6 +13,8 @@ import {
 } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 
+import type { Viewer } from '../../contract';
+
 const DOCS_URL = 'https://turborepo-remote-cache.dev/dashboard';
 
 function Notice({
@@ -103,15 +105,16 @@ turbo run build`}
   );
 }
 
-export function NoOrganization({ email }: { email: string }) {
+export function NoOrganization({ viewer }: { viewer: Viewer }) {
   return (
     <Notice
       icon={UserRoundX}
       title="You're not in an organization"
       description={
         <>
-          Ask an admin of this server to add <Code>{email}</Code>. This page shows their cache as
-          soon as they do.
+          Ask an admin of this server to add{' '}
+          {viewer.account.includes('@') ? <Code>{viewer.account}</Code> : 'you'}. This page shows
+          their cache as soon as they do.
         </>
       }
     >

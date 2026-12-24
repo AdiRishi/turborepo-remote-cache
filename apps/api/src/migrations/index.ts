@@ -2,6 +2,7 @@ import type { Database } from '../utils/stats';
 
 import accountsTables from './0001-accounts-tables';
 import statsTables from './0001-stats-tables';
+import personalSignIn from './0002-personal-sign-in';
 
 /**
  * Changes a schema from one version to the next. It can create or alter tables and move
@@ -35,5 +36,5 @@ export const STATS_SCHEMA: Schema = { history: 'schema_migrations', migrations: 
  */
 export const ACCOUNTS_SCHEMA: Schema = {
   history: 'accounts_migrations',
-  migrations: [accountsTables],
+  migrations: [accountsTables, personalSignIn],
 };

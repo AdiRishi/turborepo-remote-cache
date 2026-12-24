@@ -6,11 +6,8 @@ import { send } from './client';
 
 export const ORIGIN = 'https://cache.example.com';
 
-/** A browser with its own cookies, which follows the sign-in redirects between the server and the provider. */
-export const openBrowser = (
-  provider: Awaited<ReturnType<typeof startIdentityProvider>>,
-  { origin: site = ORIGIN, transport = send } = {},
-) => {
+/** A browser with its own cookies, which sends requests the way the dashboard does. */
+export const openTab = ({ origin: site = ORIGIN, transport = send } = {}) => {
   const cookies = new Map<string, string>();
 
   const request = async (path: string, init: RequestInit = {}) => {
@@ -38,16 +35,6 @@ export const openBrowser = (
       headers: { 'content-type': 'application/json', ...(origin === null ? {} : { origin }) },
     });
 
-  /** Signs in and returns the address the browser ends on. */
-  const signIn = async (identity: Identity) => {
-    provider.signsInAs(identity);
-    const start = await write('POST', '/api/auth/sign-in');
-    const authorize = await fetch(start.headers.get('location') ?? '', { redirect: 'manual' });
-    const callback = new URL(authorize.headers.get('location') ?? '');
-    const end = await request(callback.pathname + callback.search);
-    return new URL(end.headers.get('location') ?? '', site);
-  };
-
   const viewer = async (): Promise<Viewer | null> => {
     const response = await request('/api/session');
     if (!response.ok) {
@@ -57,5 +44,29 @@ export const openBrowser = (
     return session.accounts ? session.viewer : null;
   };
 
-  return { request, write, signIn, viewer };
+  return { request, write, viewer };
+};
+
+/** A tab that signs in through the company's provider, and follows its redirects. */
+export const openBrowser = (
+  provider: Awaited<ReturnType<typeof startIdentityProvider>>,
+  {
+    tab: opened,
+    ...options
+  }: Parameters<typeof openTab>[0] & { tab?: ReturnType<typeof openTab> } = {},
+) => {
+  const tab = opened ?? openTab(options);
+  const { request, write } = tab;
+
+  /** Signs in and returns the address the browser ends on. */
+  const signIn = async (identity: Identity) => {
+    provider.signsInAs(identity);
+    const start = await write('POST', '/api/auth/sign-in');
+    const authorize = await fetch(start.headers.get('location') ?? '', { redirect: 'manual' });
+    const callback = new URL(authorize.headers.get('location') ?? '');
+    const end = await request(callback.pathname + callback.search);
+    return new URL(end.headers.get('location') ?? '', options.origin ?? ORIGIN);
+  };
+
+  return { ...tab, signIn };
 };

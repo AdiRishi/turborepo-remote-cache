@@ -4,4 +4,11 @@ import { join } from 'node:path';
 export const clientDir = join(import.meta.dirname, 'dist/client');
 
 /** The dashboard's pages other than its root. The server answers each of them with the same `index.html`. */
-export const DASHBOARD_PAGES = ['/sign-in', '/people', '/activity', '/server'] as const;
+export const DASHBOARD_PAGES = [
+  '/sign-in',
+  '/join',
+  '/people',
+  '/activity',
+  '/passkeys',
+  '/server',
+] as const;

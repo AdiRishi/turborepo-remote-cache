@@ -58,6 +58,16 @@ function Change({ change }: { change: ActivityChange }) {
           signed in for the first time and joined as <AsRole role={change.role} />
         </>
       );
+    case 'server-admin-joined':
+      return <>used the setup code and became a server admin</>;
+    case 'person-invited':
+      return (
+        <>
+          invited {who} as <AsRole role={change.role} />
+        </>
+      );
+    case 'invitation-cancelled':
+      return <>cancelled the invitation for {who}</>;
     case 'person-added':
       return (
         <>

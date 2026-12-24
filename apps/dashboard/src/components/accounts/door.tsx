@@ -1,0 +1,85 @@
+import type { ReactNode } from 'react';
+
+import { cn } from 'cn';
+import { useId } from 'react';
+
+import { Lockup } from '@/components/brand';
+import { Sentence } from '@/components/ui/sentence';
+
+/** The brand mark, large enough to run off the page. Its arc turns while the browser leaves for the provider. */
+function Emblem({ turning }: { turning: boolean }) {
+  const gradient = useId();
+  const paint = `url(#${gradient})`;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      className="pointer-events-none absolute top-1/2 left-[52%] h-[128vh] max-h-[76rem] w-auto -translate-y-1/2 max-lg:top-auto max-lg:-bottom-[34vh] max-lg:left-1/2 max-lg:h-[78vh] max-lg:-translate-x-1/2 max-lg:translate-y-0"
+    >
+      <defs>
+        <linearGradient id={gradient} x1="20" y1="4" x2="4" y2="20" gradientUnits="userSpaceOnUse">
+          <stop stopColor="var(--brand-from)" />
+          <stop offset="1" stopColor="var(--brand-to)" />
+        </linearGradient>
+      </defs>
+      <circle cx="12" cy="12" r="4.8" fill="none" stroke="currentColor" strokeWidth="3.1" />
+      <g className={cn('origin-center', turning && 'motion-safe:animate-replay')}>
+        <path
+          d="M16.557 4.707A8.6 8.6 0 1 1 6.026 5.814"
+          fill="none"
+          stroke={paint}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        <path
+          d="M8.184 3.73L4.289 4.015L7.763 7.612Z"
+          fill={paint}
+          stroke={paint}
+          strokeWidth="0.6"
+          strokeLinejoin="round"
+        />
+      </g>
+    </svg>
+  );
+}
+
+/** The page someone sees before they are in: a sentence, what it means for them, and what they can do. */
+export function Door({
+  title,
+  advice,
+  leaving = false,
+  long = false,
+  children,
+}: {
+  title: ReactNode;
+  advice: ReactNode;
+  /** Whether the browser is on its way to a provider. */
+  leaving?: boolean;
+  /** Sets the title smaller, for one that may hold an address. */
+  long?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="relative flex min-h-dvh flex-col overflow-hidden">
+      <Emblem turning={leaving} />
+      <header className="relative z-10 mx-auto flex h-16 w-full max-w-6xl items-center px-5 sm:px-8">
+        <Lockup className="h-[18px] w-auto" />
+      </header>
+      <main className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pt-[14vh] sm:px-8 lg:justify-center lg:pt-0 lg:pb-32">
+        <Sentence
+          as="h1"
+          className={cn(
+            'tracking-[-0.045em] wrap-anywhere lg:max-w-[52%]',
+            long
+              ? 'text-[clamp(2rem,4.4vw,3.5rem)] leading-[1.06]'
+              : 'text-[clamp(2.25rem,6vw,4.75rem)] leading-[1.02]',
+          )}
+        >
+          {title}
+        </Sentence>
+        <p className="mt-6 max-w-[42ch] text-balance text-muted-foreground">{advice}</p>
+        <div className="mt-9 flex max-w-md flex-wrap items-center gap-3">{children}</div>
+      </main>
+    </div>
+  );
+}

@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { usePreference } from '@ui-sdk/react/preferences';
 
 import {
@@ -30,7 +31,7 @@ export function AccountMenu({ viewer }: { viewer: Viewer }) {
       <DropdownMenuContent align="end" className="w-60 rounded-xl p-1.5" sideOffset={8}>
         <div className="px-2 pt-1 pb-2">
           <p className="truncate font-medium">{viewer.name}</p>
-          <p className="truncate text-xs text-muted-foreground">{viewer.email}</p>
+          <p className="truncate text-xs text-muted-foreground">{viewer.account}</p>
         </div>
         <DropdownMenuSeparator className="-mx-1.5 my-1.5" />
         <DropdownMenuRadioGroup
@@ -53,6 +54,11 @@ export function AccountMenu({ viewer }: { viewer: Viewer }) {
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator className="-mx-1.5 my-1.5" />
+        {viewer.passkeys ? (
+          <DropdownMenuItem className="rounded-lg pl-2" render={<Link to="/passkeys" />}>
+            Your passkeys
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem className="rounded-lg pl-2" onClick={() => void signOut()}>
           Sign out
         </DropdownMenuItem>

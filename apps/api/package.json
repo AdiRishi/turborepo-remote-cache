@@ -19,6 +19,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@better-auth/passkey": "catalog:",
     "@turborepo-remote-cache/files-sdk-kv": "workspace:*",
     "better-auth": "catalog:",
     "files-sdk": "catalog:",
