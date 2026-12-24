@@ -2,6 +2,7 @@ import { createDatabase } from 'db0';
 import sqlite from 'db0/connectors/node-sqlite';
 import { expect, test } from 'vitest';
 
+import { STATS_SCHEMA } from '../src/migrations';
 import { migrate } from '../src/utils/migrate';
 import { buildStats } from '../src/utils/stats-report';
 
@@ -10,7 +11,7 @@ const HOUR = 60 * MINUTE;
 
 test('shows no change from the previous period when traffic is steady', async () => {
   const db = createDatabase(sqlite({ name: ':memory:' }));
-  await migrate(db);
+  await migrate(db, STATS_SCHEMA);
   const currentHour = Date.UTC(2026, 9, 20, 0);
   const now = currentHour + 30 * MINUTE;
   for (let hour = currentHour - 20 * 24 * HOUR; hour <= currentHour; hour += HOUR) {

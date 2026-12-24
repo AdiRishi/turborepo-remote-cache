@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Migration } from '../src/migrations';
 
-import { MIGRATIONS } from '../src/migrations';
+import { STATS_SCHEMA } from '../src/migrations';
 import { migrate } from '../src/utils/migrate';
 
 const openDatabase = () => createDatabase(sqlite({ name: ':memory:' }));
@@ -25,25 +25,27 @@ const addAuthor: Migration = async (db) => {
   await db.sql`UPDATE notes SET author = 'unknown' WHERE author = ''`;
 };
 
+const notes = (migrations: Migration[]) => ({ history: 'schema_migrations', migrations });
+
 const failing: Migration = () => Promise.reject(new Error('connection lost'));
 
 describe('migrate', () => {
   test('brings a new database to the latest version of the stats schema', async () => {
     const db = openDatabase();
-    await migrate(db);
+    await migrate(db, STATS_SCHEMA);
 
-    expect(await appliedVersions(db)).toEqual(MIGRATIONS.map((_, index) => index + 1));
+    expect(await appliedVersions(db)).toEqual(STATS_SCHEMA.migrations.map((_, index) => index + 1));
     const { rows } = await db.sql`SELECT COUNT(*) AS count FROM cache_events`;
     expect(rows).toEqual([{ count: 0 }]);
   });
 
   test('runs only the migrations a database is missing, including their data changes', async () => {
     const db = openDatabase();
-    await migrate(db, [createNotes]);
+    await migrate(db, notes([createNotes]));
     await db.sql`INSERT INTO notes (id, body) VALUES (2, 'second')`;
 
-    await migrate(db, [createNotes, addAuthor]);
-    await migrate(db, [createNotes, addAuthor]);
+    await migrate(db, notes([createNotes, addAuthor]));
+    await migrate(db, notes([createNotes, addAuthor]));
 
     expect(await appliedVersions(db)).toEqual([1, 2]);
     const { rows } = await db.sql`SELECT id, body, author FROM notes ORDER BY id`;
@@ -55,10 +57,10 @@ describe('migrate', () => {
 
   test('records nothing for a migration that fails, and runs it again next time', async () => {
     const db = openDatabase();
-    await expect(migrate(db, [createNotes, failing])).rejects.toThrow('connection lost');
+    await expect(migrate(db, notes([createNotes, failing]))).rejects.toThrow('connection lost');
     expect(await appliedVersions(db)).toEqual([1]);
 
-    await migrate(db, [createNotes, addAuthor]);
+    await migrate(db, notes([createNotes, addAuthor]));
     expect(await appliedVersions(db)).toEqual([1, 2]);
   });
 });
