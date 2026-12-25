@@ -1,0 +1,32 @@
+---
+title: Read-only and cleanup tokens
+description: Let developers read the cache without writing to it, and give a scheduler a token that only runs cleanup.
+---
+
+<include>/_snippets/experimental-accounts.mdx</include>
+
+These two server settings aren't in a release yet either. On a server built from `master`, they also work without accounts.
+
+## Give developers read-only access
+
+To let only CI fill the cache, set a second secret named `TURBO_READ_TOKEN` on the server. Use a different random value from `TURBO_TOKEN`.
+
+```sh
+pnpm --filter @turborepo-remote-cache/api exec wrangler secret put TURBO_READ_TOKEN
+```
+
+Developers set this value as their `TURBO_TOKEN`. They restore what CI built, and the server never stores what they upload. Keep the server's `TURBO_TOKEN` in CI, and only in jobs that run trusted code.
+
+If developers already have the server's `TURBO_TOKEN`, change it on the server and in CI. Until you do, they can still write to the cache.
+
+With `turbo` 2.11.11 or later, builds print `Remote caching enabled (read-only)` and skip uploads. Earlier versions still send them. The server answers `202` and discards them.
+
+To see which kind of token a machine has, [query the status endpoint](/troubleshooting#turbo-cannot-connect). A read-only token adds `"readOnly":true` to the answer. If you [check that hits come from the server](/connect-turbo#check-that-hits-come-from-the-server) with one, both runs miss until CI has built the same inputs.
+
+Everyone who uses the read-only token shares it. To remove one person's access, change the secret. To give each person a key you can revoke, turn on [accounts](/accounts). With accounts on, changing either secret doesn't end the old token, so [revoke it](/accounts/keys#revoke-a-key) on the **Keys** page as well.
+
+## Run cleanup with its own token
+
+If a [scheduler calls the cleanup endpoint](/retention#run-expiry-from-a-scheduler), it can use `CLEANUP_TOKEN` in place of `TURBO_TOKEN`. Set a new random value under that name on the server, and send it as the bearer token. It runs cleanup and opens nothing else.
+
+With accounts on, keys that people make can't run cleanup. Use `CLEANUP_TOKEN` once you revoke `TURBO_TOKEN`.

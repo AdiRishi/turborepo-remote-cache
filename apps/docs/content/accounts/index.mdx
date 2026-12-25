@@ -2,8 +2,10 @@
 title: Accounts
 description: Give each person and pipeline a key of their own, decide who can write to the cache, and keep the dashboard private.
 sidebar:
-    label: Overview
+    label: Accounts
 ---
+
+<include>/_snippets/experimental-accounts.mdx</include>
 
 By default, everyone shares one `TURBO_TOKEN`. That is enough when you trust everyone who has it. Turn on accounts when you want to remove one person without changing everyone's token, or to keep the cache of one group apart from another's.
 
@@ -34,7 +36,7 @@ There are no passwords, and the server sends no email.
 - **Keep the database.** People, organizations, and keys are in the [stats database](/stats-database). It must be persistent, and no other app may use it. Back it up like any other data you can't rebuild.
 - **Builds need the database.** The server looks up a key on every request. If the database is down, `turbo` prints a warning and builds without the remote cache.
 - **Use one address.** Set `SERVER_URL` to the address people open. Signing in only works there.
-- **Serve every route.** If you host the dashboard's files apart from the server, [route the accounts pages to the server](/deploy/aws-lambda) too.
+- **Serve every route.** If you host the dashboard's files apart from the server, [route the accounts pages to the server](/accounts/settings#hosts-and-proxies) too.
 
 ## What happens to your token
 

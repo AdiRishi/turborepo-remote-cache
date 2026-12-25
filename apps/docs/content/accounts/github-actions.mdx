@@ -3,6 +3,8 @@ title: GitHub Actions
 description: Let the workflows of a repository use the cache without storing a key in its secrets.
 ---
 
+<include>/_snippets/experimental-accounts.mdx</include>
+
 With [accounts](/accounts) on, a job can use the cache without a stored secret. GitHub signs a statement that says which repository and branch the job runs in. The server checks it and gives the job a key that lasts six hours.
 
 The job must be able to reach your server, and your server must be able to reach `token.actions.githubusercontent.com`.
@@ -39,7 +41,7 @@ jobs:
         steps:
             - uses: actions/checkout@v7
             # Install your dependencies here.
-            - uses: AdiRishi/turborepo-remote-cache/github-action@action-v1
+            - uses: AdiRishi/turborepo-remote-cache/github-action@master
               with:
                   url: https://cache.example.com
                   organization: default
@@ -54,7 +56,7 @@ The step sets `TURBO_API` and `TURBO_TOKEN` for the rest of the job, hides the k
 | `team`         | The team name, if your `turbo.json` doesn't set one.                                                                                                                                                                                                                                          |
 | `organization` | The ID of the organization whose cache to use. The **Keys** page fills it in. Without it, the job uses the only organization with a rule for this repository, and gets no key if there are several. It is `default` for the first one, and `?org=` in the dashboard's address for the others. |
 
-`action-v1` moves with each release. To review changes before you take them, use a commit's full SHA in its place.
+The **Keys** page writes `action-v1`, a tag that doesn't exist until accounts are released. Until then, use `master`, or a commit's full SHA to review changes before you take them.
 
 ## When a job gets no key
 
