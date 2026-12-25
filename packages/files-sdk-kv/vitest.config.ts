@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [
     cloudflareTest({
       miniflare: {
-        compatibilityDate: '2026-06-15',
+        compatibilityDate: '2026-12-25',
         kvNamespaces: ['KV'],
       },
     }),

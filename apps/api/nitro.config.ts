@@ -6,7 +6,7 @@ import { join } from 'node:path';
 export default defineConfig({
   serverDir: './src',
   defaultPreset: 'cloudflare_module',
-  compatibilityDate: '2026-06-15',
+  compatibilityDate: '2026-12-25',
   errorHandler: './src/error.ts',
   // The dashboard's build, served at the root. Run `pnpm build` at the repository root to build it first.
   publicAssets: [{ dir: clientDir }],
