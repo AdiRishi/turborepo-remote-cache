@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "turborepo-remote-cache",
-  "compatibility_date": "2026-06-15",
+  "compatibility_date": "2026-12-25",
   "upload_source_maps": true,
   "observability": {
     "enabled": true,

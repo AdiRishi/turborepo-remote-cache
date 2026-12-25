@@ -127,8 +127,15 @@ const TaskReport = v.pipe(
 
 const git = (cwd: string, ...args: string[]) => exec('git', args, { cwd });
 
-const withoutTurboVariables = (env: NodeJS.ProcessEnv) =>
-  Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith('TURBO_')));
+const withoutTurboVariables = (env: NodeJS.ProcessEnv) => {
+  const others = { ...env };
+  for (const name of Object.keys(others)) {
+    if (name.startsWith('TURBO_')) {
+      delete others[name];
+    }
+  }
+  return others;
+};
 
 interface CloneOptions {
   team: string;

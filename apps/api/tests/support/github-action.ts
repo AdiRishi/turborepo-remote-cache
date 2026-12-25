@@ -16,7 +16,14 @@ export const runGitHubAction = async (
   try {
     const file = join(dir, 'env');
     await writeFile(file, '');
-    const env: NodeJS.ProcessEnv = { ...job, GITHUB_ENV: file };
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      // The tests may run in a job of their own.
+      ACTIONS_ID_TOKEN_REQUEST_URL: undefined,
+      ACTIONS_ID_TOKEN_REQUEST_TOKEN: undefined,
+      ...job,
+      GITHUB_ENV: file,
+    };
     for (const [name, value] of Object.entries(inputs)) {
       env[`INPUT_${name.toUpperCase()}`] = value;
     }
