@@ -10,7 +10,7 @@ actions:
 
         Send requests to `https://<your-host>/v8` with the header `Authorization: Bearer <TURBO_TOKEN>`. In `turbo.json`, set `remoteCache.apiUrl` to the same URL **without** `/v8`.
 
-        The server looks up artifacts by team and hash. It uses `teamId` if present, then `slug`, then `team_default_team`. The same token grants access to every team. On a server with accounts, a key opens the teams of one organization. A read-only token downloads artifacts, and the server accepts its uploads without storing them.
+        The server looks up artifacts by team and hash. It uses `teamId` if present, then `slug`, then `team_default_team`. The same token grants access to every team.
 
         Errors include a `code` and a `message`, such as `{"code":"unauthorized","message":"Missing or invalid bearer token"}`.
 
@@ -28,11 +28,11 @@ actions:
               description: Hostname of your deployment
   - target: $.components.securitySchemes.bearerToken
     update:
-      description: Use the TURBO_TOKEN or TURBO_READ_TOKEN secret configured on this server, or a key if it has accounts.
+      description: Use the TURBO_TOKEN secret configured on this server.
   - target: $.paths['/artifacts/status'].get
     update:
       description: |
-        Check whether the server accepts your token. A valid token returns `{"status":"enabled"}`, with `"readOnly":true` if it can't store artifacts. This check doesn't read or write an artifact.
+        Check whether the server accepts your token. A valid token returns `{"status":"enabled"}`. This check doesn't read or write an artifact.
       responses:
         '200':
           content:
@@ -59,7 +59,7 @@ actions:
   - target: $.paths['/artifacts/{hash}'].put
     update:
       description: |
-        Store the task archive under this team and hash. Send its byte length in `Content-Length`. This server returns `202` with the artifact URL after storage succeeds. For a read-only token it returns `202` with an empty `urls` list and stores nothing. The upstream specification also permits `200`.
+        Store the task archive under this team and hash. Send its byte length in `Content-Length`. This server returns `202` with the artifact URL after storage succeeds. The upstream specification also permits `200`.
       requestBody:
         description: The binary archive produced by the client.
         content:

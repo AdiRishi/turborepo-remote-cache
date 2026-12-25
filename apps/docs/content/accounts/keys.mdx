@@ -3,6 +3,8 @@ title: Keys
 description: Connect turbo with turbo login or a key of your own, make keys for CI, and retire the shared token.
 ---
 
+<include>/_snippets/experimental-accounts.mdx</include>
+
 With [accounts](/accounts) on, `turbo` sends a key. A key opens the cache of one organization, and belongs to a person or to the organization itself.
 
 | Key of          | Use it for                             | Lasts                                       | Stops when                                                        |
@@ -59,7 +61,7 @@ The page shows the day a key was last used, which tells you which ones you can r
         The **Keys** page shows when `TURBO_TOKEN` was last used. The server records this at most once a day.
     </Step>
     <Step title="Replace it where you run cleanup">
-        Skip this on Cloudflare Workers, Node.js, Bun, Deno, and Vercel, where cleanup runs by itself. If a [scheduler calls the cleanup endpoint](/retention#run-expiry-from-a-scheduler), set a new random value as `CLEANUP_TOKEN` on the server and use it there. It runs cleanup and opens nothing else.
+        Skip this on Cloudflare Workers, Node.js, Bun, Deno, and Vercel, where cleanup runs by itself. If a [scheduler calls the cleanup endpoint](/retention#run-expiry-from-a-scheduler), give it a [token of its own](/accounts/extra-tokens#run-cleanup-with-its-own-token).
     </Step>
     <Step title="Revoke it">
         Revoke `TURBO_TOKEN` and `TURBO_READ_TOKEN` on the **Keys** page, then delete them from the server's settings. They don't come back while accounts are on. If the included GitHub Actions workflow deploys your server, also remove `TURBO_TOKEN` from the `env` and `secrets` of its deploy step, because it sets the token on each deployment.

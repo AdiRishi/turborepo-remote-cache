@@ -13,11 +13,11 @@ The browser check below sends your token to the server URL you enter. Verify the
 
 If `turbo` doesn't print `Remote caching enabled`, look for one of these warnings.
 
-| Turborepo message                                                                | Likely cause                                              |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `Remote caching disabled (TURBO_TOKEN set without TURBO_TEAM)`                   | No team slug or team ID is configured.                    |
-| `Remote caching unavailable (Authentication failed ...)`                         | Client `TURBO_TOKEN` doesn't match a token on the server. |
-| `Remote caching unavailable (Could not connect to "https://cache.example.com/")` | Wrong URL or trailing slash in `apiUrl` / `TURBO_API`.    |
+| Turborepo message                                                                | Likely cause                                            |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `Remote caching disabled (TURBO_TOKEN set without TURBO_TEAM)`                   | No team slug or team ID is configured.                  |
+| `Remote caching unavailable (Authentication failed ...)`                         | Client `TURBO_TOKEN` doesn't match the server's secret. |
+| `Remote caching unavailable (Could not connect to "https://cache.example.com/")` | Wrong URL or trailing slash in `apiUrl` / `TURBO_API`.  |
 
 To check from the machine where the build fails, set `TURBO_TOKEN` in your shell and replace the example URL below.
 
@@ -29,7 +29,7 @@ curl --fail-with-body \
   "$CACHE_URL/v8/artifacts/status"
 ```
 
-Expect `pong` followed by `{"status":"enabled"}`. A [read-only token](/connect-turbo#give-developers-read-only-access) adds `"readOnly":true`.
+Expect `pong` followed by `{"status":"enabled"}`.
 
 <Accordion>
     <AccordionItem title="DNS, TLS, or connection error">
@@ -41,10 +41,7 @@ Expect `pong` followed by `{"status":"enabled"}`. A [read-only token](/connect-t
         `/v8/*`. Allow bearer-authenticated requests through `/v8/*`.
     </AccordionItem>
     <AccordionItem title="HTTP 401 Unauthorized">
-        `TURBO_TOKEN` is missing or doesn't match the server's `TURBO_TOKEN` or `TURBO_READ_TOKEN`
-        secret. On a server with [accounts](/accounts), the key has ended or was revoked, or its
-        owner was removed or blocked. Run [`turbo
-        login`](/accounts/keys#connect-your-machine-with-turbo-login) again.
+        `TURBO_TOKEN` is missing or doesn't match the server's `TURBO_TOKEN` secret.
     </AccordionItem>
     <AccordionItem title="HTTP 500 Server Error">
         Check server logs for `Invalid server configuration:`. See [The server returns
@@ -60,9 +57,9 @@ A successful `/ping` confirms that the server is running. The status endpoint ch
 
 ## Builds keep missing
 
-[Run a task twice with only the remote cache enabled](/connect-turbo#check-that-hits-come-from-the-server). A local hit skips the upload, so other machines can still miss. If the run prints `Remote caching enabled (read-only)`, that machine uses the [read-only token](/connect-turbo#give-developers-read-only-access) and shares nothing it builds.
+[Run a task twice with only the remote cache enabled](/connect-turbo#check-that-hits-come-from-the-server). A local hit skips the upload, so other machines can still miss.
 
-If the second run misses, look for the artifact's `PUT` request in the [server logs](/observability). A successful upload returns `202`. Uploads sent with a read-only token also return `202`, but the server doesn't store them. If the upload failed, [check the upload limits](#uploads-fail).
+If the second run misses, look for the artifact's `PUT` request in the [server logs](/observability). A successful upload returns `202`. If it failed, [check the upload limits](#uploads-fail).
 
 If the task hits on one machine and misses on another, run `npm exec -- turbo run build --summarize` on both. Compare the task hashes and `cache.source` in the JSON files under `.turbo/runs/`.
 
@@ -93,18 +90,6 @@ Check [Server configuration](/configuration) and [storage priority](/storage#how
 
 If configuration is valid, inspect the stack trace and upstream storage error in your logs.
 
-## Signing in fails
-
-These apply to servers with [accounts](/accounts). The sign-in page says why it refused someone.
-
-| What you see                                        | What to check                                                                                                                                                                         |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The provider says the redirect address is wrong     | Register the callback address for [your company's provider](/accounts/company-sign-in#set-it-up) or [GitHub](/accounts/personal-sign-in#set-it-up), with the address in `SERVER_URL`. |
-| Signing in fails, and the provider reported nothing | Search the logs for `[accounts]`. Check the issuer and the client secret. The provider must accept `client_secret_basic`.                                                             |
-| The browser offers no passkey                       | Open the server at the address in `SERVER_URL`. A passkey only works on the address it was made for.                                                                                  |
-| "This request came from another site"               | `SERVER_URL` differs from the address in the browser.                                                                                                                                 |
-| `turbo login` requires a trusted Vercel API URL     | Pass [both `--api` and `--login`](/accounts/keys#connect-your-machine-with-turbo-login).                                                                                              |
-
 ## Dashboard stats are unavailable
 
 Set `CACHE_URL` to your server URL and query the stats endpoint directly.
@@ -112,8 +97,6 @@ Set `CACHE_URL` to your server URL and query the stats endpoint directly.
 ```sh
 curl --fail-with-body "$CACHE_URL/stats"
 ```
-
-With accounts on, this answers `401`. Sign in and open `/stats` in the browser instead.
 
 If the response contains `"enabled": false`, the server has no configured database or couldn't open it. [Check the database settings for your host](/stats-database). If the dashboard loads but new runs don't appear, search the logs for `[stats]` errors.
 

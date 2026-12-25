@@ -24,7 +24,7 @@ Share build outputs with teammates, CI runners, and coding agents. Deploy to Clo
 
 ## Why self-host
 
-- **Turborepo Remote Cache v8 API** Connect the standard `turbo` CLI with a server URL, team name, and token. No Vercel account required.
+- **Turborepo Remote Cache v8 API** Connect the standard `turbo` CLI with a server URL, team name, and token. No Vercel account or `turbo login` required.
 - **Zero egress fees on Cloudflare R2** Download the same build on every CI runner without paying for bandwidth. [R2](/storage/r2) includes 10 GB of Standard storage per month.
 - **End-to-end artifact signing** With [signing enabled](/sign-artifacts), `turbo` verifies each download before restoring files. The signing key stays on your machines.
 - **Portable runtime and storage** [Nitro](https://nitro.build) builds the server for seven platforms. [Files SDK](https://files-sdk.dev) lets you choose [where to store artifacts](/storage) on each one.

@@ -1,8 +1,15 @@
 import { defineMeta } from 'blume';
 
 export default defineMeta({
-  title: 'Accounts',
-  icon: 'users',
-  order: 4,
-  pages: ['company-sign-in', 'personal-sign-in', 'keys', 'github-actions'],
+  title: 'Experimental',
+  icon: 'flask-conical',
+  order: 6,
+  pages: [
+    'company-sign-in',
+    'personal-sign-in',
+    'keys',
+    'github-actions',
+    'extra-tokens',
+    'settings',
+  ],
 });

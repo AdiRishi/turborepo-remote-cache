@@ -43,11 +43,11 @@ Remove the schedule to disable automatic cleanup. Workers KV still expires keys 
 
 ## Run expiry on demand
 
-Send `POST /internal/delete-expired-objects` with the JSON body `{}` to use the configured retention period. This request deletes expired objects across all teams and updates the dashboard's storage totals. It accepts `TURBO_TOKEN` or, if you set one on the server, `CLEANUP_TOKEN`, which opens nothing else. With [accounts](/accounts) on, keys that people make can't run cleanup, so use `CLEANUP_TOKEN` once you revoke `TURBO_TOKEN`. In your shell, set `TOKEN` to the one you use. Replace the example URL with your server URL.
+Send `POST /internal/delete-expired-objects` with the JSON body `{}` to use the configured retention period. This request deletes expired objects across all teams and updates the dashboard's storage totals. Set `TURBO_TOKEN` in your shell and replace the example URL with your server URL.
 
 ```sh
 curl --fail-with-body -X POST https://cache.example.com/internal/delete-expired-objects \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer $TURBO_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{}'
 ```
@@ -62,7 +62,7 @@ To apply a seven-day retention period to one cleanup run, send `{"expireInHours"
 
 ## Run expiry from a scheduler
 
-To run cleanup daily with GitHub Actions, set the repository variable `CACHE_URL` to the server URL without a trailing slash. Set a random value as `CLEANUP_TOKEN` on the server, and store it as a repository secret.
+To run cleanup daily with GitHub Actions, set the repository variable `CACHE_URL` to the server URL without a trailing slash. Store `TURBO_TOKEN` as a repository secret.
 
 ```yaml .github/workflows/cache-expiry.yml
 on:
@@ -75,10 +75,10 @@ jobs:
         steps:
             - env:
                   CACHE_URL: ${{ vars.CACHE_URL }}
-                  CLEANUP_TOKEN: ${{ secrets.CLEANUP_TOKEN }}
+                  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
               run: |
                   curl --fail -X POST "$CACHE_URL/internal/delete-expired-objects" \
-                    -H "Authorization: Bearer $CLEANUP_TOKEN" \
+                    -H "Authorization: Bearer $TURBO_TOKEN" \
                     -H "Content-Type: application/json" \
                     -d '{}'
 ```

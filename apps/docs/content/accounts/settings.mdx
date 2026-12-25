@@ -1,0 +1,130 @@
+---
+title: Settings and troubleshooting
+description: Every setting for accounts, what your host and database need, and what to check when signing in fails.
+---
+
+<include>/_snippets/experimental-accounts.mdx</include>
+
+Accounts are off until you set `OIDC_ISSUER` or `PERSONAL_SIGN_IN`. Setting both is an error. With accounts on, a missing or invalid setting stops the cache as well as the dashboard, so check `/v8/artifacts/status` after you deploy.
+
+## For both kinds of sign-in
+
+<ResponseField name="SERVER_URL" type="string (URL)" required>
+    The address people open, such as `https://cache.example.com`. Only the origin is used.
+</ResponseField>
+
+<ResponseField name="AUTH_SECRET" type="string (>= 32 characters)" required>
+    Secret that signs sessions. Generate it with `openssl rand -hex 32`. Changing it signs everyone
+    out of the dashboard. Keys keep working.
+</ResponseField>
+
+## Company sign-in
+
+<ResponseField name="OIDC_ISSUER" type="string (URL)" required>
+    Your provider's [issuer](/accounts/company-sign-in#set-it-up). Turns on company sign-in.
+</ResponseField>
+
+<ResponseField name="OIDC_CLIENT_ID" type="string" required>
+    Client ID that the provider gave this server.
+</ResponseField>
+
+<ResponseField name="OIDC_CLIENT_SECRET" type="string" required>
+    Client secret that goes with it.
+</ResponseField>
+
+<ResponseField name="OIDC_NAME" type="string" default="your company account">
+    Name on the sign-in button, such as `Okta`.
+</ResponseField>
+
+<ResponseField name="ADMIN_EMAILS" type="string" required>
+    Addresses of the server admins, separated by commas. They can sign in without being added.
+</ResponseField>
+
+<ResponseField name="ALLOWED_EMAIL_DOMAINS" type="string">
+    Email domains whose people [can join by
+    themselves](/accounts/company-sign-in#decide-who-can-join), separated by commas. Nobody else can
+    sign in, including admins. If you leave it out, only admins and people they added can sign in.
+</ResponseField>
+
+## Personal sign-in
+
+<ResponseField name="PERSONAL_SIGN_IN" type="string" required>
+    `github`, `passkey`, or `github,passkey`. Turns on [personal
+    sign-in](/accounts/personal-sign-in).
+</ResponseField>
+
+<ResponseField name="SETUP_CODE" type="string (>= 16 characters)">
+    Makes the first person who uses it a server admin. It works once. Generate it with `openssl rand
+    -hex 16`.
+</ResponseField>
+
+<ResponseField name="GITHUB_CLIENT_ID" type="string">
+    Client ID of your GitHub OAuth app. Required with `github`.
+</ResponseField>
+
+<ResponseField name="GITHUB_CLIENT_SECRET" type="string">
+    Client secret of your GitHub OAuth app. Required with `github`.
+</ResponseField>
+
+## Tokens
+
+<ResponseField name="TURBO_TOKEN" type="string">
+    Optional with accounts on. It opens only the first organization, and works until you [revoke
+    it](/accounts/keys#move-off-the-shared-token).
+</ResponseField>
+
+<ResponseField name="TURBO_READ_TOKEN" type="string">
+    Optional [read-only token](/accounts/extra-tokens#give-developers-read-only-access) for `/v8/*`.
+    The server answers `403` when it is used on `/internal/*`. If it's empty or equals
+    `TURBO_TOKEN`, every request to these paths returns `500`.
+</ResponseField>
+
+<ResponseField name="CLEANUP_TOKEN" type="string">
+    Optional token that can [run cleanup](/accounts/extra-tokens#run-cleanup-with-its-own-token) and
+    nothing else. If it's empty or equals either of the other two, every request to `/v8/*` and
+    `/internal/*` returns `500`.
+</ResponseField>
+
+## On machines that run turbo
+
+<ResponseField name="TURBO_LOGIN" type="string (URL)">
+    Address that `turbo login` opens. Set it and `TURBO_API` to the server's address, or pass
+    `--login` and `--api`. `turbo login` doesn't use a `loginUrl` from `turbo.json`.
+</ResponseField>
+
+## Database
+
+People and keys are in the [stats database](/stats-database), and every request to the cache needs it. Don't [disable statistics](/stats-database#disable-stats) while accounts are on, because every request would return `500`.
+
+## Hosts and proxies
+
+If you host the dashboard's files apart from the server, as on [AWS Lambda](/deploy/aws-lambda), also route these paths to the server: `/sign-in`, `/join`, `/keys`, `/people`, `/activity`, `/passkeys`, `/server`, `/turborepo/*`, `/api/*`, `/ci/*`, `/v2/*`, `/v3/*`, and `/v5/*`.
+
+With accounts on, people sign in before they see the dashboard, so you don't need to restrict it. If you already have a proxy in front, remove it or leave `/v2/*`, `/v3/*`, `/v5/*`, and `/ci/*` open as well as `/v8/*`. `turbo` and the GitHub Action can't pass a login page.
+
+## Endpoints
+
+The dashboard, `turbo`, and the GitHub Action use these. They can change in any release.
+
+| Endpoint                                                         | Auth                | Description                                                                          |
+| ---------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------ |
+| `/api/*`                                                         | Session             | What the dashboard reads and changes. Changes must come from the server's own pages. |
+| `/v2/user`, `/v3/user/tokens/current`, `/v5/user/tokens/current` | Key                 | Answer `turbo login` and `turbo logout`.                                             |
+| `POST /ci/github`                                                | GitHub's OIDC token | Gives a job on [GitHub Actions](/accounts/github-actions) a key.                     |
+
+`GET /stats` needs the session cookie of someone who is signed in, and answers `401` without one. Add `org` with an organization's ID to choose one. To read it yourself, open it in the browser where you are signed in.
+
+Browser agents that use the dashboard's [WebMCP tools](/dashboard) need a person to confirm every change to access. They can't read a new key.
+
+## When something fails
+
+The sign-in page says why it refused someone.
+
+| What you see                                        | What to check                                                                                                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The provider says the redirect address is wrong     | Register the callback address for [your company's provider](/accounts/company-sign-in#set-it-up) or [GitHub](/accounts/personal-sign-in#set-it-up), with the address in `SERVER_URL`. |
+| Signing in fails, and the provider reported nothing | Search the logs for `[accounts]`. Check the issuer and the client secret. The provider must accept `client_secret_basic`.                                                             |
+| The browser offers no passkey                       | Open the server at the address in `SERVER_URL`. A passkey only works on the address it was made for.                                                                                  |
+| "This request came from another site"               | `SERVER_URL` differs from the address in the browser.                                                                                                                                 |
+| `turbo login` requires a trusted Vercel API URL     | Pass [both `--api` and `--login`](/accounts/keys#connect-your-machine-with-turbo-login).                                                                                              |
+| `turbo` prints `Authentication failed`              | The key has ended or was revoked, or its owner was removed or blocked. Run [`turbo login`](/accounts/keys#connect-your-machine-with-turbo-login) again.                               |

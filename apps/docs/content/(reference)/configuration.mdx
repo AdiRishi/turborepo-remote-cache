@@ -14,90 +14,12 @@ The server validates each setting when it needs it. A missing or invalid require
 <ResponseField name="TURBO_TOKEN" type="string" required>
     Shared bearer token for `/v8/*` and `/internal/*`. Use a long random value without whitespace.
     It grants access to all teams, including permission to run cleanup. The server compares the
-    SHA-256 hashes of the supplied and configured tokens in constant time. With
-    [accounts](/accounts) on, it is optional, opens only the first organization, and works until you
-    [revoke it](/accounts/keys#move-off-the-shared-token).
-</ResponseField>
-
-<ResponseField name="TURBO_READ_TOKEN" type="string">
-    Optional [read-only token](/connect-turbo#give-developers-read-only-access) for `/v8/*`. It
-    downloads artifacts from all teams. The server accepts its uploads without storing them, and
-    answers `403` on `/internal/*`. If it's empty or equals `TURBO_TOKEN`, every request to these
-    paths returns `500`.
-</ResponseField>
-
-<ResponseField name="CLEANUP_TOKEN" type="string">
-    Optional token that can [run cleanup](/retention#run-expiry-on-demand) and nothing else. If it's
-    empty or equals either of the other two, every request to `/v8/*` and `/internal/*` returns
-    `500`.
+    SHA-256 hashes of the supplied and configured tokens in constant time.
 </ResponseField>
 
 <ResponseField name="BUCKET_OBJECT_EXPIRATION_HOURS" type="integer (>= 1)" default="720">
     Artifact retention window in whole hours. Also sets the write-time TTL for Workers KV. See
     [Retention and expiry](/retention).
-</ResponseField>
-
-## Accounts
-
-[Accounts](/accounts) are off until you set `OIDC_ISSUER` or `PERSONAL_SIGN_IN`. Setting both is an error. With accounts on, a missing or invalid setting stops the cache as well as the dashboard, so check `/v8/artifacts/status` after you deploy.
-
-### For both kinds of sign-in
-
-<ResponseField name="SERVER_URL" type="string (URL)" required>
-    The address people open, such as `https://cache.example.com`. Only the origin is used.
-</ResponseField>
-
-<ResponseField name="AUTH_SECRET" type="string (>= 32 characters)" required>
-    Secret that signs sessions. Generate it with `openssl rand -hex 32`. Changing it signs everyone
-    out of the dashboard. Keys keep working.
-</ResponseField>
-
-### Company sign-in
-
-<ResponseField name="OIDC_ISSUER" type="string (URL)" required>
-    Your provider's [issuer](/accounts/company-sign-in#set-it-up). Turns on company sign-in.
-</ResponseField>
-
-<ResponseField name="OIDC_CLIENT_ID" type="string" required>
-    Client ID that the provider gave this server.
-</ResponseField>
-
-<ResponseField name="OIDC_CLIENT_SECRET" type="string" required>
-    Client secret that goes with it.
-</ResponseField>
-
-<ResponseField name="OIDC_NAME" type="string" default="your company account">
-    Name on the sign-in button, such as `Okta`.
-</ResponseField>
-
-<ResponseField name="ADMIN_EMAILS" type="string" required>
-    Addresses of the server admins, separated by commas. They can sign in without being added.
-</ResponseField>
-
-<ResponseField name="ALLOWED_EMAIL_DOMAINS" type="string">
-    Email domains whose people [can join by
-    themselves](/accounts/company-sign-in#decide-who-can-join), separated by commas. Nobody else can
-    sign in, including admins. If you leave it out, only admins and people they added can sign in.
-</ResponseField>
-
-### Personal sign-in
-
-<ResponseField name="PERSONAL_SIGN_IN" type="string" required>
-    `github`, `passkey`, or `github,passkey`. Turns on [personal
-    sign-in](/accounts/personal-sign-in).
-</ResponseField>
-
-<ResponseField name="SETUP_CODE" type="string (>= 16 characters)">
-    Makes the first person who uses it a server admin. It works once. Generate it with `openssl rand
-    -hex 16`.
-</ResponseField>
-
-<ResponseField name="GITHUB_CLIENT_ID" type="string">
-    Client ID of your GitHub OAuth app. Required with `github`.
-</ResponseField>
-
-<ResponseField name="GITHUB_CLIENT_SECRET" type="string">
-    Client secret of your GitHub OAuth app. Required with `github`.
 </ResponseField>
 
 ## Cloudflare bindings
@@ -113,8 +35,7 @@ Configure these bindings in `apps/api/wrangler.jsonc`.
 </ResponseField>
 
 <ResponseField name="STATS_DB" type="D1Database">
-    Stores analytics for the built-in [dashboard](/dashboard). Optional, unless
-    [accounts](/accounts) are on.
+    Stores analytics for the built-in [dashboard](/dashboard). Optional.
 </ResponseField>
 
 ## S3 variables
@@ -175,20 +96,12 @@ A [custom storage adapter](/storage/custom-adapter) can read any additional vari
 
 ## HTTP endpoints
 
-| Endpoint                                | Auth                                | Description                                                                                                                |
-| --------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `GET /`                                 | None                                | Serves the [dashboard](/dashboard). [Lambda](/deploy/aws-lambda#verify-and-enable-stats) requires separate static hosting. |
-| `GET /stats`                            | None, or a session with accounts on | Returns dashboard analytics as JSON ([`/stats` details](/dashboard#read-the-stats-as-json)).                               |
-| `GET /ping`                             | None                                | Returns `pong` for uptime and load-balancer health checks.                                                                 |
-| `/v8/artifacts` and its subpaths        | Bearer token                        | Official Turborepo Remote Cache v8 API. See the [API reference](/api).                                                     |
-| `POST /internal/delete-expired-objects` | `TURBO_TOKEN` or `CLEANUP_TOKEN`    | [Deletes expired artifacts](/retention#run-expiry-on-demand) across all teams.                                             |
-
-These only work with [accounts](/accounts) on. The dashboard, `turbo`, and the GitHub Action use them, and they can change in any release.
-
-| Endpoint                                                         | Auth                | Description                                                                          |
-| ---------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------ |
-| `/api/*`                                                         | Session             | What the dashboard reads and changes. Changes must come from the server's own pages. |
-| `/v2/user`, `/v3/user/tokens/current`, `/v5/user/tokens/current` | Key                 | Answer `turbo login` and `turbo logout`.                                             |
-| `POST /ci/github`                                                | GitHub's OIDC token | Gives a job on [GitHub Actions](/accounts/github-actions) a key.                     |
+| Endpoint                                | Auth         | Description                                                                                                                |
+| --------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `GET /`                                 | None         | Serves the [dashboard](/dashboard). [Lambda](/deploy/aws-lambda#verify-and-enable-stats) requires separate static hosting. |
+| `GET /stats`                            | None         | Returns dashboard analytics as JSON ([`/stats` details](/dashboard#read-the-stats-as-json)).                               |
+| `GET /ping`                             | None         | Returns `pong` for uptime and load-balancer health checks.                                                                 |
+| `/v8/artifacts` and its subpaths        | Bearer token | Official Turborepo Remote Cache v8 API. See the [API reference](/api).                                                     |
+| `POST /internal/delete-expired-objects` | Bearer token | [Deletes expired artifacts](/retention#run-expiry-on-demand) across all teams.                                             |
 
 CORS headers on `/v8/*` allow browser requests from any origin. Error responses return JSON in the form `{"code":"unauthorized","message":"Missing or invalid bearer token"}`.
