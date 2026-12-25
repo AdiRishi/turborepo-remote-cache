@@ -98,7 +98,7 @@ export function GitHubActions({ organization }: { organization: Membership }) {
   id-token: write
 
 steps:
-  - uses: AdiRishi/turborepo-remote-cache/github-action@action-v1
+  - uses: AdiRishi/turborepo-remote-cache/github-action@master
     with:
       url: ${window.location.origin}
       organization: ${organization.id}
