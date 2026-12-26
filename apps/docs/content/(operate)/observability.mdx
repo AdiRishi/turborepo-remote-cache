@@ -10,14 +10,14 @@ The default Worker enables [Workers Logs](https://developers.cloudflare.com/work
 | Signal     | Details                                                                                                                                                 |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Logs**   | One entry per request (method, URL, status), full stack traces on `500` errors, and `[stats]` error entries when an background database write fails.    |
-| **Traces** | Request timing for middleware, route handlers, and calls to R2, KV, and D1.                                                                             |
+| **Traces** | Request timing for middleware, route handlers, and calls to R2, KV, and D1, for 10% of requests by default.                                             |
 | **Issues** | Grouped uncaught exceptions, `5xx` responses, and error logs, including background `[stats]` failures even when the underlying cache request succeeded. |
 
 ## Configure sampling
 
 Each request produces a log entry and can create several spans. For example, a cache hit can include spans for the request, the route handler, and an R2 read. To control [observability costs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#pricing), set `head_sampling_rate` between `0` and `1` in `apps/api/wrangler.jsonc`.
 
-This example samples 10% of requests for logs and 5% for traces.
+By default, the Worker keeps every log entry and records traces for 10% of requests. This example lowers logs to 10% and traces to 5%.
 
 ```json apps/api/wrangler.jsonc {4,5}
 {

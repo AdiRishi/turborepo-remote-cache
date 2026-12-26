@@ -5,8 +5,10 @@
   "upload_source_maps": true,
   "observability": {
     "enabled": true,
+    // Each request records several spans, which cost more to keep than its log entry.
     "traces": {
-      "enabled": true
+      "enabled": true,
+      "head_sampling_rate": 0.1
     },
     "issues": {
       "enabled": true
