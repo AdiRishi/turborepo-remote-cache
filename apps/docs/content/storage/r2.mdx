@@ -33,6 +33,14 @@ pnpm --filter @turborepo-remote-cache/api exec wrangler r2 bucket create turbore
 
 See Cloudflare's [R2 data location hints](https://developers.cloudflare.com/r2/reference/data-location/#location-hints) for valid values. A hint doesn't guarantee placement. To request a different location, create a new bucket and update `bucket_name`. Existing artifacts stay in the old bucket.
 
+## Speed up uploads from other regions
+
+If you upload from regions far from the bucket, turn on [Local Uploads](https://developers.cloudflare.com/r2/buckets/local-uploads/). R2 then stores each upload near the client and copies it to the bucket in the background. The artifact is available as soon as the upload finishes, and Cloudflare charges nothing extra.
+
+```sh
+pnpm --filter @turborepo-remote-cache/api exec wrangler r2 bucket local-uploads enable turborepo-cache
+```
+
 ## Access R2 from outside Cloudflare
 
 Deployments on Node.js, Bun, Deno, Vercel, Netlify, or AWS Lambda can still store artifacts in R2 via its S3-compatible endpoint. See [S3-compatible storage (Cloudflare R2)](/storage/s3#cloudflare-r2).
