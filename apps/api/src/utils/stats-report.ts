@@ -7,6 +7,7 @@ import type { Cell, Int } from './stats-activity';
 
 import { teamsOf } from './organization-teams';
 import { readActivity, sumCells } from './stats-activity';
+import { readStorage } from './stats-storage';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -61,60 +62,10 @@ const readClients = async (
   };
 };
 
-interface SnapshotRows {
-  rows: { taken_at: Int; artifacts: Int; bytes: Int }[];
-}
-
-const toSnapshot = (row: SnapshotRows['rows'][number]) => ({
-  takenAt: Number(row.taken_at),
-  artifacts: Number(row.artifacts),
-  bytes: Number(row.bytes),
-});
-
-/** The latest storage snapshot, what each team had stored then, and every snapshot in the range. */
-const readStorage = async (
-  db: Database,
-  { like, notLike }: TeamScope,
-  { from, to }: { from: number; to: number },
-) => {
-  const taken = await db.sql<{ rows: { taken_at: Int | null }[] }>`
-    SELECT MAX(taken_at) AS taken_at FROM storage_snapshots`;
-  const latest = taken.rows[0]?.taken_at ?? null;
-  if (latest === null) {
-    return { latest: null, teams: new Map<string, Tally>(), history: [] };
-  }
-  // A snapshot counts the whole server, so one organization's totals come from its teams.
-  const [snapshots, teams] = await Promise.all([
-    db.sql<SnapshotRows>`SELECT storage_snapshots.taken_at,
-        COALESCE(SUM(storage_teams.artifacts), 0) AS artifacts,
-        COALESCE(SUM(storage_teams.bytes), 0) AS bytes
-      FROM storage_snapshots LEFT JOIN storage_teams
-        ON storage_teams.taken_at = storage_snapshots.taken_at
-        AND storage_teams.team LIKE ${like} AND storage_teams.team NOT LIKE ${notLike}
-      WHERE storage_snapshots.taken_at = ${latest}
-        OR (storage_snapshots.taken_at >= ${from} AND storage_snapshots.taken_at < ${to})
-      GROUP BY storage_snapshots.taken_at ORDER BY storage_snapshots.taken_at`,
-    db.sql<{ rows: { team: string; artifacts: Int; bytes: Int }[] }>`
-      SELECT team, artifacts, bytes FROM storage_teams
-      WHERE taken_at = ${latest} AND team LIKE ${like} AND team NOT LIKE ${notLike}`,
-  ]);
-  const history = snapshots.rows.map(toSnapshot);
-  return {
-    latest: history.at(-1) ?? null,
-    teams: new Map(
-      teams.rows.map((row): [string, Tally] => [
-        row.team,
-        { artifacts: Number(row.artifacts), bytes: Number(row.bytes) },
-      ]),
-    ),
-    history: history.filter(({ takenAt }) => takenAt >= from && takenAt < to),
-  };
-};
-
 const timeline = (from: number, count: number, step: number) =>
   Array.from({ length: count }, (_, index) => from + index * step);
 
-/** Each team's activity in the range, what it had stored, and its time saved per bucket. */
+/** Each team's activity in the range, what it has stored, and its time saved per bucket. */
 const teamActivity = (
   byTeam: Map<string, Cell[]>,
   stored: Map<string, Tally>,
@@ -159,12 +110,12 @@ export const buildStats = async (
 
   // The last bucket is still in progress, so the previous range ends one period before now, not at
   // `from`. Hourly totals can't be split, so it includes the whole hour that contains its end.
-  const [current, previous, allTime, clients, storage] = await Promise.all([
+  const [current, previous, allTime, clients, { teams, ...storage }] = await Promise.all([
     readActivity(db, scope, { from, to, bucketMs }),
     readActivity(db, scope, { from: from - period, to: now - period, bucketMs }),
     readAllTime(db, scope),
     readClients(db, scope, { from, to }),
-    readStorage(db, scope, { from, to }),
+    readStorage(db, scope, { from, to, now }),
   ]);
   const byBucket = Map.groupBy(current, (cell) => cell.bucket);
   const byTeam = Map.groupBy(current, (cell) => cell.team);
@@ -177,8 +128,8 @@ export const buildStats = async (
     totals: { current: sumCells(current), previous: sumCells(previous) },
     series: starts.map((start) => Object.assign({ start }, sumCells(byBucket.get(start)))),
     allTime,
-    storage: { expirationHours, latest: storage.latest, history: storage.history },
-    teams: teamActivity(byTeam, storage.teams, starts, scope.prefix),
+    storage: { expirationHours, ...storage },
+    teams: teamActivity(byTeam, teams, starts, scope.prefix),
     clients,
   };
 };

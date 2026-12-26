@@ -100,9 +100,11 @@ curl --fail-with-body "$CACHE_URL/stats"
 
 If the response contains `"enabled": false`, the server has no configured database or couldn't open it. [Check the database settings for your host](/stats-database). If the dashboard loads but new runs don't appear, search the logs for `[stats]` errors.
 
-## Storage figures are empty or stale
+<a id="storage-figures-are-empty-or-stale" />
 
-The [cleanup task](/retention) records storage totals. To refresh the numbers now, [run cleanup](/retention#run-expiry-on-demand). This also deletes expired objects. On Netlify and AWS Lambda, [schedule cleanup](/retention#run-expiry-from-a-scheduler).
+## Storage figures are empty or too high
+
+The dashboard shows no storage figures until the first [cleanup](/retention). Between cleanups, it shows [an estimate that can read high](/dashboard#when-storage-numbers-update). To measure storage now, [run cleanup](/retention#run-expiry-on-demand). This also deletes expired objects. On Netlify and AWS Lambda, [schedule cleanup](/retention#run-expiry-from-a-scheduler).
 
 ## Expiry returns 400
 

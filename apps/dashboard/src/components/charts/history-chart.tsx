@@ -1,7 +1,7 @@
 import type { ChartFocusState, ChartInteractionController } from '@tanstack/charts';
 import type { PointerEvent } from 'react';
 
-import { areaY, defineChart, lineY } from '@tanstack/charts';
+import { areaY, defineChart, dot, lineY } from '@tanstack/charts';
 import { createChartCursor, cursorHost } from '@tanstack/charts/cursor';
 import { focusGuideX } from '@tanstack/charts/focus/guide';
 import { Chart } from '@tanstack/charts/react';
@@ -29,11 +29,13 @@ interface Point {
 }
 
 /**
- * Daily measurements over time, with a dot on each. Like the timeline, it is a slider over its points and
- * pointing picks the nearest, so its owner shows the active point's details.
+ * Daily measurements over time, with a dot on each. An estimate of the value now follows the last one as a
+ * dashed line to an open dot. Like the timeline, it is a slider over its points and pointing picks the
+ * nearest, so its owner shows the active point's details.
  */
 export function HistoryChart({
   points,
+  estimated,
   color,
   active,
   onActiveChange,
@@ -43,6 +45,8 @@ export function HistoryChart({
   valueText,
 }: {
   points: readonly Point[];
+  /** Whether the last point is an estimate of the value now, instead of a measurement. */
+  estimated: boolean;
   color: string;
   active: number | null;
   onActiveChange: (index: number | null) => void;
@@ -66,7 +70,8 @@ export function HistoryChart({
   const pick = (event: PointerEvent<HTMLDivElement>) => {
     const nearest = interaction.current?.resolvePointer(event.clientX, event.clientY)?.point;
     if (nearest) {
-      onActiveChange(nearest.datumIndex);
+      // Each mark indexes its own points, so the index comes from the whole list.
+      onActiveChange(points.indexOf(nearest.datum));
     }
   };
 
@@ -74,6 +79,10 @@ export function HistoryChart({
     const last = points.length - 1;
     const every = labelEvery(points.length);
     const labelled = points.filter((_, index) => (last - index) % every === 0).map(({ at }) => at);
+    const measured = estimated ? points.slice(0, -1) : points;
+    const estimate = estimated ? points.slice(-2) : [];
+    const formatAt = (at: number) =>
+      estimated && at === points[last]?.at ? 'Now' : formatBucket(at, DAY);
     return defineChart({
       focus: 'nearest-x',
       maxFocusDistance: Number.POSITIVE_INFINITY,
@@ -84,13 +93,29 @@ export function HistoryChart({
       cursor: { use: cursorHost, controller: cursor, mode: 'focus', match: 'x' },
       chart: ({ width }) => ({
         marks: [
-          areaY(points, { x: 'at', y1: 0, y2: 'value', fill: color, fillOpacity: 0.12 }),
-          lineY(points, {
+          areaY(measured, { x: 'at', y1: 0, y2: 'value', fill: color, fillOpacity: 0.12 }),
+          areaY(estimate, { x: 'at', y1: 0, y2: 'value', fill: color, fillOpacity: 0.05 }),
+          lineY(estimate, {
+            x: 'at',
+            y: 'value',
+            stroke: color,
+            strokeWidth: 2,
+            strokeDasharray: '3 4',
+          }),
+          lineY(measured, {
             x: 'at',
             y: 'value',
             stroke: color,
             strokeWidth: 2,
             points: width / points.length >= ROOM_PER_DOT,
+          }),
+          dot(estimate.slice(-1), {
+            x: 'at',
+            y: 'value',
+            r: 4,
+            fill: 'var(--background)',
+            stroke: color,
+            strokeWidth: 2,
           }),
           focusGuideX(points, {
             x: 'at',
@@ -98,7 +123,7 @@ export function HistoryChart({
             xRule: { stroke: 'var(--foreground)', strokeOpacity: 0.25, strokeDasharray: 'none' },
             marker: { radius: 5, fill: color, stroke: 'var(--background)', strokeWidth: 2 },
             xLabel: {
-              format: (at) => formatBucket(at, DAY),
+              format: formatAt,
               background: 'transparent',
               color: 'var(--foreground)',
               fontSize: LABEL_SIZE,
@@ -112,7 +137,7 @@ export function HistoryChart({
             scale: scaleLinear,
             axis: {
               line: false,
-              ticks: { size: 0, values: labelled, format: (at: number) => formatBucket(at, DAY) },
+              ticks: { size: 0, values: labelled, format: formatAt },
               tickLabels: {
                 fontSize: LABEL_SIZE,
                 thin: { minGap: 24, priority: 'ends' },
@@ -134,7 +159,7 @@ export function HistoryChart({
         },
       }),
     });
-  }, [points, color, cursor, formatValue]);
+  }, [points, estimated, color, cursor, formatValue]);
   return (
     <PointSlider
       count={points.length}
