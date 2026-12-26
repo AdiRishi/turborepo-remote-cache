@@ -62,7 +62,7 @@ Leave `/v8/*` accessible to clients that send the bearer token. A browser login 
 
 The [cleanup task](/retention) measures storage by counting the remaining artifacts and their size. Between cleanups, the dashboard adds the uploads since the last measurement to estimate what is stored now. The storage chart draws the estimate as a dashed line that ends in an open dot. The **Stored** figures for each team include the same estimate.
 
-The estimate can read high, because an artifact uploaded again replaces the stored copy but counts as another upload. The next cleanup replaces the estimate with a measurement.
+The estimate can read high, because an artifact uploaded again replaces the stored copy but counts as another upload. The next cleanup replaces the estimate with a measurement. Without regular cleanups, the estimate keeps growing, even if the store expires artifacts itself, as [Workers KV](/storage/kv#how-entries-expire) does.
 
 Point at the storage chart, or focus it and use the arrow keys, to see a measurement's size, its artifact count, and the change since the measurement before it. The dashboard shows no storage figures until the first cleanup runs.
 
