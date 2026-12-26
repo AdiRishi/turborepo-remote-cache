@@ -125,7 +125,17 @@ const buildStorage = (to: number, rangeMs: number): Stats['storage'] => {
     artifacts: Math.round(17_800 + index * 120),
     bytes: Math.round((52_000 + index * 400) * MB),
   }));
-  return { expirationHours: 720, latest: history.at(-1) ?? null, history };
+  const latest = history.at(-1) ?? null;
+  return {
+    expirationHours: 720,
+    latest,
+    estimate: latest && {
+      takenAt: NOW,
+      artifacts: latest.artifacts + 190,
+      bytes: latest.bytes + 646 * MB,
+    },
+    history,
+  };
 };
 
 const buildClients = (current: Activity): Stats['clients'] => {

@@ -25,7 +25,7 @@ Choose **24 hours**, **7 days**, **30 days**, or **90 days** with the range pick
 | Task breakdown   | Where tasks found their result: a local cache, this server, or neither. Each task counts once.                                               |
 | Task time cached | Time saved as a percentage of total task time. Tasks that ran without uploading add no execution time.                                       |
 | Saved per run    | Time saved divided by the number of recorded `turbo` runs.                                                                                   |
-| Storage          | Artifact count and bytes stored at the [last cleanup](#when-storage-numbers-update).                                                         |
+| Storage          | Artifact count and bytes stored now, [estimated](#when-storage-numbers-update) from the last cleanup and the uploads since.                  |
 | Clients          | Share of runs by CI provider and coding agent, and of transfers by CLI version and platform.                                                 |
 
 If two one-minute tasks ran in parallel, restoring both saves two minutes of task time, even if the build finishes only one minute sooner.
@@ -60,9 +60,13 @@ Leave `/v8/*` accessible to clients that send the bearer token. A browser login 
 
 ## When storage numbers update
 
-The [cleanup task](/retention) counts the remaining artifacts and their size. Point at the storage chart, or focus it and use the arrow keys, to see a measurement's size, its artifact count, and the change since the measurement before it. The dashboard shows no storage figures until the first cleanup runs.
+The [cleanup task](/retention) measures storage by counting the remaining artifacts and their size. Between cleanups, the dashboard adds the uploads since the last measurement to estimate what is stored now. The storage chart draws the estimate as a dashed line that ends in an open dot. The **Stored** figures for each team include the same estimate.
 
-To refresh storage figures now, [run cleanup](/retention#run-expiry-on-demand). This also deletes expired objects. On Netlify and AWS Lambda, [schedule a daily cleanup](/retention#run-expiry-from-a-scheduler).
+The estimate can read high, because an artifact uploaded again replaces the stored copy but counts as another upload. The next cleanup replaces the estimate with a measurement.
+
+Point at the storage chart, or focus it and use the arrow keys, to see a measurement's size, its artifact count, and the change since the measurement before it. The dashboard shows no storage figures until the first cleanup runs.
+
+To measure storage now, [run cleanup](/retention#run-expiry-on-demand). This also deletes expired objects. On Netlify and AWS Lambda, [schedule a daily cleanup](/retention#run-expiry-from-a-scheduler).
 
 ## Read the stats as JSON
 

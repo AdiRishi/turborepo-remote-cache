@@ -40,13 +40,17 @@ const changeSince = (snapshot: StorageSnapshot, before: StorageSnapshot) => {
 };
 
 export function Storage({ stats }: { stats: Stats }) {
-  const { latest, history, expirationHours } = stats.storage;
+  const { latest, estimate, history, expirationHours } = stats.storage;
   const [active, setActive] = useState<number | null>(null);
-  const picked = active === null ? undefined : history[active];
-  const before = active === null ? undefined : history[active - 1];
+  const snapshots = useMemo(
+    () => (estimate ? [...history, estimate] : history),
+    [history, estimate],
+  );
+  const picked = active === null ? undefined : snapshots[active];
+  const before = active === null ? undefined : snapshots[active - 1];
   const points = useMemo(
-    () => history.map(({ takenAt, bytes }) => ({ at: takenAt, value: bytes })),
-    [history],
+    () => snapshots.map(({ takenAt, bytes }) => ({ at: takenAt, value: bytes })),
+    [snapshots],
   );
   if (!latest) {
     return (
@@ -57,6 +61,7 @@ export function Storage({ stats }: { stats: Stats }) {
       </Section>
     );
   }
+  const current = estimate ?? latest;
   return (
     <Section title="Storage">
       <div className="grid gap-x-12 gap-y-6 lg:grid-cols-4">
@@ -65,30 +70,34 @@ export function Storage({ stats }: { stats: Stats }) {
             <Figure bytes={picked.bytes} since={before?.bytes} />
           ) : (
             <Figure
-              bytes={latest.bytes}
-              since={history.length > 1 ? history[0]?.bytes : undefined}
+              bytes={current.bytes}
+              since={snapshots.length > 1 ? snapshots[0]?.bytes : undefined}
             />
           )}
           {/* Tall enough for either text, so the chart below stays put on narrow screens. */}
           <p className="mt-1.5 min-h-[3lh] text-sm text-pretty text-muted-foreground">
             {picked ? (
               <>
-                {formatCount(picked.artifacts)} artifacts on{' '}
-                {formatBucket(picked.takenAt, DAY, { long: true })}.{' '}
+                {picked === estimate
+                  ? `About ${formatCount(picked.artifacts)} artifacts now.`
+                  : `${formatCount(picked.artifacts)} artifacts on ${formatBucket(picked.takenAt, DAY, { long: true })}.`}{' '}
                 {before ? changeSince(picked, before) : null}
               </>
             ) : (
               <>
-                {formatCount(latest.artifacts)} artifacts, kept {formatHourCount(expirationHours)}.
-                Measured {formatAge(latest.takenAt, stats.generatedAt)}.
+                {estimate ? 'About ' : null}
+                {formatCount(current.artifacts)} artifacts, kept {formatHourCount(expirationHours)}.{' '}
+                {estimate ? 'Last measured' : 'Measured'}{' '}
+                {formatAge(latest.takenAt, stats.generatedAt)}.
               </>
             )}
           </p>
         </div>
-        {history.length > 1 ? (
+        {snapshots.length > 1 ? (
           <div className="lg:col-span-3">
             <HistoryChart
               points={points}
+              estimated={estimate !== null}
               color="var(--remote)"
               active={active}
               onActiveChange={setActive}
@@ -97,8 +106,10 @@ export function Storage({ stats }: { stats: Stats }) {
               label="Storage per day"
               valueText={
                 picked
-                  ? `${formatBucket(picked.takenAt, DAY, { long: true })}: ${formatBytes(picked.bytes)} in ${formatCount(picked.artifacts)} artifacts`
-                  : `All ${history.length} measurements`
+                  ? `${picked === estimate ? 'Now, estimated' : formatBucket(picked.takenAt, DAY, { long: true })}: ${formatBytes(picked.bytes)} in ${formatCount(picked.artifacts)} artifacts`
+                  : estimate
+                    ? 'Every measurement, and an estimate for now'
+                    : `All ${history.length} measurements`
               }
             />
           </div>

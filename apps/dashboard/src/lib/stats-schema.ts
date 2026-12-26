@@ -45,6 +45,7 @@ export const StatsResponseSchema = v.variant('enabled', [
     storage: v.object({
       expirationHours: count,
       latest: v.nullable(Snapshot),
+      estimate: v.nullable(Snapshot),
       history: v.array(Snapshot),
     }),
     teams: v.array(

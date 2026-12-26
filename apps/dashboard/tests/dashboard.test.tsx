@@ -14,12 +14,13 @@ const SUMMARY_ENTRIES = new Set(['more', 'closed']);
 const renderDashboard = ({
   teams = [team('web', 3), team('mobile', 2)],
   openTeam = null as string | null,
+  stats = weekOfStats(teams),
 } = {}) => {
   const onRangeChange = vi.fn<(range: StatsRange) => void>();
   const onTeamChange = vi.fn<(team: string | null) => void>();
   render(
     <Dashboard
-      stats={weekOfStats(teams)}
+      stats={stats}
       onRangeChange={onRangeChange}
       team={openTeam}
       onTeamChange={onTeamChange}
@@ -166,6 +167,29 @@ test('picking a day in storage shows what was stored then, against the measureme
   ).toBeTruthy();
 
   await userEvent.keyboard('{Escape}');
+  expect(within(storage).getByText('4.2 GB')).toBeTruthy();
+});
+
+test('storage shows the estimate for now, then the measurement before it', async () => {
+  const stats = weekOfStats([team('web', 3)]);
+  stats.storage.estimate = {
+    takenAt: stats.generatedAt,
+    artifacts: 1100,
+    bytes: 5_000_000_000,
+  };
+  renderDashboard({ stats });
+  const storage = screen.getByRole('region', { name: 'Storage' });
+  expect(within(storage).getByText('5 GB')).toBeTruthy();
+  expect(
+    within(storage).getByText('About 1,100 artifacts, kept 30 days. Last measured 1 hour ago.'),
+  ).toBeTruthy();
+
+  focusSlider(storage, 'Storage per day');
+  expect(
+    within(storage).getByText('About 1,100 artifacts now. 800 MB more than Nov 3.'),
+  ).toBeTruthy();
+
+  await userEvent.keyboard('{ArrowLeft}');
   expect(within(storage).getByText('4.2 GB')).toBeTruthy();
 });
 

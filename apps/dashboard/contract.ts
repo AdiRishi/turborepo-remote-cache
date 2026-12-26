@@ -209,7 +209,7 @@ export interface ActivityPoint extends Activity {
 
 export interface TeamActivity extends Activity {
   team: string;
-  /** Artifacts the team had stored at the latest storage snapshot. */
+  /** Artifacts the team had stored at the latest storage snapshot, plus an estimate of its uploads since. */
   storedArtifacts: number;
   storedBytes: number;
   /** Time saved in each bucket of the range, aligned with `Stats.series`. */
@@ -247,6 +247,11 @@ export interface Stats {
   storage: {
     expirationHours: number;
     latest: StorageSnapshot | null;
+    /**
+     * What is stored now: the latest snapshot plus the uploads since. An artifact uploaded again counts twice,
+     * so it can read high. It is `null` when nothing was uploaded since the snapshot, or there is none.
+     */
+    estimate: StorageSnapshot | null;
     history: StorageSnapshot[];
   };
   teams: TeamActivity[];
