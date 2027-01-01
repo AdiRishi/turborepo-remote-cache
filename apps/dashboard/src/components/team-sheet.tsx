@@ -19,10 +19,12 @@ import {
 import { hitRate, RANGE_LABELS, savedPerRun, tasks, timeSaved } from '@/lib/stats';
 
 import type { Stats, TeamActivity } from '../../contract';
-import type { Series } from './charts/series';
+import type { Series } from './charts/time-bars';
+import type { Metric } from './metric-label';
 
 import { TimeBars } from './charts/time-bars';
 import { Headline } from './hero';
+import { MetricLabel } from './metric-label';
 import { TaskCascade } from './task-cascade';
 import { TeamName } from './team-name';
 
@@ -33,13 +35,15 @@ function Figure({
   children,
   detail,
 }: {
-  label: string;
+  label: Metric;
   children: ReactNode;
   detail?: string;
 }) {
   return (
     <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dt className="text-sm text-muted-foreground">
+        <MetricLabel label={label} />
+      </dt>
       <dd className="mt-1 text-lg font-semibold tracking-[-0.02em]">{children}</dd>
       {detail ? <dd className="text-sm text-muted-foreground">{detail}</dd> : null}
     </div>
@@ -75,7 +79,7 @@ function TeamDetails({ team, stats }: { team: TeamActivity; stats: Stats }) {
       <section aria-label="Time saved">
         <Headline ms={bucket?.saved ?? timeSaved(team)} className="text-6xl" />
         <p className="mt-3 text-muted-foreground">
-          saved{bucket ? ` ${formatDuring(bucket.start, bucketMs)}` : null}
+          of task time saved{bucket ? ` ${formatDuring(bucket.start, bucketMs)}` : null}
         </p>
         <div className="mt-4">
           <TimeBars
@@ -100,7 +104,7 @@ function TeamDetails({ team, stats }: { team: TeamActivity; stats: Stats }) {
         <Figure label="Cache hit rate">{rate === null ? '–' : formatPercent(rate)}</Figure>
         <Figure label="Saved per run">{perRun === null ? '–' : formatDuration(perRun)}</Figure>
         <Figure
-          label="Runs"
+          label="Turborepo runs"
           detail={`${formatCount(team.ciRuns)} in CI, ${formatCount(team.agentRuns)} by agents`}
         >
           {formatCount(team.runs)}

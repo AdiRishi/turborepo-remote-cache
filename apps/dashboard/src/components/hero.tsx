@@ -15,14 +15,31 @@ import { useTweened } from '@/lib/motion';
 import { cachedShare, hitRate, RANGE_LABELS, savedPerRun, timeSaved } from '@/lib/stats';
 
 import type { Activity, Stats } from '../../contract';
+import type { Series } from './charts/time-bars';
+import type { Metric } from './metric-label';
 
-import { TIME } from './charts/series';
 import { TimeBars } from './charts/time-bars';
 import { countChange, Delta, rateChange } from './delta';
+import { MetricLabel } from './metric-label';
 
 const HOUR = 3_600_000;
 
-const SAVED = [TIME.server, TIME.local];
+/** Where task time went. Blue marks time saved by the remote cache. */
+const TIME = {
+  remote: {
+    label: 'Remote cache saved',
+    color: 'var(--remote)',
+    value: (activity) => activity.remoteTimeSavedMs,
+  },
+  local: {
+    label: 'Local cache saved',
+    color: 'var(--local)',
+    value: (activity) => activity.localTimeSavedMs,
+  },
+  ran: { label: 'Tasks ran for', color: 'var(--miss)', value: (activity) => activity.runTimeMs },
+} as const satisfies Record<string, Series<Activity>>;
+
+const SAVED = [TIME.remote, TIME.local];
 const SPENT = [TIME.ran];
 
 const sinceDate = new Intl.DateTimeFormat('en-US', {
@@ -59,10 +76,12 @@ export function Headline({
   );
 }
 
-function Figure({ label, value, change }: { label: string; value: string; change: ReactNode }) {
+function Figure({ label, value, change }: { label: Metric; value: string; change: ReactNode }) {
   return (
     <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dt className="text-sm text-muted-foreground">
+        <MetricLabel label={label} />
+      </dt>
       <dd className="mt-1 flex flex-wrap items-baseline gap-x-2.5">
         <span className="text-3xl font-semibold tracking-[-0.03em]">{value}</span>
         {change}
@@ -87,7 +106,7 @@ export function KeyFigures({
     <div className="@container">
       <dl className="grid grid-cols-2 gap-x-12 gap-y-7 tabular-nums @xl:grid-cols-4">
         <Figure
-          label="Task time cached"
+          label="Task time saved"
           value={share === null ? '–' : formatPercent(share)}
           change={
             <Delta change={rateChange(share, previous && cachedShare(previous))} better="up" />
@@ -113,7 +132,7 @@ export function KeyFigures({
           }
         />
         <Figure
-          label="Runs"
+          label="Turborepo runs"
           value={formatCount(current.runs)}
           change={
             <Delta change={previous && countChange(current.runs, previous.runs)} better={null} />
@@ -207,10 +226,10 @@ export function Hero({
       <div className="mt-7 flex flex-wrap items-baseline justify-between gap-x-10 gap-y-3">
         <div className="flex items-baseline gap-3 text-muted-foreground">
           {bucket ? (
-            `saved ${formatDuring(bucket.start, range.bucketMs)}`
+            `of task time saved ${formatDuring(bucket.start, range.bucketMs)}`
           ) : (
             <>
-              saved in the {period}
+              of task time saved in the {period}
               {change === null ? null : (
                 <Tooltip toggleable>
                   <TooltipTrigger className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60">

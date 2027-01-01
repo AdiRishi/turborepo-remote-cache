@@ -62,7 +62,7 @@ test('an agent can name every control, pick a range and a day, and open a team',
   });
   expect(result).toMatchObject({ ok: true });
   expect(onRangeChange).toHaveBeenCalledWith('90d');
-  expect(await screen.findByText('saved on Wed, Oct 28, 2026')).toBeTruthy();
+  expect(await screen.findByText('of task time saved on Wed, Oct 28, 2026')).toBeTruthy();
   expect(onTeamChange).toHaveBeenCalledWith('mobile');
 });
 
@@ -91,7 +91,7 @@ test('picking a day on the timeline shows the figures and tasks of that day', as
   focusSlider(hero, 'Time saved and spent per day');
   await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
 
-  expect(within(hero).getByText('saved on Sun, Nov 1, 2026')).toBeTruthy();
+  expect(within(hero).getByText('of task time saved on Sun, Nov 1, 2026')).toBeTruthy();
   expect(within(hero).getByText('1h 40m')).toBeTruthy();
   expect(screen.getByText('400 tasks')).toBeTruthy();
   expect(within(hero).getByRole('slider').getAttribute('aria-valuetext')).toBe(
@@ -106,7 +106,7 @@ test.each([
   renderDashboard();
   const hero = screen.getByRole('region', { name: 'Time saved' });
   focusSlider(hero, 'Time saved and spent per day');
-  expect(within(hero).getByText('saved on Tue, Nov 3, 2026')).toBeTruthy();
+  expect(within(hero).getByText('of task time saved on Tue, Nov 3, 2026')).toBeTruthy();
 
   await userEvent.keyboard(keys);
 
@@ -125,18 +125,30 @@ test('a picked day is not compared with the previous period', () => {
   expect(changes()).toHaveLength(0);
 });
 
+test('the selected day shows bytes downloaded from and uploaded to the remote cache', async () => {
+  renderDashboard();
+  const hero = screen.getByRole('region', { name: 'Time saved' });
+  const tasks = screen.getByRole('region', { name: 'Tasks' });
+
+  focusSlider(hero, 'Time saved and spent per day');
+  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+
+  expect(listItem(tasks, 'downloaded').textContent).toContain('280 MB');
+  expect(listItem(tasks, 'uploaded').textContent).toContain('200 MB');
+});
+
 test('task changes compare rates, so a busier week that ran a smaller share of its tasks went down', () => {
   renderDashboard();
   const taskSection = screen.getByRole('region', { name: 'Tasks' });
 
   // 500 tasks ran, up from 400, but that is 25% of the week's tasks, down from 40%.
-  const ran = listItem(taskSection, 'Ran').textContent;
+  const ran = listItem(taskSection, 'Tasks that ran').textContent;
   expect(ran).toContain('down, 15 pts');
   expect(ran).toContain('25% of all tasks');
 
-  const server = listItem(taskSection, 'This server').textContent;
-  expect(server).toContain('up, 25 pts');
-  expect(server).toContain('58% of 1,200 lookups');
+  const remote = listItem(taskSection, 'Remote cache hits').textContent;
+  expect(remote).toContain('up, 25 pts');
+  expect(remote).toContain('58% of 1,200 lookups');
 });
 
 test('clients go by their product names, with agents as a share of all runs', () => {
@@ -213,7 +225,7 @@ test("picking a day in a team's details shows what the team saved on it", async 
 
   focusSlider(sheet, 'Time saved by mobile per day');
 
-  expect(within(sheet).getByText('saved on Tue, Nov 3, 2026')).toBeTruthy();
+  expect(within(sheet).getByText('of task time saved on Tue, Nov 3, 2026')).toBeTruthy();
   expect(within(sheet).getByText('5m 0s')).toBeTruthy();
 });
 

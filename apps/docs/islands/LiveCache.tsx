@@ -155,7 +155,7 @@ function LiveDashboard({ elapsed }: { elapsed: number }) {
         </div>
         <LiveHeadline saved={saved} gained={saved - savedAtStart} />
         <p className="mt-3 flex items-center gap-3 text-muted-foreground">
-          saved in the last 24 hours
+          of task time saved in the last 24 hours
           <Delta change={change === null ? null : { ratio: change }} better="up" />
         </p>
       </div>

@@ -1,9 +1,12 @@
+import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
+
 import { formatBytes, formatCount, formatPercent } from '@/lib/format';
 import { RANGE_LABELS, serverHitRate, tasks } from '@/lib/stats';
 
 import type { Activity, Stats } from '../../contract';
 
 import { Delta, rateChange } from './delta';
+import { MetricLabel } from './metric-label';
 import { Section } from './section';
 
 const ratio = (count: number, total: number) => (total === 0 ? null : count / total);
@@ -13,41 +16,38 @@ const lookups = (activity: Activity) => activity.remoteHits + activity.remoteMis
 /** The stops a task makes, in order. Each one receives what the stop before it didn't answer. */
 const STOPS = [
   {
-    name: 'Local caches',
+    name: 'Local cache hits',
     color: 'var(--local)',
     arrived: tasks,
     count: (activity: Activity) => activity.localHits,
     rate: (activity: Activity) => ratio(activity.localHits, tasks(activity)),
     share: (rate: string) => `${rate} of all tasks`,
-    detail: () => 'Already on the machine',
     better: 'up',
   },
   {
-    name: 'This server',
+    name: 'Remote cache hits',
     color: 'var(--remote)',
     arrived: lookups,
     count: (activity: Activity) => activity.remoteHits,
     rate: serverHitRate,
     share: (rate: string, activity: Activity) =>
       `${rate} of ${formatCount(lookups(activity))} lookups`,
-    detail: (activity: Activity) => `${formatBytes(activity.downloadedBytes)} sent`,
     better: 'up',
   },
   {
-    name: 'Ran',
+    name: 'Tasks that ran',
     color: 'var(--miss)',
     arrived: (activity: Activity) => activity.remoteMisses,
     count: (activity: Activity) => activity.remoteMisses,
     rate: (activity: Activity) => ratio(activity.remoteMisses, tasks(activity)),
     share: (rate: string) => `${rate} of all tasks`,
-    detail: (activity: Activity) => `${formatBytes(activity.uploadedBytes)} uploaded`,
     better: 'down',
   },
 ] as const;
 
 /**
- * Where tasks found their result. Every task asks the local cache, then this server, then runs, so each bar
- * starts where the last one stopped and its track is the tasks still looking.
+ * Where tasks found their result. Each bar starts where the previous one stopped. Its track shows
+ * how many tasks still needed a result.
  */
 export function TaskCascade({
   current,
@@ -61,17 +61,16 @@ export function TaskCascade({
   return (
     <div className="@container">
       <ol className="space-y-6 tabular-nums @2xl:space-y-0">
-        {STOPS.map(({ name, color, arrived, count, rate, share, detail, better }) => {
+        {STOPS.map(({ name, color, arrived, count, rate, share, better }) => {
           const answered = count(current);
           const currentRate = rate(current);
           return (
             <li
               key={name}
-              className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 @2xl:grid-cols-4 @2xl:gap-x-12 @2xl:py-2"
+              className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 @2xl:grid-cols-4 @2xl:gap-x-12 @2xl:py-2"
             >
-              <div>
-                <p className="font-medium">{name}</p>
-                <p className="text-sm text-muted-foreground">{detail(current)}</p>
+              <div className="font-medium">
+                <MetricLabel label={name} />
               </div>
               <div className="order-last col-span-2 @2xl:order-none" aria-hidden>
                 <div
@@ -103,6 +102,25 @@ export function TaskCascade({
           );
         })}
       </ol>
+      <div className="mt-5 flex flex-col items-start gap-x-6 gap-y-2 text-sm text-muted-foreground tabular-nums @xl:flex-row @xl:items-center">
+        <MetricLabel label="Remote cache transfers" />
+        <ul className="flex flex-wrap gap-x-5 gap-y-2">
+          <li className="flex items-center gap-1.5">
+            <ArrowDownToLine className="size-4" aria-hidden />
+            <span className="font-medium text-foreground">
+              {formatBytes(current.downloadedBytes)}
+            </span>{' '}
+            downloaded
+          </li>
+          <li className="flex items-center gap-1.5">
+            <ArrowUpFromLine className="size-4" aria-hidden />
+            <span className="font-medium text-foreground">
+              {formatBytes(current.uploadedBytes)}
+            </span>{' '}
+            uploaded
+          </li>
+        </ul>
+      </div>
     </div>
   );
 }

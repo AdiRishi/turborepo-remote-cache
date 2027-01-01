@@ -5,10 +5,15 @@ import { cn } from 'cn';
 
 import { formatBucket, formatDuration } from '@/lib/format';
 
-import type { Series } from './series';
-
 import { labelEvery } from './labels';
 import { PointSlider } from './point-slider';
+
+export interface Series<Point> {
+  label: string;
+  /** Resolves a CSS variable, so a theme change needs no new definition. */
+  color: string;
+  value: (point: Point) => number;
+}
 
 const DAY = 86_400_000;
 
