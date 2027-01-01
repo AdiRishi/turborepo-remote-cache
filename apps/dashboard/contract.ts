@@ -96,6 +96,8 @@ export interface CiRule {
 /** One of the viewer's own passkeys. */
 export interface Passkey {
   id: string;
+  /** What browsers and password managers know it by. */
+  credentialId: string;
   /** The password manager or device that keeps it, when the server recognizes it. */
   name: string | null;
   addedAt: number;

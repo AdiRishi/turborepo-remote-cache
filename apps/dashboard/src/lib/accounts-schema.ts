@@ -107,7 +107,12 @@ export const PendingInvitationsSchema = v.array(
 ) satisfies v.GenericSchema<unknown, PendingInvitation[]>;
 
 export const PasskeysSchema = v.array(
-  v.object({ id: v.string(), name: v.nullable(v.string()), addedAt: v.number() }),
+  v.object({
+    id: v.string(),
+    credentialId: v.string(),
+    name: v.nullable(v.string()),
+    addedAt: v.number(),
+  }),
 ) satisfies v.GenericSchema<unknown, Passkey[]>;
 
 export const KeysSchema = v.array(

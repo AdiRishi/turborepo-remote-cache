@@ -115,8 +115,8 @@ const KEYS: Key[] = [
 const CI_RULES: CiRule[] = [{ id: 'web', repository: 'acme/web', branch: 'main', role: 'writer' }];
 
 const PASSKEYS: Passkey[] = [
-  { id: 'phone', name: 'iCloud Keychain', addedAt: at },
-  { id: 'laptop', name: null, addedAt: at },
+  { id: 'phone', credentialId: 'cGhvbmU', name: 'iCloud Keychain', addedAt: at },
+  { id: 'laptop', credentialId: 'bGFwdG9w', name: null, addedAt: at },
 ];
 
 export const LINK = 'https://cache.example.com/join#secret-ticket';
