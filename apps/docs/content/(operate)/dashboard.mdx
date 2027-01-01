@@ -9,28 +9,31 @@ Open your server's root URL to see the dashboard. It refreshes every minute. Bot
 
 ## Read the timeline
 
-The large number is the task time that either cache saved in the selected period. In the chart below it, bars above the line show time saved, and bars below it show time spent running tasks.
+The large number adds up the time Turborepo saved by reusing task results. Above the line, blue shows time saved by the team's **remote cache** and gray shows time saved by each machine's **local cache**. Below the line, the bars show time spent running tasks.
 
 Point at a day or an hour to see its figures. On a touch screen, press and drag across the chart. With a keyboard, focus the chart and use the arrow keys, then press <kbd>Esc</kbd> to return to the whole period. The headline, the key figures, and the task breakdown all follow the bar you pick.
 
 ## Metrics
 
+Hover over a dotted label, focus it with the keyboard, or tap it to see what the number means.
+
 Choose **24 hours**, **7 days**, **30 days**, or **90 days** with the range picker or keys <kbd>1</kbd> through <kbd>4</kbd>. Changes compare the selected period with the preceding period of the same length. The all-time total includes every recorded run.
 
-| Metric           | How to read it                                                                                                                               |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Time saved       | Sum of the original durations of tasks restored from either cache.                                                                           |
-| Cache hit rate   | Share of tasks that hit either cache.                                                                                                        |
-| Server hit rate  | Share of lookups that reached this server and found an artifact. Local hits don't count. The task breakdown shows it beside **This server**. |
-| Task breakdown   | Where tasks found their result: a local cache, this server, or neither. Each task counts once.                                               |
-| Task time cached | Time saved as a percentage of total task time. Tasks that ran without uploading add no execution time.                                       |
-| Saved per run    | Time saved divided by the number of recorded `turbo` runs.                                                                                   |
-| Storage          | Artifact count and bytes stored now, [estimated](#when-storage-numbers-update) from the last cleanup and the uploads since.                  |
-| Clients          | Share of runs by CI provider and coding agent, and of transfers by CLI version and platform.                                                 |
+| Metric                 | How to read it                                                                                                                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Time saved             | Sum of the original durations of tasks restored from either cache.                                                                                                                              |
+| Cache hit rate         | Share of tasks that hit either cache.                                                                                                                                                           |
+| Remote cache hits      | Tasks that missed the local cache and found a result in the remote cache. The percentage counts only remote lookups.                                                                            |
+| Task time saved        | Share of total task time that cache hits saved. Turborepo reports execution time only for tasks that upload their outputs.                                                                      |
+| Remote cache transfers | Developer machines and CI runners download task outputs from the remote cache and upload new outputs to it. The totals count bytes transferred during the period, including repeated downloads. |
+| Saved per run          | Time saved divided by the number of recorded `turbo` runs.                                                                                                                                      |
+| Turborepo runs         | Number of recorded `turbo run` commands. A single run can include many tasks.                                                                                                                   |
+| Storage                | Artifact count and bytes stored now, [estimated](#when-storage-numbers-update) from the last cleanup and the uploads since.                                                                     |
+| Clients                | Share of runs by CI provider and coding agent, and of transfers by CLI version and platform.                                                                                                    |
 
 If two one-minute tasks ran in parallel, restoring both saves two minutes of task time, even if the build finishes only one minute sooner.
 
-The two hit rates can also differ. In the task breakdown, each bar starts where the one above it stopped, because this server only sees tasks that missed locally. Suppose eight of ten tasks hit the local cache. Of the two that reach the server, one hits and one misses. The cache hit rate is 90%, and the server hit rate is 50%.
+Each bar under **Tasks** starts where the previous one ends. Suppose eight of ten tasks find their results on disk. Turborepo checks the remote cache for the remaining two, finds one result and runs the last task. The **Cache hit rate** is 90% because nine of ten tasks reused a result. **Remote cache hits** shows 50% because one of two remote lookups found a result.
 
 ## Explore a team
 
