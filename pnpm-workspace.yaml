@@ -60,6 +60,10 @@ catalog:
   vitest: '^5.1.2'
   wrangler: '^4.177.0'
 
+overrides:
+  # Blume brings in @vercel/nft, which asks for glob 14. Only glob 15 fixes GHSA-ph72-6qx5-m2gq.
+  '@vercel/nft>glob': ^15.0.5
+
 allowBuilds:
   esbuild: true
   sharp: true
