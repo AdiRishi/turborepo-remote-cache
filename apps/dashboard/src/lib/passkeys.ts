@@ -3,14 +3,21 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser';
 
-import { startAuthentication, startRegistration, WebAuthnError } from '@simplewebauthn/browser';
+import {
+  sendSignal,
+  startAuthentication,
+  startRegistration,
+  WebAuthnError,
+} from '@simplewebauthn/browser';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import * as v from 'valibot';
 
 import { toast } from '@/components/ui/toast';
 
-import { postJson, RefusedError, useReloadAccounts } from './accounts';
+import type { Passkey } from '../../contract';
+
+import { postJson, RefusedError, useChange, useReloadAccounts } from './accounts';
 
 const hasChallenge = (input: unknown) => v.is(v.looseObject({ challenge: v.string() }), input);
 const SignInOptions = v.custom<PublicKeyCredentialRequestOptionsJSON>(hasChallenge);
@@ -85,4 +92,26 @@ export const usePasskeyCreation = () => {
     onSuccess: (_result, joining) => (joining ? enter() : reloadAccounts()),
     onError: showProblem("The passkey wasn't created"),
   });
+};
+
+/** Removes one of the viewer's passkeys, then asks their password manager to delete its copy. */
+export const usePasskeyRemoval = () => {
+  const change = useChange();
+  return async ({ id, credentialId }: Passkey) => {
+    try {
+      await change.mutateAsync({
+        method: 'DELETE',
+        path: `/api/passkeys/${encodeURIComponent(id)}`,
+        done: 'Passkey removed',
+      });
+      await sendSignal({
+        signalName: 'unknownCredential',
+        rpID: window.location.hostname,
+        credentialID: credentialId,
+      });
+    } catch {
+      // `useChange` shows a refusal. Not every browser has `signalUnknownCredential`, so the dialog
+      // tells people to check.
+    }
+  };
 };

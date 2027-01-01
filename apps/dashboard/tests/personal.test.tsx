@@ -225,7 +225,14 @@ test('an owner who set the server up again blocks the account they lost', async 
   expect(screen.queryByRole('button', { name: 'Block Adi' })).toBeNull();
 });
 
-test('someone removes one of their passkeys', async () => {
+test('someone removes one of their passkeys, and their password manager hears about it', async () => {
+  const forgotten: unknown[] = [];
+  vi.stubGlobal('PublicKeyCredential', {
+    signalUnknownCredential: (credential: unknown) => {
+      forgotten.push(credential);
+      return Promise.resolve();
+    },
+  });
   const changes = startAccountsServer(as(ADI));
   openPage('/');
 
@@ -235,6 +242,7 @@ test('someone removes one of their passkeys', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Remove passkey' }));
 
   await waitFor(() => {
-    expect(changes).toEqual([{ method: 'DELETE', path: '/api/passkeys/phone', body: undefined }]);
+    expect(forgotten).toEqual([{ rpId: 'localhost', credentialId: 'cGhvbmU' }]);
   });
+  expect(changes).toEqual([{ method: 'DELETE', path: '/api/passkeys/phone', body: undefined }]);
 });

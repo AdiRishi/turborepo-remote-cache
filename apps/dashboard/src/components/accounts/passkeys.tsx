@@ -2,8 +2,8 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { KeyRound, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { passkeysQuery, useChange } from '@/lib/accounts';
-import { usePasskeyCreation } from '@/lib/passkeys';
+import { passkeysQuery } from '@/lib/accounts';
+import { usePasskeyCreation, usePasskeyRemoval } from '@/lib/passkeys';
 
 import type { Passkey } from '../../../contract';
 
@@ -13,7 +13,7 @@ import { PageTitle } from './page-title';
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long' });
 
 function PasskeyRow({ passkey }: { passkey: Passkey }) {
-  const change = useChange();
+  const remove = usePasskeyRemoval();
   const name = passkey.name ?? 'Passkey';
   const added = dateFormat.format(passkey.addedAt);
   return (
@@ -37,15 +37,11 @@ function PasskeyRow({ passkey }: { passkey: Passkey }) {
           </Button>
         }
         title="Remove this passkey?"
-        description="It won't sign you in here any more. Delete it from your password manager too, which keeps its own copy."
+        description="It won't sign you in here any more. Your password manager should delete its copy too. If it still offers the passkey, delete it there yourself."
         confirm="Remove passkey"
         consequence={`Removes ${name} from your account`}
         onConfirm={() => {
-          change.mutate({
-            method: 'DELETE',
-            path: `/api/passkeys/${encodeURIComponent(passkey.id)}`,
-            done: 'Passkey removed',
-          });
+          void remove(passkey);
         }}
       />
     </li>

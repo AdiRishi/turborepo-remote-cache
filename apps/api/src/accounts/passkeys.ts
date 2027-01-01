@@ -5,10 +5,11 @@ import type { Database } from '../utils/stats';
 
 export const listPasskeys = async (db: Database, user: string): Promise<Passkey[]> => {
   const { rows } = await db.sql<{
-    rows: { id: string; name: string | null; createdAt: string | Date }[];
-  }>`SELECT "id", "name", "createdAt" FROM "passkey" WHERE "userId" = ${user} ORDER BY "createdAt", "id"`;
-  return rows.map(({ id, name, createdAt }) => ({
+    rows: { id: string; credentialID: string; name: string | null; createdAt: string | Date }[];
+  }>`SELECT "id", "credentialID", "name", "createdAt" FROM "passkey" WHERE "userId" = ${user} ORDER BY "createdAt", "id"`;
+  return rows.map(({ id, credentialID, name, createdAt }) => ({
     id,
+    credentialId: credentialID,
     name,
     addedAt: new Date(createdAt).getTime(),
   }));

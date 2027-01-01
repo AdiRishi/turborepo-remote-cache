@@ -346,6 +346,13 @@ describe('people on a personal server', () => {
     expect((await sam.usePasskey()).status).toBe(200);
   });
 
+  test('see each passkey under the ID their password manager has for it', async () => {
+    const sam = await join(await setUp());
+    const { id } = sam.authenticator.get({ challenge: '' });
+
+    expect(await passkeysOf(sam)).toMatchObject([{ credentialId: id }]);
+  });
+
   test('keep their last passkey on a server that turned GitHub off', async () => {
     const owner = await setUp();
     const sam = openDevice();
