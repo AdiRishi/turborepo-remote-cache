@@ -2,7 +2,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 const HELP = {
   'Task time saved':
-    'The percentage of total task time that cache hits saved. Longer tasks count more, even when tasks run in parallel.',
+    'The percentage of recorded task time saved by cache hits. Turborepo reports run time only for tasks that upload their outputs.',
   'Cache hit rate':
     'The percentage of all tasks that reused a result from the local or remote cache. Each task counts once, regardless of how long it took.',
   'Saved per run': 'Total task time saved by both caches divided by the number of Turborepo runs.',
